@@ -3611,21 +3611,26 @@ private struct VaultHeader: View {
         return max(40, metrics.availableToolbarWidth - controls)
     }
 
+    /// Leave the search aligned with the detail pane while space permits, then yield that gap
+    /// before shrinking the search itself. Very wide windows keep a comfortable control width.
+    private var detailAlignmentPadding: CGFloat {
+        guard !compact else { return 0 }
+        return max(0, VaultView.listWidth + ItemDetail.detailInset - VaultView.plusInset
+                   - NewItemButton.size - (sidebarVisible ? 0 : 44))
+    }
+
     private var searchWidth: CGFloat {
-        let preferred: CGFloat = compact ? (narrow ? 150 : 228) : 300
-        return min(preferred, searchBudget)
+        if compact { return min(narrow ? 190 : 360, searchBudget) }
+        let available = max(40, searchBudget - min(detailAlignmentPadding, max(0, searchBudget - 220)))
+        return min(520, metrics.expanded ? searchBudget : available)
     }
 
     private var searchLeadingPadding: CGFloat {
         guard !compact else { return 0 }
-        let desired: CGFloat
-        if !metrics.expanded {
-            desired = VaultView.listWidth + ItemDetail.detailInset - VaultView.plusInset
-                - NewItemButton.size - (sidebarVisible ? 0 : 44)
-        } else {
-            desired = metrics.width / 2 - metrics.detailX - VaultView.headerSlotInset - searchWidth / 2
+        let desired = metrics.expanded
+            ? metrics.width / 2 - metrics.detailX - VaultView.headerSlotInset - searchWidth / 2
                 - VaultView.plusInset - NewItemButton.size - (sidebarVisible ? 8 : 52)
-        }
+            : detailAlignmentPadding
         return min(max(0, desired), max(0, searchBudget - searchWidth))
     }
 
@@ -3659,7 +3664,7 @@ private struct VaultHeader: View {
                 // cards start below it: after the list, the pane gap, and the detail's own leading inset.
                 NewItemButton()
                     .padding(.leading, VaultView.plusInset) // its edge over the list's
-                PaletteTrigger(compactLabel: searchWidth < 260, iconOnly: searchWidth < 100, showShortcut: searchWidth >= 150)
+                PaletteTrigger(compactLabel: searchWidth < 260, iconOnly: searchWidth < 100, showShortcut: searchWidth >= 210)
                     .frame(width: searchWidth)
                     .padding(.leading, searchLeadingPadding)
                 SSHRequestsButton()
