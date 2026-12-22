@@ -887,7 +887,7 @@ struct EditItemSheet: View {
             .buttonStyle(.plain)
             .help(Text("Remove"))
             .accessibilityLabel(Text("Remove"))
-            Text("Website").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+            Text(LoginLinkKind(site.wrappedValue.text).title).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                 .frame(width: 82, alignment: .leading)
             websiteField(site)
             Picker("Match detection", selection: site.match) {
@@ -940,7 +940,7 @@ struct EditItemSheet: View {
     private func websiteInput(_ site: Binding<WebsiteRow>) -> some View {
         let row = site.wrappedValue
         return HStack(spacing: 8) {
-            TextField("Website", text: site.text, prompt: Text(verbatim: "https://example.com"))
+            TextField(LoginLinkKind(row.text).title, text: site.text, prompt: Text(verbatim: "https://example.com"))
                 .textFieldStyle(.plain)
                 .textContentType(.URL)
                 .focused($focusedWebsite, equals: row.id)

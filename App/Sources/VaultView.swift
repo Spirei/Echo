@@ -3930,6 +3930,8 @@ struct ItemDetail: View {
                 }
                 HeroCard(item: item, passwordVisible: passwordVisible, togglePassword: togglePasswordVisibility) {
                     if canShowActions { actions }
+                } compactActions: {
+                    if canShowActions { compactActions }
                 }
 
                 if model.showsAPIKeyTools, item.isAPIKey, !item.isDeleted, !item.isArchived {
@@ -4072,6 +4074,7 @@ struct ItemDetail: View {
                     }
                 }
                 .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 18, style: .continuous))
+                .clipShape(.rect(cornerRadius: 18, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(pagePalette.border(in: themeScheme)))
 
                 if item.isSupported && (!item.attachments.isEmpty || !item.isDeleted) {
@@ -4155,7 +4158,7 @@ struct ItemDetail: View {
                             .frame(width: 30, height: 28).contentShape(.rect)
                     }
                     .buttonStyle(HeaderIconStyle())
-                    .help(secretsVisible ? Text("Hide hidden values") : Text("Show hidden values"))
+                    .modifier(HeroActionHint(secretsVisible ? "Hide hidden values" : "Show hidden values"))
                     .accessibilityLabel(secretsVisible ? Text("Hide hidden values") : Text("Show hidden values"))
                 }
                 toolbarButton(item.favorite ? "star.fill" : "star", help: "Favorite", effect: .bounce) {
@@ -4180,7 +4183,7 @@ struct ItemDetail: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .help(Text("Edit (⌘E)"))
+                .modifier(HeroActionHint("Edit (⌘E)"))
                 .accessibilityLabel(Text("Edit"))
             }
         }
@@ -4189,11 +4192,102 @@ struct ItemDetail: View {
         .accessibilityIdentifier("Item detail actions")
     }
 
+    private var compactActions: some View {
+        HStack(spacing: 5) {
+            if item.isSupported && !item.isDeleted {
+                Button { model.guarded(item) { model.beginEditing(EditRequest(mode: .edit(item))) } } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 13, weight: .medium))
+                        .frame(width: 32, height: 28)
+                        .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 8))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .modifier(HeroActionHint("Edit (⌘E)"))
+                .accessibilityLabel(Text("Edit"))
+            }
+            ActionMenu(entries: compactEntries) {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(width: 32, height: 28)
+                    .contentShape(.rect)
+            }
+            .modifier(HeroActionHint("More"))
+            .accessibilityLabel(Text("More"))
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityIdentifier("Item detail actions")
+    }
+
+    private var compactEntries: [ActionMenuEntry] {
+        guard item.isSupported else {
+            return [ActionMenuEntry(title: String(localized: "Unsupported item"), symbol: "lock", enabled: false)]
+        }
+        if item.isDeleted {
+            return [
+                ActionMenuEntry(title: String(localized: "Restore"), symbol: "arrow.uturn.backward") { Task { await model.restore(item) } },
+                ActionMenuEntry(title: String(localized: "Delete Forever"), symbol: "trash.slash", destructive: true) { confirmDelete = true }
+            ]
+        }
+        var entries: [ActionMenuEntry] = []
+        if item.fields.contains(where: \.secret) {
+            entries.append(ActionMenuEntry(title: secretsVisible ? String(localized: "Hide hidden values") : String(localized: "Show hidden values"),
+                                           symbol: secretsVisible ? "eye.slash" : "eye") {
+                if secretsVisible {
+                    revealToggle = false
+                    optionPeek = false
+                    peekWait?.cancel()
+                } else { model.guarded(item) { revealToggle = true } }
+            })
+        }
+        entries += [
+            ActionMenuEntry(title: item.favorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+                            symbol: item.favorite ? "star.fill" : "star") { Task { await model.toggleFavorite(item) } },
+            ActionMenuEntry(title: String(localized: "Add Files…"), symbol: "paperclip") { choosingAttachments = true },
+            ActionMenuEntry(title: String(localized: "Share by Link…"), symbol: "paperplane") { model.shareItemByLink(item) },
+            ActionMenuEntry(title: item.isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
+                            symbol: "archivebox") { Task { await model.setArchived(item, !item.isArchived) } },
+            ActionMenuEntry(title: String(localized: "Move to Trash…"), symbol: "trash", destructive: true) { model.confirmTrash(item) }
+        ]
+        return entries
+    }
+
     /// `spoken`: the VoiceOver label when the tooltip carries a shortcut hint, e.g. "Edit" for "Edit (⌘E)".
     private func toolbarButton(_ symbol: String, help: LocalizedStringKey, spoken: LocalizedStringKey? = nil,
                                effect: ToolbarSymbolButton.Effect = .none, action: @escaping () -> Void) -> some View {
         ToolbarSymbolButton(symbol: symbol, label: spoken ?? help, effect: effect, action: action)
-            .help(Text(help))
+            .modifier(HeroActionHint(help))
+    }
+}
+
+private struct HeroActionHint: ViewModifier {
+    let title: LocalizedStringKey
+    @State private var hovering = false
+    @State private var visible = false
+
+    init(_ title: LocalizedStringKey) { self.title = title }
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering = $0; if !$0 { visible = false } }
+            .task(id: hovering) {
+                guard hovering else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled, hovering else { return }
+                visible = true
+            }
+            .overlay(alignment: .bottom) {
+                if visible {
+                    Text(title).font(.system(size: 11, weight: .medium))
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .foregroundStyle(.primary)
+                        .background(Color.windowBase, in: .rect(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.primary.opacity(0.15)))
+                        .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
+                        .fixedSize().offset(y: 27).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .zIndex(visible ? 1 : 0)
     }
 }
 
@@ -4213,6 +4307,7 @@ extension HeroCard {
             }
         }
         .background(pagePalette.panel(in: scheme), in: .rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.rect(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(pagePalette.border(in: scheme)))
     }
 
@@ -4326,7 +4421,7 @@ private struct HeroStyle {
     var secondaryButton: Color { dark ? .white.opacity(0.14) : Color.primary.opacity(0.06) }
 }
 
-private struct HeroCard<Actions: View>: View {
+private struct HeroCard<Actions: View, CompactActions: View>: View {
     @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
     @Environment(\.colorScheme) private var scheme
     @Environment(AppModel.self) private var model
@@ -4334,6 +4429,7 @@ private struct HeroCard<Actions: View>: View {
     let passwordVisible: Bool
     let togglePassword: () -> Void
     @ViewBuilder let actions: Actions
+    @ViewBuilder let compactActions: CompactActions
     @State var passwordArmed: Int?
     @State var passwordCopied = false
     @State var codeArmed: Int?
@@ -4379,9 +4475,9 @@ private struct HeroCard<Actions: View>: View {
                     identity.frame(minWidth: 140, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
                     actions.fixedSize(horizontal: true, vertical: false)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    identity
-                    actions.frame(maxWidth: .infinity, alignment: .trailing)
+                HStack(spacing: 8) {
+                    identity.frame(minWidth: 78, maxWidth: .infinity, alignment: .leading)
+                    compactActions.fixedSize(horizontal: true, vertical: false)
                 }
             }
             .padding(.vertical, 7)
@@ -4418,11 +4514,18 @@ private struct Tile<Content: View>: View {
     }
 }
 
-private struct RowPressHighlight: ButtonStyle {
+struct RowPressHighlight: ButtonStyle {
+    var cornerRadius: CGFloat = 16
+    var inset: CGFloat = 0
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(Color.primary.opacity(configuration.isPressed ? 0.06 : 0),
-                        in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.06 : 0))
+                    .padding(inset)
+                    .allowsHitTesting(false)
+            }
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
@@ -4445,6 +4548,7 @@ private struct ItemFieldsCard: View {
             }
         }
         .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 18, style: .continuous))
+        .clipShape(.rect(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(pagePalette.border(in: themeScheme)))
     }
 }
@@ -4472,7 +4576,7 @@ private struct FieldLine: View {
                     line(copied: copied)
                         .contentShape(.rect)
                 }
-                .buttonStyle(RowPressHighlight())
+                .buttonStyle(RowPressHighlight(cornerRadius: 10, inset: 4))
                 .accessibilityLabel(Text("Copy \(field.label)"))
                 .accessibilityValue(copied ? Text("Copied") : Text(""))
                 .help(copied ? Text("Copied") : Text("Copy \(field.label)"))
@@ -4688,6 +4792,7 @@ struct Monogram: View {
     let name: String
     let size: CGFloat
     @Environment(\.colorScheme) private var scheme
+    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.circle
 
     /// The same tile as a site's icon (white, hairline edge), with the initial in dark grey, so letters and logos sit
     /// together as one family. (The tile is always light, so the letter is a fixed dark, not the text colour.)
@@ -4697,8 +4802,8 @@ struct Monogram: View {
             .font(.system(size: size * 0.44, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.black.opacity(0.62))
             .frame(width: size, height: size)
-            .background(dark ? Color(white: 0.96) : .white, in: .rect(cornerRadius: size * 0.29, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous).strokeBorder(.black.opacity(0.08)))
+            .background(dark ? Color(white: 0.96) : .white, in: iconStyle.shape(size: size))
+            .overlay(iconStyle.shape(size: size).stroke(.black.opacity(0.08), lineWidth: 1))
             .accessibilityHidden(true) // decorative: the name is read next to it
     }
 }

@@ -16,6 +16,7 @@ struct AppearanceSettings: View {
     @AppStorage(Pref.showPasswordsByDefault) private var showPasswordsByDefault = true
     @AppStorage(Pref.codesLayout) private var codesLayout = CodesLayout.tiles
     @AppStorage(Pref.showIcons) private var showIcons = true
+    @AppStorage(Pref.itemIconStyle) private var itemIconStyle = ItemIconStyle.circle
 
     var body: some View {
         Form {
@@ -72,6 +73,20 @@ struct AppearanceSettings: View {
                     AppSegmented(options: [(CodesLayout.tiles, "Tiles"), (.list, "List")],
                                  selection: $codesLayout, compact: true)
                         .frame(width: 160)
+                }
+                LabeledContent("Item icon shape") {
+                    HStack(spacing: 12) {
+                        Image(systemName: "globe")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.black.opacity(0.7))
+                            .frame(width: 26, height: 26)
+                            .background(.white, in: itemIconStyle.shape(size: 26))
+                            .accessibilityHidden(true)
+                        AppSegmented(options: ItemIconStyle.allCases.map { ($0, $0.title) },
+                                     selection: $itemIconStyle, compact: true)
+                            .frame(width: 190)
+                    }
+                    .accessibilityLabel(Text("Item icon shape"))
                 }
                 Toggle("Show website icons", isOn: $showIcons)
                     .onChange(of: showIcons) { _, on in if !on { IconStore.shared.clear() } }

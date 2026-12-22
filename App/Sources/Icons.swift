@@ -36,10 +36,34 @@ extension IconStore {
     }
 }
 
+/// Shape of credential and website artwork throughout the vault.
+enum ItemIconStyle: String, CaseIterable {
+    case circle, roundedSquare
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .circle: "Circle"
+        case .roundedSquare: "Rounded square"
+        }
+    }
+
+    func shape(size: CGFloat) -> AnyShape {
+        switch self {
+        case .circle: AnyShape(Circle())
+        case .roundedSquare: AnyShape(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous))
+        }
+    }
+
+    func artworkSize(in size: CGFloat) -> CGFloat {
+        self == .circle ? size : size * 0.76
+    }
+}
+
 /// Uploaded artwork wins, followed by the first website's icon and the item's initial.
 struct ItemIcon: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.showIcons) private var showIcons = true
+    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.circle
     let item: VaultItem
     let size: CGFloat
     var overrideData: Data? = nil
@@ -83,18 +107,18 @@ struct ItemIcon: View {
     }
 
     private func iconImage(_ image: NSImage) -> some View {
-        let artworkSize = size * 0.76
-        let tile = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+        let artworkSize = iconStyle.artworkSize(in: size)
+        let tile = iconStyle.shape(size: size)
         return Image(nsImage: image)
             .resizable()
             .interpolation(.high)
             .scaledToFit()
             .frame(width: artworkSize, height: artworkSize)
-            .clipShape(RoundedRectangle(cornerRadius: artworkSize * 0.29, style: .continuous))
+            .clipShape(iconStyle.shape(size: artworkSize))
             .frame(width: size, height: size)
             .background(.white, in: tile)
             .clipShape(tile)
-            .overlay(tile.strokeBorder(.black.opacity(0.08)))
+            .overlay(tile.stroke(.black.opacity(0.08), lineWidth: 1))
     }
 
 }

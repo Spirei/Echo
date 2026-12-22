@@ -5,14 +5,14 @@ import TriCrypto
 struct OTPCode: View {
     let code: String
     var size: CGFloat = 26
-    /// Last seconds of the period: the dot (grey otherwise) turns orange.
+    /// Last seconds of the period: the dot (green otherwise) turns orange.
     var urgent = false
 
     var body: some View {
         let split = code.count / 2
         HStack(spacing: size * 0.3) {
             half(String(code.prefix(split)), from: 0)
-            Circle().fill(urgent ? Color.orange : Color.secondary) // grey; orange near the end
+            Circle().fill(urgent ? Color.orange : Color.green)
                 .frame(width: size * 0.24, height: size * 0.24)
             half(String(code.suffix(code.count - split)), from: split)
         }

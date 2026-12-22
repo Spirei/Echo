@@ -13,6 +13,7 @@ enum Pref {
     static let reduceMotion = "reduceMotion"
     static let secretRevealAnimation = "secretRevealAnimation"
     static let appIconStyle = "appIconStyle"
+    static let itemIconStyle = "itemIconStyle"
     static let menuBarIcon = "menuBarIcon"
     static let buttonAccent = "buttonAccent"
     static let customButtonAccent = "customButtonAccent"
@@ -73,7 +74,7 @@ enum Pref {
         }
         UserDefaults.standard.register(defaults: [
             appearance: "system", pagePalette: PagePalette.original.rawValue, autoLockMinutes: 15, lockOnSleep: true,
-            reduceMotion: false, reduceTransparency: false, fullDoorAnimation: false, secretRevealAnimation: false, appIconStyle: "echo", menuBarIcon: MenuBarGlyph.Style.fingerprint.rawValue,
+            reduceMotion: false, reduceTransparency: false, fullDoorAnimation: false, secretRevealAnimation: false, appIconStyle: "echo", itemIconStyle: ItemIconStyle.circle.rawValue, menuBarIcon: MenuBarGlyph.Style.fingerprint.rawValue,
             buttonAccent: ButtonAccent.echo.rawValue, customButtonAccent: ButtonAccent.defaultCustomHex, showPasswordsByDefault: true, codesLayout: CodesLayout.tiles.rawValue,
             lockScreen: LockScreenStyle.whenUnset.rawValue, clipboardSeconds: 30,
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
@@ -110,7 +111,7 @@ final class PreferencePersistence {
 
     private static var keys: Set<String> {
         Set([
-            Pref.appearance, Pref.pagePalette, Pref.appIconStyle, Pref.menuBarIcon, Pref.buttonAccent,
+            Pref.appearance, Pref.pagePalette, Pref.appIconStyle, Pref.itemIconStyle, Pref.menuBarIcon, Pref.buttonAccent,
             Pref.customButtonAccent, Pref.showPasswordsByDefault, Pref.codesLayout, Pref.reduceMotion,
             Pref.secretRevealAnimation, Pref.reduceTransparency, Pref.fullDoorAnimation, Pref.lockScreen,
             Pref.showIcons, Pref.autoLockMinutes, Pref.lockOnSleep, Pref.timeoutAction, Pref.clipboardSeconds,

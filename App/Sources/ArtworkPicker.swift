@@ -36,6 +36,7 @@ enum ArtworkKind: Equatable {
 /// Show the same camera affordance when hovering over any editable avatar or item icon.
 struct ArtworkPickerButton<Artwork: View>: View {
     let kind: ArtworkKind
+    @AppStorage(Pref.itemIconStyle) private var itemIconStyle = ItemIconStyle.circle
     let hasCustom: Bool
     var refresh: (() -> Void)? = nil
     let apply: (NSImage?) throws -> Void
@@ -72,7 +73,7 @@ struct ArtworkPickerButton<Artwork: View>: View {
                 .overlay {
                     GeometryReader { geometry in
                         let size = min(geometry.size.width, geometry.size.height)
-                        let shape = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+                        let shape = kind == .item ? itemIconStyle.shape(size: size) : ItemIconStyle.roundedSquare.shape(size: size)
                         ZStack {
                             shape.fill(.black.opacity(0.42))
                             Image(systemName: "camera.fill")
@@ -180,6 +181,7 @@ struct ArtworkCrop {
 }
 
 private struct ArtworkConfirmation: View {
+    @AppStorage(Pref.itemIconStyle) private var itemIconStyle = ItemIconStyle.circle
     let kind: ArtworkKind
     let image: NSImage
     let cancel: () -> Void
@@ -275,7 +277,7 @@ private struct ArtworkConfirmation: View {
     }
 
     private var mask: AnyShape {
-        AnyShape(RoundedRectangle(cornerRadius: workSize * 0.29, style: .continuous))
+        (kind == .item ? itemIconStyle : .roundedSquare).shape(size: workSize)
     }
 
     private func clippedImage(_ size: CGFloat) -> some View {
@@ -288,7 +290,7 @@ private struct ArtworkConfirmation: View {
             .offset(x: size * position.width, y: size * position.height)
             .frame(width: size, height: size)
             .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous))
+            .clipShape((kind == .item ? itemIconStyle : .roundedSquare).shape(size: size))
     }
 
     @ViewBuilder
@@ -297,9 +299,10 @@ private struct ArtworkConfirmation: View {
         case .avatar:
             clippedImage(size)
         case .item:
-            clippedImage(size * 0.76)
+            clippedImage(itemIconStyle.artworkSize(in: size))
                 .frame(width: size, height: size)
-                .background(.white, in: .rect(cornerRadius: size * 0.29))
+                .background(.white, in: itemIconStyle.shape(size: size))
+                .clipShape(itemIconStyle.shape(size: size))
         }
     }
 
