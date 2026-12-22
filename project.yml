@@ -7,12 +7,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.7" # Echo version, independent of upstream tags
+    MARKETING_VERSION: "0.1.8" # Echo version, independent of upstream tags
     # Only scripts/release.sh sets TW_OFFICIAL_RELEASE=YES. Every other build is a source build: Sparkle stays off, so
     # it never offers to replace your own build, and Settings shows TW_SOURCE_DESCRIBE (`git describe`, set by `make`).
     TW_OFFICIAL_RELEASE: "NO"
     TW_SOURCE_DESCRIBE: ""
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     ENABLE_HARDENED_RUNTIME: YES

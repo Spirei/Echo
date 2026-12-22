@@ -230,6 +230,28 @@ enum WebsiteLogoLibrary {
         return cache
     }()
 
+    // Transparent brand marks need breathing room inside a circular backing. Full-bleed app
+    // artwork keeps its own background, including images with pre-rounded transparent corners.
+    @MainActor private static var markInsets: [String: Bool] = [:]
+
+    @MainActor static func requiresMarkInset(for host: String?) -> Bool {
+        guard let name = assetName(for: host) else { return false }
+        return markInsets[name] ?? false
+    }
+
+    private static func isTransparentMark(_ bitmap: CGImage) -> Bool {
+        let rep = NSBitmapImageRep(cgImage: bitmap)
+        let w = rep.pixelsWide - 1
+        let h = rep.pixelsHigh - 1
+        guard w > 0, h > 0 else { return false }
+        let corners = [(0, 0), (w, 0), (0, h), (w, h)]
+        let edges = [(w / 2, 0), (0, h / 2), (w, h / 2), (w / 2, h)]
+        func transparent(_ point: (Int, Int)) -> Bool {
+            (rep.colorAt(x: point.0, y: point.1)?.alphaComponent ?? 1) < 0.1
+        }
+        return corners.allSatisfy(transparent) && edges.filter(transparent).count >= 2
+    }
+
     @MainActor static func image(for host: String?) -> NSImage? {
         guard let name = assetName(for: host) else { return nil }
         if let image = cache.object(forKey: name as NSString) { return image }
@@ -238,6 +260,7 @@ enum WebsiteLogoLibrary {
               let data = try? Data(contentsOf: url),
               let image = IconStore.thumbnail(data, maxPixels: 256),
               let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        markInsets[name] = isTransparentMark(bitmap)
         cache.setObject(image, forKey: name as NSString, cost: bitmap.bytesPerRow * bitmap.height)
         return image
     }

@@ -1006,6 +1006,8 @@ private struct AccountMenu: View {
 
     var body: some View {
         let focused = model.focusedAccountID.flatMap { id in model.accounts.first { $0.id == id } }
+        let avatarAccount = focused ?? (model.accounts.count == 1 ? model.accounts.first : nil)
+        let avatarSize: CGFloat = model.hasOpenVault ? 32 : 44
         Menu {
             Button {
                 model.accountFocus = nil
@@ -1029,15 +1031,16 @@ private struct AccountMenu: View {
             }
         } label: {
             Group {
-                if let focused {
-                    // No lock badge: the locked card below already says it, in words.
-                    AccountAvatar(account: focused, size: 32)
+                if let avatarAccount {
+                    // A single account gets its own full-size avatar, including in All Accounts.
+                    AccountAvatar(account: avatarAccount, size: avatarSize)
                 } else {
-                    AccountAvatarStack(accounts: model.accounts, size: 24)
+                    AccountAvatarStack(accounts: model.accounts, size: model.hasOpenVault ? 26 : 34)
                 }
             }
-            .frame(minWidth: 36, minHeight: 36)
-            .padding(.horizontal, focused == nil ? 6 : 0)
+            .padding(3)
+            .frame(minWidth: avatarSize + 6, minHeight: avatarSize + 6)
+            .padding(.horizontal, avatarAccount == nil ? 3 : 0)
             .background(Color.menuCard, in: .capsule)
             .overlay(Capsule().strokeBorder(Color.menuEdge))
             .contentShape(.capsule)

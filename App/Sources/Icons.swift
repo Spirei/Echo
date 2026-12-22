@@ -56,10 +56,12 @@ enum ItemIconStyle: String, CaseIterable {
 
     /// Composite the artwork and its backing before masking the tile. An opaque full-size icon
     /// must only be masked once, or its antialiased edge picks up the white backing behind it.
-    func tile<Artwork: View>(size: CGFloat, @ViewBuilder artwork: (CGFloat) -> Artwork) -> some View {
+    func tile<Artwork: View>(size: CGFloat, insetMark: Bool = false, @ViewBuilder artwork: (CGFloat) -> Artwork) -> some View {
         ZStack {
             Color.white
-            if self == .circle {
+            if insetMark {
+                artwork(size * 0.76)
+            } else if self == .circle {
                 artwork(size)
             } else {
                 let insetSize = size * 0.76
@@ -101,7 +103,7 @@ struct ItemIcon: View {
             if let image = overrideData.flatMap({ IconStore.thumbnail($0) }) ?? custom {
                 iconImage(image)
             } else if let bundled {
-                iconImage(bundled)
+                iconImage(bundled, insetMark: WebsiteLogoLibrary.requiresMarkInset(for: item.iconHost))
             } else if showIcons, let host = item.iconHost, let image = store.image(for: host) {
                 iconImage(image)
             } else {
@@ -119,8 +121,8 @@ struct ItemIcon: View {
         }
     }
 
-    private func iconImage(_ image: NSImage) -> some View {
-        iconStyle.tile(size: size) { artworkSize in
+    private func iconImage(_ image: NSImage, insetMark: Bool = false) -> some View {
+        iconStyle.tile(size: size, insetMark: insetMark) { artworkSize in
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
