@@ -366,7 +366,7 @@ final class SecretsController: NSObject, NSWindowDelegate {
             panel.contentView = NSHostingView(rootView: SecretsApprovalPanelContent(controller: self))
             self.panel = panel
         }
-        panel?.center()
+        if panel?.isVisible == false { panel?.center() }
         panel?.makeKeyAndOrderFront(nil)
     }
 

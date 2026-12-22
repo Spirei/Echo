@@ -988,7 +988,7 @@ struct EditItemSheet: View {
     }
 
     private func websiteDrag(_ id: UUID) -> some Gesture {
-        DragGesture(minimumDistance: 2)
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
             .onChanged { value in
                 let index = websites.firstIndex { $0.id == id } ?? 0
                 if draggingWebsite != id {

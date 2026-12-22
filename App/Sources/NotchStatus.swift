@@ -460,7 +460,8 @@ final class NotchStatusController {
             top = min(max(origin.y, visible.minY + size.height), visible.maxY)
             x = min(max(x, visible.minX), visible.maxX - size.width)
         }
-        panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: true, animate: animated)
+        let frame = NSRect(x: x, y: top - size.height, width: size.width, height: size.height)
+        if panel.frame != frame { panel.setFrame(frame, display: true, animate: animated) }
     }
 
     private func startTicker() {

@@ -216,8 +216,12 @@ struct VaultSearchField: View {
                 .onKeyPress(.escape) {
                     if !suggestions.isEmpty { dismissedFor = query; return .handled }
                     if !query.isEmpty { query = ""; return .handled }
-                    guard model.hasSearchFilters else { return .ignored }
-                    withAnimation(.snappy(duration: 0.25)) { model.clearSearchFilters() }
+                    if model.hasSearchFilters {
+                        withAnimation(.snappy(duration: 0.25)) { model.clearSearchFilters() }
+                    } else {
+                        focused.wrappedValue = false
+                        moveToList()
+                    }
                     return .handled
                 }
                 .onKeyPress(.downArrow) {

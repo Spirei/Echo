@@ -857,16 +857,12 @@ final class AppModel {
             withAnimation(.easeOut(duration: 0.22)) { helpScrim = on }
         }
     }
-    /// SwiftUI's `openSettings`, captured by the main window (it only exists inside a scene).
-    @ObservationIgnored var openSettingsAction: () -> Void = {}
-    @ObservationIgnored weak var settingsWindow: NSWindow?
+    @ObservationIgnored private var settingsWindowController: SettingsWindowController?
 
     var canOpenSettings: Bool { !lockClosing && (isUnlocked || (isSignedOut && accounts.isEmpty)) }
 
     func closeSettings() {
-        guard let window = settingsWindow else { return }
-        if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
-        window.close()
+        settingsWindowController?.close()
     }
 
     /// Opens Settings from an explicit user action, optionally on an account's details.
@@ -879,7 +875,8 @@ final class AppModel {
         }
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate()
-        openSettingsAction()
+        if settingsWindowController == nil { settingsWindowController = SettingsWindowController(model: self) }
+        settingsWindowController?.show()
     }
     /// Sidebar destination asked for from outside the vault view (palette commands).
     var sidebarActionError: String?

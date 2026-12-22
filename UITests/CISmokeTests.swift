@@ -114,7 +114,9 @@ final class CISmokeTests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
         app.menuBars.menuBarItems["Echo"].click()
         app.menuBars.menuBarItems["Echo"].menus.menuItems["Settings…"].firstMatch.click()
-        let secrets = app.outlines.staticTexts["Secrets"].firstMatch
+        let settings = app.windows.matching(NSPredicate(format: "identifier == %@ OR title == %@", "echo.settings", "Settings")).firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        let secrets = settings.buttons["Secrets"].firstMatch
         XCTAssertTrue(secrets.waitForExistence(timeout: 5))
         secrets.click()
         XCTAssertTrue(app.buttons["Open Secrets"].firstMatch.waitForExistence(timeout: 5))

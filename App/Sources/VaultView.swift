@@ -60,7 +60,9 @@ struct VaultView: View {
     @State private var metrics = WindowMetrics()
     /// Below this the sidebar, list and detail become one sliding strip (Reeder-style).
     @State private var compact = false
-    @State private var columns = NavigationSplitViewVisibility.all
+    @State private var sidebarVisible = true
+    @AppStorage(Pref.vaultSidebarWidth) private var savedSidebarWidth = Double(VaultHeaderLayout.idealSidebarWidth)
+    @State private var draggedSidebarWidth: CGFloat?
     /// Narrow windows: which pane of the strip is in view (0 sidebar, 1 list or page, 2 detail).
     @State private var depth = 1
 
@@ -70,6 +72,12 @@ struct VaultView: View {
     /// Where the compact strip starts: the panes slide one at a time below this, and it grows with the list so the
     /// details keep their room.
     private static let compactWidth: CGFloat = 900 + (listWidth - 300)
+
+    private var sidebarWidth: CGFloat {
+        VaultHeaderLayout.clampedSidebarWidth(draggedSidebarWidth ?? CGFloat(savedSidebarWidth))
+    }
+
+    private var visibleSidebarWidth: CGFloat { compact || !sidebarVisible ? 0 : sidebarWidth }
 
     /// The window's controls (Sync, Lock) floating over `content`'s bottom-right corner, under the header's right end
     /// (an item's actions, or a page's edge). No row of their own: the panels run to the window's bottom, and scrolling
@@ -121,11 +129,10 @@ struct VaultView: View {
                 DispatchQueue.main.async { if metrics.midY != midY { metrics.midY = midY } }
             }
             .background {
-                WindowModeObserver(metrics: metrics) { width in
-                    let old = initialMeasure ? 1120 : metrics.width
+                WindowModeObserver { width in
                     guard initialMeasure || metrics.width != width else { return }
                     metrics.width = width
-                    resized(from: old, to: width)
+                    resized(to: width)
                 }
             }
             .environment(metrics)
@@ -161,21 +168,16 @@ struct VaultView: View {
     @State private var initialMeasure = true
     @State private var appliedInitialDepth = false
 
-    private func resized(from old: CGFloat, to new: CGFloat) {
+    private func resized(to new: CGFloat) {
         initialMeasure = false
         if !appliedInitialDepth {
             appliedInitialDepth = true
             depth = initialDepth
-            if !initialSidebarVisible { columns = .detailOnly }
+            sidebarVisible = initialSidebarVisible
         }
         // Only the breakpoints are written: these change once when the window crosses them, not on every drag frame,
         // so the vault is rebuilt when its layout actually changes and not while the window is being dragged.
         if compact != (new < Self.compactWidth) { compact = new < Self.compactWidth }
-        // The system sidebar and the compact pane strip hand off at the same breakpoint. Using a lower threshold
-        // here lets the compact-mode `onChange` fold the sidebar away again between 900 and `compactWidth`, with no
-        // later crossing left to restore it when the window becomes wide.
-        if new < Self.compactWidth, old >= Self.compactWidth { columns = .detailOnly }
-        if new >= Self.compactWidth, old < Self.compactWidth { columns = .all }
     }
 
     // MARK: Panes
@@ -190,8 +192,45 @@ struct VaultView: View {
     private var sidebarPane: some View {
         Sidebar(section: sidebarSection)
             .scrollContentBackground(.hidden)
-            .background(Color.panel, in: .rect(cornerRadius: 22, style: .continuous))
+            .background { SidebarSurface() }
             .clipShape(.rect(cornerRadius: 22, style: .continuous))
+    }
+
+    private var wideSidebar: some View {
+        Sidebar(section: sidebarSection)
+            .clipShape(.rect(cornerRadius: 18))
+            .padding(.leading, 8)
+            .padding(.trailing, 4)
+            .padding(.top, 3)
+            .padding(.bottom, 8)
+            .frame(width: sidebarWidth)
+            .frame(width: visibleSidebarWidth, alignment: .leading)
+            .clipped()
+            .allowsHitTesting(sidebarVisible)
+            .accessibilityHidden(!sidebarVisible)
+            .overlay(alignment: .trailing) {
+                if sidebarVisible {
+                    Color.clear
+                        .frame(width: 7)
+                        .contentShape(.rect)
+                        .onHover { hovering in
+                            if hovering { NSCursor.resizeLeftRight.set() } else { NSCursor.arrow.set() }
+                        }
+                        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .onChanged { value in
+                                draggedSidebarWidth = VaultHeaderLayout.clampedSidebarWidth(CGFloat(savedSidebarWidth) + value.translation.width)
+                            }
+                            .onEnded { _ in
+                                savedSidebarWidth = Double(sidebarWidth)
+                                draggedSidebarWidth = nil
+                            })
+                        .accessibilityLabel(Text("Resize Sidebar"))
+                        .accessibilityAdjustableAction { direction in
+                            let step: CGFloat = direction == .increment ? 12 : -12
+                            savedSidebarWidth = Double(VaultHeaderLayout.clampedSidebarWidth(sidebarWidth + step))
+                        }
+                }
+            }
     }
 
     @ViewBuilder private var sectionPane: some View {
@@ -263,19 +302,14 @@ struct VaultView: View {
         @Bindable var model = model
         // Filtered and sorted once per update: the list and the selection's follow-up below both use it.
         let list = filtered
-        return NavigationSplitView(columnVisibility: $columns) {
-            Sidebar(section: sidebarSection,
-                    hideSidebar: !compact && columns != .detailOnly ? { withAnimation { columns = .detailOnly } } : nil,
-                    headerOpen: vaultOpen)
-                .modifier(SidebarWidth())
-                .toolbar(removing: .sidebarToggle)
-                .ignoresSafeArea(.container, edges: .top)
-        } detail: {
-            VStack(spacing: 0) {
-                VaultHeader(compact: compact, depth: depth, open: vaultOpen, sidebarVisible: columns != .detailOnly,
-                            showSidebar: { withAnimation { columns = .all } },
-                            back: { depth = max(depth - 1, 0) })
-
+        return VStack(spacing: 0) {
+            VaultHeader(compact: compact, depth: depth, open: vaultOpen, sidebarWidth: visibleSidebarWidth,
+                        toggleSidebar: { withAnimation(Motion.animation(.easeInOut(duration: 0.24))) { sidebarVisible.toggle() } },
+                        back: { depth = max(depth - 1, 0) })
+            HStack(spacing: 0) {
+                if !compact {
+                    wideSidebar
+                }
                 ZStack {
                     if compact {
                         withFooter(PaneStrip(panes: compactPanes(list), depth: $depth, maxDepth: maxDepth))
@@ -291,21 +325,32 @@ struct VaultView: View {
                     }
                 }
                 .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(8)
             }
-            .background(WindowBackdrop())
-            .ignoresSafeArea(.container, edges: .top)
-            .toolbar(removing: .title)
-            // The header is part of the responsive content, so AppKit cannot move it into an overflow menu.
-            .toolbarVisibility(.hidden, for: .windowToolbar)
-            .background {
-                // Keyboard: ⌘F the list's search, ⌘G the generator (the palette is the global shortcut).
-                    Group {
-                    Button("") { focusSearch() }.keyboardShortcut("f", modifiers: .command)
-                    Button("") { section = .generator }.keyboardShortcut("g", modifiers: .command)
-                }
-                .hidden()
+        }
+        .background(alignment: .leading) {
+            if !compact {
+                SidebarSurface()
+                    .clipShape(.rect(cornerRadius: 18))
+                    .padding(.leading, 8).padding(.trailing, 4)
+                    .padding(.top, 6).padding(.bottom, 8)
+                    .frame(width: sidebarWidth)
+                    .frame(width: visibleSidebarWidth, alignment: .leading)
+                    .clipped()
+                    .allowsHitTesting(false)
             }
+        }
+        .background(WindowBackdrop())
+        .ignoresSafeArea(.container, edges: .top)
+        .toolbar(removing: .title)
+        .toolbarVisibility(.hidden, for: .windowToolbar)
+        .background {
+            Group {
+                Button("") { focusSearch() }.keyboardShortcut("f", modifiers: .command)
+                Button("") { section = .generator }.keyboardShortcut("g", modifiers: .command)
+            }
+            .hidden()
         }
         // This and the narrow window's back-out read the selection in modifiers of their own (the detail column too):
         // read in this body, every ↑/↓ in the list re-ran it, filtering and sorting every item and redrawing the
@@ -326,10 +371,6 @@ struct VaultView: View {
             }
         }
         .modifier(BackOutWhenNothingSelected(depth: $depth))
-        // The system sidebar toggle on a narrow window: show the strip's sidebar pane instead.
-        .onChange(of: columns) { _, new in
-            if compact, new != .detailOnly { columns = .detailOnly; depth = 0 }
-        }
         // When the selected item leaves the list (trashed, restored, deleted, filtered out), select its neighbour
         // so the list and the detail never disagree.
         .onChange(of: list.map(\.id)) { old, new in
@@ -576,17 +617,36 @@ enum VaultSection: Hashable, CaseIterable {
     }
 }
 
+/// One continuous sidebar surface, extending behind the traffic lights in wide windows.
+struct SidebarSurface: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if pagePalette == .gradient && !reduceTransparency {
+            pagePalette.sidebarGradient(in: themeScheme)
+        } else if pagePalette == .graphite && themeScheme == .dark && !reduceTransparency {
+            LinearGradient(stops: [
+                .init(color: Color(red: 29 / 255, green: 31 / 255, blue: 36 / 255), location: 0),
+                .init(color: pagePalette.surfaces(in: themeScheme).sidebar, location: 0.52),
+                .init(color: Color(red: 27 / 255, green: 28 / 255, blue: 30 / 255), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        } else if pagePalette.usesCustomSurfaces {
+            pagePalette.surfaces(in: themeScheme).sidebar
+        } else {
+            Color.panel
+        }
+    }
+}
+
 /// The vault sidebar, drawn by the app (SidebarAccordion.swift): groups fold open and closed like an accordion, and
 /// a click anywhere on a group's row opens or closes it. From the keyboard, ↑ and ↓ move between rows, → opens a
 /// group and ← closes it (or, on a row inside one, goes up to it); Space or Return opens or closes the row's group.
 private struct Sidebar: View {
-    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
-    @Environment(\.colorScheme) private var themeScheme
     @Environment(\.reduceTransparency) private var reduceTransparency
     @Environment(AppModel.self) private var model
     @Binding var section: SidebarSelection
-    var hideSidebar: (() -> Void)? = nil
-    var headerOpen = true
 
     @AppStorage("sidebarTypesExpanded") private var typesExpanded = false
     @AppStorage("sidebarFoldersExpanded") private var foldersExpanded = true
@@ -732,27 +792,6 @@ private struct Sidebar: View {
         let items = model.vaultItems
         let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
         VStack(spacing: 0) {
-            if let hideSidebar {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(action: hideSidebar) {
-                        Image(systemName: "sidebar.left")
-                            .font(.system(size: 15, weight: .medium))
-                            .frame(width: 32, height: 32)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Hide Sidebar"))
-                    .opacity(headerOpen ? 1 : 0)
-                    .disabled(!headerOpen)
-                    .accessibilityHidden(!headerOpen)
-                }
-                .padding(.trailing, 10)
-                .frame(height: VaultHeaderLayout.height)
-                .background { Color.clear.contentShape(.rect).gesture(WindowDragGesture()) }
-            }
-            // A non-scrolling strip keeps the macOS window controls clear even at the top of a scrolled list.
-            Color.clear.frame(height: 8).accessibilityHidden(true)
             Group {
                 if AssistiveTech.shared.prefersNativeLists {
                     nativeList(folders: folders, items: items, count: count)
@@ -761,7 +800,7 @@ private struct Sidebar: View {
                 }
             }
             .thinScroller()
-            .safeAreaBar(edge: .top, spacing: 0) { Color.clear.frame(height: 8).accessibilityHidden(true) }
+            .safeAreaBar(edge: .top, spacing: 0) { Color.clear.frame(height: 5).accessibilityHidden(true) }
             .safeAreaBar(edge: .bottom, spacing: 0) { Color.clear.frame(height: 8).accessibilityHidden(true) }
             .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
             .scrollEdgeEffectHidden(reduceTransparency, for: [.top, .bottom])
@@ -776,21 +815,9 @@ private struct Sidebar: View {
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { sidebarSize = $0 }
-        .background {
-            if pagePalette == .gradient && !reduceTransparency {
-                pagePalette.sidebarGradient(in: themeScheme).ignoresSafeArea()
-            } else if pagePalette == .graphite && themeScheme == .dark && !reduceTransparency {
-                LinearGradient(stops: [
-                    .init(color: Color(red: 29 / 255, green: 31 / 255, blue: 36 / 255), location: 0),
-                    .init(color: pagePalette.surfaces(in: themeScheme).sidebar, location: 0.52),
-                    .init(color: Color(red: 27 / 255, green: 28 / 255, blue: 30 / 255), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            } else if pagePalette.usesCustomSurfaces {
-                pagePalette.surfaces(in: themeScheme).sidebar.ignoresSafeArea()
-            }
-        }
+        .onGeometryChange(for: CGSize.self) {
+            CGSize(width: $0.size.width.rounded(), height: $0.size.height.rounded())
+        } action: { sidebarSize = $0 }
         .environment(\.sidebarCurrent, section)
         .animation(.snappy(duration: 0.3), value: model.focusedAccountID)
         .animation(.snappy(duration: 0.3), value: model.vaultFilter)
@@ -801,7 +828,7 @@ private struct Sidebar: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: SidebarRow<EmptyView>.gap) {
-                    SidebarHeading(title: "Items")
+                    SidebarHeading(title: "Items", topSpacing: 2)
                     // All Items, with its narrower views folded under it (closed at first: the sidebar stays short).
                     // A row and its fold sit together: the fold brings its own gap, so the stack's spacing would
                     // double it (and leave one under a closed group).
@@ -1059,18 +1086,6 @@ struct SyncFooterButton: View {
                 try? await Task.sleep(for: .seconds(1.4))
                 done = false
             }
-        }
-    }
-}
-
-/// The sidebar column: 200–280 pt, 220 to start. Snapshots pin it at 220 (an offscreen window has no width to start from).
-private struct SidebarWidth: ViewModifier {
-    func body(content: Content) -> some View {
-        if Motion.plays {
-            // Wide enough that names and counts never crowd (e.g. "Browser extensions" with its count).
-            content.navigationSplitViewColumnWidth(min: 230, ideal: 250, max: 320)
-        } else {
-            content.navigationSplitViewColumnWidth(240)
         }
     }
 }
@@ -1724,9 +1739,6 @@ private struct SSHRequestsPopover: View {
     var emergency: [EmergencyNotice]
     var close: () -> Void
     var reloadEmergency: () async -> Void
-    /// The list's content height, so the popover wraps the rows instead of taking a fixed slab.
-    @State private var listHeight: CGFloat = 0
-
     /// Right-click on a notice: its own action (the word the row shows), then putting it away.
     private func noteActions(_ note: InboxNote) -> [ActionMenuEntry] {
         var rows: [ActionMenuEntry] = []
@@ -1802,8 +1814,7 @@ private struct SSHRequestsPopover: View {
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 8)
             } else if !notes.isEmpty || !eventGroups.isEmpty {
-                ScrollView {
-                  VStack(spacing: 6) {
+                let rows = VStack(spacing: 6) {
                     if !notes.isEmpty {
                         BellSectionHeader(title: String(localized: "Needs attention"), count: notes.count)
                         ForEach(notes) { note in
@@ -1841,19 +1852,23 @@ private struct SSHRequestsPopover: View {
                             ])
                         }
                     }
-                  }
-                  .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                 }
-                .contentMargins(.horizontal, 0, for: .scrollContent)
-                .scrollIndicators(.never)
-                .frame(height: listHeight > 0 ? min(listHeight, 340) : 240)
+                // The first layout already has the correct natural height. Long lists scroll in the same space.
+                ViewThatFits(in: .vertical) {
+                    rows.fixedSize(horizontal: false, vertical: true)
+                    ScrollView {
+                        rows
+                    }
+                    .contentMargins(.horizontal, 0, for: .scrollContent)
+                    .thinScroller()
+                }
+                .frame(maxHeight: 340)
                 .padding(.horizontal, -6)
             }
         }
         .padding(14)
         .frame(width: 380)
         .animation(reduceMotion ? .easeOut(duration: 0.1) : .smooth(duration: 0.24), value: model.hiddenInbox)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: listHeight)
         .task { await reloadEmergency() }
     }
 
@@ -2894,6 +2909,7 @@ private struct ItemColumn: View {
     @Environment(AppModel.self) private var model
     @FocusState private var filterFocused: Bool
     @FocusState private var listFocused: Bool
+    @State private var searchExpanded = false
 
     private var emptySymbol: String {
         switch listID {
@@ -3050,15 +3066,45 @@ private struct ItemColumn: View {
         }
     }
 
+    private func openListSearch() {
+        if searchExpanded || !query.isEmpty {
+            filterFocused = true
+        } else {
+            searchExpanded = true
+        }
+    }
+
+    @ViewBuilder private var listSearch: some View {
+        if searchExpanded || !query.isEmpty {
+            VaultSearchField(query: $query, focused: $filterFocused) {
+                listFocused = true
+                if selection == nil || !items.contains(where: { $0.id == selection }) { selection = items.first?.id }
+            }
+            .onAppear {
+                Task { @MainActor in if searchExpanded { filterFocused = true } }
+            }
+        } else {
+            Spacer(minLength: 0)
+            Button(action: openListSearch) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13, weight: .medium))
+                    .frame(width: 32, height: 32)
+                    .modifier(HeaderChrome(shape: .circle))
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .help(Text("Search (⌘F)"))
+            .accessibilityLabel(Text("Search"))
+            .accessibilityIdentifier("vault-list-search")
+        }
+    }
+
     var body: some View {
         let order = ItemSort(rawValue: sort) ?? .title
         VStack(spacing: 10) {
             // Narrow the list by typing, and choose its order.
             HStack(spacing: 6) {
-                VaultSearchField(query: $query, focused: $filterFocused) {
-                    listFocused = true
-                    if selection == nil || !items.contains(where: { $0.id == selection }) { selection = items.first?.id }
-                }
+                listSearch
                 SearchFilterMenu()
                 ActionMenu(entries: [.heading(String(localized: "Sort By"))] + ItemSort.allCases.map { choice in
                     ActionMenuEntry(title: choice.menuTitle, symbol: choice.symbol, checked: sort == choice.rawValue) { sort = choice.rawValue }
@@ -3158,10 +3204,16 @@ private struct ItemColumn: View {
         // that aren't on screen.
         .onDisappear { if !model.multiSelection.isEmpty { model.multiSelection = [] } }
         // ⌘F, also when the list has only just appeared for it.
+        .onChange(of: filterFocused) { _, focused in
+            if !focused, query.isEmpty { searchExpanded = false }
+        }
+        .onChange(of: query) { _, value in
+            if value.isEmpty, !filterFocused { searchExpanded = false }
+        }
         .onChange(of: model.wantsSearchFocus, initial: true) { _, wants in
             guard wants else { return }
             model.wantsSearchFocus = false
-            Task { @MainActor in filterFocused = true } // after the field is in the window
+            openListSearch()
         }
     }
 }
@@ -3332,19 +3384,13 @@ final class WindowMetrics {
     var width: CGFloat = 1120
     /// The window's vertical middle: empty states line up on it across columns.
     var midY: CGFloat?
-    /// True only for the system's zoomed or full-screen window states, not merely for a manually wide window.
-    var expanded = false
-
-
 }
 
-/// Tracks the two system window states that center the palette. Repeated resize notifications are harmless: the
-/// observable value is written only when the state actually changes, so a live resize does not rebuild the header.
+/// Tracks the native window width, coalescing repeated resize notifications before layout.
 private struct WindowModeObserver: NSViewRepresentable {
-    let metrics: WindowMetrics
     let resized: (CGFloat) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(metrics: metrics, resized: resized) }
+    func makeCoordinator() -> Coordinator { Coordinator(resized: resized) }
 
     func makeNSView(context: Context) -> WindowView {
         let view = WindowView()
@@ -3363,14 +3409,12 @@ private struct WindowModeObserver: NSViewRepresentable {
     }
 
     @MainActor final class Coordinator {
-        private let metrics: WindowMetrics
         var resized: (CGFloat) -> Void
         private weak var window: NSWindow?
         private var notifications: [NSObjectProtocol] = []
         private var updateScheduled = false
 
-        init(metrics: WindowMetrics, resized: @escaping (CGFloat) -> Void) {
-            self.metrics = metrics
+        init(resized: @escaping (CGFloat) -> Void) {
             self.resized = resized
         }
 
@@ -3404,8 +3448,6 @@ private struct WindowModeObserver: NSViewRepresentable {
                 guard let self else { return }
                 updateScheduled = false
                 guard let window else { return }
-                let expanded = window.isZoomed || window.styleMask.contains(.fullScreen)
-                if metrics.expanded != expanded { metrics.expanded = expanded }
                 let width = window.contentRect(forFrameRect: window.frame).width.rounded()
                 if width > 0 { resized(width) }
             }
@@ -3423,27 +3465,21 @@ private struct WindowModeObserver: NSViewRepresentable {
 
 /// The header is drawn in SwiftUI content rather than as a native toolbar item that can overflow.
 private struct VaultHeader: View {
-    @Environment(WindowMetrics.self) private var metrics
     let compact: Bool
     let depth: Int
     let open: Bool
-    let sidebarVisible: Bool
-    let showSidebar: () -> Void
+    let sidebarWidth: CGFloat
+    let toggleSidebar: () -> Void
     let back: () -> Void
 
     var body: some View {
         GeometryReader { geo in
-            let detailX = geo.frame(in: .global).minX
-            let visibleSidebar = !compact && sidebarVisible && detailX > VaultHeaderLayout.trafficLightInset
-            let hasNavigationButton = (!compact && !visibleSidebar) || (compact && depth > 0)
-            let layout = VaultHeaderLayout(width: geo.size.width, windowWidth: metrics.width,
-                                           detailX: detailX, expanded: metrics.expanded,
-                                           compact: compact, sidebarVisible: visibleSidebar,
-                                           hasNavigationButton: hasNavigationButton, listWidth: VaultView.listWidth,
-                                           detailInset: ItemDetail.detailInset)
+            let hasNavigationButton = !compact || depth > 0
+            let layout = VaultHeaderLayout(width: geo.size.width, sidebarWidth: sidebarWidth,
+                                           hasNavigationButton: hasNavigationButton)
             HStack(spacing: VaultHeaderLayout.spacing) {
-                if !compact && !visibleSidebar {
-                    Button(action: showSidebar) {
+                if !compact {
+                    Button(action: toggleSidebar) {
                         Image(systemName: "sidebar.left")
                             .font(.system(size: 15, weight: .medium))
                             .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
@@ -3451,7 +3487,7 @@ private struct VaultHeader: View {
                     }
                     .buttonStyle(.plain)
                     .modifier(HeaderChrome(shape: .circle))
-                    .accessibilityLabel(Text("Show Sidebar"))
+                    .accessibilityLabel(sidebarWidth > 0 ? Text("Hide Sidebar") : Text("Show Sidebar"))
                 } else if compact && depth > 0 {
                     Button(action: back) {
                         Image(systemName: depth == 1 ? "sidebar.left" : "chevron.left")
@@ -3468,10 +3504,10 @@ private struct VaultHeader: View {
                 }
                 NewItemButton()
                     .padding(.leading, VaultHeaderLayout.plusInset)
-                PaletteTrigger(compactLabel: layout.searchWidth < 260,
-                               iconOnly: layout.searchWidth < 100, showShortcut: layout.searchWidth >= 210)
+                Spacer(minLength: VaultHeaderLayout.searchGroupGap)
+                PaletteTrigger(compactLabel: layout.searchWidth < 240,
+                               iconOnly: layout.searchWidth < 100, showShortcut: layout.searchWidth >= 230)
                     .frame(width: layout.searchWidth)
-                    .padding(.leading, layout.searchLeadingPadding)
                 SSHRequestsButton()
             }
             .padding(.leading, layout.leadingInset)
@@ -4278,19 +4314,32 @@ private struct HeroCard<Actions: View, CompactActions: View>: View {
 
     private var hasCredentials: Bool { item.password != nil || (item.kind == .login && item.username?.isEmpty == false) }
 
+    private var fullHeaderMinimum: CGFloat {
+        if !item.isSupported { return 320 }
+        if item.isDeleted { return 240 }
+        let icons: CGFloat = item.fields.contains(where: \.secret) ? 6 : 5
+        let editLabel = String(localized: "Edit") as NSString
+        let editWidth = editLabel.size(withAttributes: [.font: NSFont.systemFont(ofSize: 12, weight: .medium)]).width
+        // Identity, spacing, fixed icon controls, localized edit label and its icon/padding.
+        return 140 + 12 + icons * 35 + editWidth.rounded(.up) + 46
+    }
+
     var body: some View {
         let style = HeroStyle(dark: scheme == .dark)
         VStack(alignment: .leading, spacing: 16) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    identity.frame(minWidth: 140, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
-                    actions.fixedSize(horizontal: true, vertical: false)
+            GeometryReader { geometry in
+                let compact = geometry.size.width < fullHeaderMinimum
+                HStack(spacing: compact ? 8 : 12) {
+                    identity.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    if compact {
+                        compactActions.fixedSize(horizontal: true, vertical: false)
+                    } else {
+                        actions.fixedSize(horizontal: true, vertical: false)
+                    }
                 }
-                HStack(spacing: 8) {
-                    identity.frame(minWidth: 78, maxWidth: .infinity, alignment: .leading)
-                    compactActions.fixedSize(horizontal: true, vertical: false)
-                }
+                .frame(maxHeight: .infinity)
             }
+            .frame(height: 52)
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)

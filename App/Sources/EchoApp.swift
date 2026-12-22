@@ -132,28 +132,6 @@ struct EchoApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 720)
-
-        MenuBarExtra(isInserted: $showMenuBar) {
-            MenuBarContent()
-                .environment(model)
-                .modifier(ReducedMotionPolicy())
-                .modifier(LiveAppearance())
-                .tracksWindowVisibility() // the panel stays built while it's closed
-        } label: {
-            Image(nsImage: MenuBarGlyph.image(style: menuBarIcon, pending: model.sshAgent.pendingCount > 0 || model.sshAgent.unlockRequest != nil))
-                .opacity(model.isUnlocked ? 1 : 0.55)
-        }
-        .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsView()
-                .environment(model)
-                .modifier(ReducedMotionPolicy())
-                .modifier(LiveAppearance())
-        }
-        .defaultSize(width: 820, height: 640)
-        .windowResizability(.contentMinSize)
-        .restorationBehavior(.disabled)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Login") { model.beginEditing(EditRequest(mode: .create(.login))) }
@@ -231,6 +209,18 @@ struct EchoApp: App {
                     .disabled(!model.isUnlocked)
             }
         }
+
+        MenuBarExtra(isInserted: $showMenuBar) {
+            MenuBarContent()
+                .environment(model)
+                .modifier(ReducedMotionPolicy())
+                .modifier(LiveAppearance())
+                .tracksWindowVisibility() // the panel stays built while it's closed
+        } label: {
+            Image(nsImage: MenuBarGlyph.image(style: menuBarIcon, pending: model.sshAgent.pendingCount > 0 || model.sshAgent.unlockRequest != nil))
+                .opacity(model.isUnlocked ? 1 : 0.55)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -292,7 +282,6 @@ private struct ItemMenuContent: View {
 /// Help › Echo Help (⌘?), Command Palette (the global shortcut) and Keyboard Shortcuts (⌃⇧/).
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
     @Environment(\.reduceMotion) private var reduceMotion
 
@@ -360,7 +349,6 @@ struct RootView: View {
         }
         .animation(phaseAnimation, value: model.phase.id)
         .onAppear {
-            model.openSettingsAction = { openSettings() }
             model.openMainWindowAction = { openWindow(id: AppModel.mainWindowID) }
             model.windowDidOpen()
         }

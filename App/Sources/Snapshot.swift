@@ -516,6 +516,19 @@ enum Snapshot {
             renderWindow(VaultView(initialSidebarVisible: false).environment(vault).tint(.brand),
                          size: CGSize(width: 1120, height: 760), appearance: appearance,
                          to: dir.appending(path: "window-sidebar-hidden-\(name).png"))
+            if !only.isEmpty && wanted(dir.appending(path: "window-search-docked-\(name).png")) {
+                renderWindow(VaultView().environment(vault).tint(.brand),
+                             size: CGSize(width: 1120, height: 760), appearance: appearance,
+                             to: dir.appending(path: "window-search-docked-\(name).png"), thenChange: {
+                    vault.wantsSearchFocus = true
+                }, to: dir.appending(path: "window-search-expanded-\(name).png"))
+                vault.wantsSearchFocus = false
+            }
+            let settingsURL = dir.appending(path: "window-settings-placement-\(name).png")
+            if !only.isEmpty && wanted(settingsURL) {
+                verifySettingsPlacement(appearance: appearance, to: settingsURL)
+            }
+
             // An opaque dark logo, a transparent mark and a letter fallback, all using the same tile renderer.
             let iconVault = AppModel()
             iconVault.setPreviewAccounts(vault.accounts)
@@ -1158,6 +1171,51 @@ enum Snapshot {
         VaultItem(id: "5", name: "Tailscale", username: "alexchen", host: "login.tailscale.com", password: "ts-Lw8!r2Kq$7m",
                   totp: TOTP("JBSWY3DPEHPK3PXQ"), notes: nil, favorite: true),
     ]
+
+    /// Exercise the actual Settings controller with a synthetic vault window, including the frame on its first show.
+    private static func verifySettingsPlacement(appearance: NSAppearance.Name, to url: URL) {
+        let model = AppModel()
+        model.previewUnlocked = true
+        model.phase = .vault
+        let key = Pref.settingsWindowOrigin
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let previous { UserDefaults.standard.set(previous, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+        guard let screen = NSScreen.main else { return }
+        let bounds = screen.visibleFrame
+        let parentSize = CGSize(width: min(1120, bounds.width), height: min(760, bounds.height))
+        let parent = NSWindow(contentRect: NSRect(origin: .zero, size: parentSize),
+                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        parent.setFrameOrigin(CGPoint(x: bounds.midX - parent.frame.width / 2, y: bounds.midY - parent.frame.height / 2))
+        parent.appearance = NSAppearance(named: appearance)
+        parent.orderFrontRegardless()
+        model.mainWindow = parent
+        defer { model.closeSettings(); parent.orderOut(nil) }
+
+        model.showSettings()
+        guard let settings = NSApp.windows.first(where: { $0.identifier?.rawValue == "echo.settings" && $0.isVisible }) else {
+            print("SETTINGS_PLACEMENT failed: window did not open")
+            exit(1)
+        }
+        let first = settings.frame
+        let expected = SettingsWindowPlacement.origin(size: first.size, parent: parent.frame,
+            fallback: bounds, screens: NSScreen.screens.map(\.visibleFrame), saved: nil)
+        RunLoop.main.run(until: .now + 0.6)
+        let settled = settings.frame
+        let centered = hypot(first.minX - expected.x, first.minY - expected.y) <= 1
+        let stable = hypot(settled.minX - first.minX, settled.minY - first.minY) <= 1
+        let moved = CGPoint(x: min(bounds.maxX - first.width, first.minX + 30), y: max(bounds.minY, first.minY - 20))
+        settings.setFrameOrigin(moved)
+        model.closeSettings()
+        model.showSettings()
+        let remembered = hypot(settings.frame.minX - moved.x, settings.frame.minY - moved.y) <= 1
+        print("SETTINGS_PLACEMENT centered=\(centered) stable=\(stable) remembered=\(remembered)")
+        if let image = Self.capture(settings) { Self.write(image, to: url) }
+        guard centered && stable && remembered else { exit(1) }
+    }
 
     /// A real window with SwiftUI's toolbar bridged in, so toolbar items render as in the app.
     /// `resizeFrom`: open at that size first, then shrink to `size` — like dragging the window edge.

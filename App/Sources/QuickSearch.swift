@@ -194,8 +194,8 @@ final class QuickSearchController {
     private var preferredSize: CGSize?
     /// The card's height when the palette opens (the empty query), so the next open centers that card.
     private var openingHeight: CGFloat?
-    /// Set by show(): the first fit after it centers the card on this area, if the height turned out different.
-    private var openingArea: NSRect?
+    /// Remember the opening card's measured height without moving the visible panel a second time.
+    private var openingSizePending = false
     private var remembersThisOpening = true
     /// Where the controller last put the top edge's middle. If the panel's differs at close, the user dragged it.
     private var placedAnchor: NSPoint?
@@ -231,21 +231,28 @@ final class QuickSearchController {
         if fromOwnWindow { model.foreground = nil } else { model.captureForeground() }
         let panel = self.panel ?? makePanel()
         self.panel = panel
+        // Finish any prebuild measurement while the panel is still hidden.
+        panel.contentView?.layoutSubtreeIfNeeded()
+        if let size = pendingMeasurement {
+            pendingMeasurement = nil
+            resizePanel(to: size)
+        }
         // Follow the app's Appearance setting, not just the system's.
         panel.appearance = AppearanceSetting.current.nsAppearance
         place(panel, parent: ownWindow)
+        openingSizePending = true
         panel.ignoresMouseEvents = false
         // Over another app the panel takes the keyboard without activating Echo (it's a non-activating panel,
         // like Spotlight): activating would be slower and would bring the vault window forward too.
         if fromOwnWindow { NSApp.activate() }
         panel.makeKeyAndOrderFront(nil)
         model.quickSearchNonce += 1 // resets query and focuses the field
-        // If the reset left the card's height unchanged, no fit arrives; don't let the first keystroke recenter it.
+        // The reset may leave the height unchanged; stop tracking the opening size once it has settled.
         let opening = model.quickSearchNonce
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
             guard self?.model.quickSearchNonce == opening else { return }
-            self?.openingArea = nil
+            self?.openingSizePending = false
         }
     }
 
@@ -258,6 +265,7 @@ final class QuickSearchController {
         frameTimer = nil
         frameTarget = nil
         pendingMeasurement = nil
+        openingSizePending = false
         rememberDraggedPosition(of: panel)
         resignWatch?.cancel(); resignWatch = nil
         fillWatch?.cancel(); fillWatch = nil
@@ -324,29 +332,29 @@ final class QuickSearchController {
     /// Fit the window to the visible card. A fixed transparent canvas also gets dimmed by AppKit sheets.
     private func resizePanel(to size: CGSize) {
         let firstFit = preferredSize == nil
-        let opening = openingArea
+        let opening = openingSizePending
         preferredSize = size
         guard let panel, panel.attachedSheet == nil, !holdingForFill else { return }
+        if opening || !panel.isVisible {
+            openingHeight = size.height
+            openingSizePending = false
+        }
         // An easing animation has already been scheduled for this size. Do not re-target it every frame.
-        if lastRequestedSize == size && opening == nil { return }
+        if lastRequestedSize == size { return }
         lastRequestedSize = size
         let frame = panel.frame
-        // The first fit after opening is the empty query's card: center that one, and remember its height.
-        if opening != nil { openingArea = nil; openingHeight = size.height }
         guard abs(frame.width - size.width) > 0.5 || abs(frame.height - size.height) > 0.5 else { return }
-        // Otherwise keep the top edge (the search field) where it is, so the results grow and shrink below it.
-        var rect = if let opening {
-            NSRect(x: opening.midX - size.width / 2, y: opening.midY - size.height / 2, width: size.width, height: size.height)
-        } else {
-            NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height, width: size.width, height: size.height)
-        }
+        // Once open, the search field stays at the top edge even when the first results are measured.
+        var rect = NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height, width: size.width, height: size.height)
         if let bounds = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
             rect.origin.x = min(max(rect.origin.x, bounds.minX), max(bounds.minX, bounds.maxX - rect.width))
             rect.origin.y = min(max(rect.origin.y, bounds.minY), max(bounds.minY, bounds.maxY - rect.height))
         }
-        // The first measurement just replaces the placeholder. Later changes ease in both directions.
-        if opening != nil { placedAnchor = NSPoint(x: rect.midX, y: rect.maxY) }
-        let ease = panel.isVisible && !firstFit && opening == nil && Motion.plays && !Motion.isReduced
+        // A resize/clamp is not a user drag; preserve the old anchor only if the user already moved it.
+        if let anchor = placedAnchor, hypot(frame.midX - anchor.x, frame.maxY - anchor.y) <= 2 {
+            placedAnchor = NSPoint(x: rect.midX, y: rect.maxY)
+        }
+        let ease = panel.isVisible && !firstFit && !opening && Motion.plays && !Motion.isReduced
         if ease {
             easeFrame(of: panel, to: rect)
         } else {
@@ -401,14 +409,12 @@ final class QuickSearchController {
             let bounds = parent.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? parent.frame
             let area = parent.frame.intersection(bounds)
             let center = area.isEmpty ? parent.frame : area
-            openingArea = center
             setFrame(of: panel, NSRect(x: center.midX - size.width / 2, y: center.midY - size.height / 2,
                                        width: size.width, height: size.height), within: bounds)
             return
         }
         if UserDefaults.standard.bool(forKey: Pref.rememberPalettePosition), let anchor = Self.savedAnchor,
            let screen = NSScreen.screens.first(where: { NSMouseInRect(NSPoint(x: anchor.x, y: anchor.y - 1), $0.visibleFrame, false) }) {
-            openingArea = nil
             setFrame(of: panel, NSRect(x: anchor.x - size.width / 2, y: anchor.y - size.height, width: size.width, height: size.height),
                      within: screen.visibleFrame)
             return
@@ -416,7 +422,6 @@ final class QuickSearchController {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         let area = screen?.visibleFrame ?? panel.frame
-        openingArea = area
         setFrame(of: panel, NSRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height),
                  within: area)
     }

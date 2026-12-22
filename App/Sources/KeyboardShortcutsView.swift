@@ -447,6 +447,7 @@ final class GlassWindow {
         let window = window ?? make()
         self.window = window
         let parent = model.mainWindow
+        if !window.isVisible { place(over: parent) }
         if let parent {
             if parent.isMiniaturized { parent.deminiaturize(nil) }
             if window.parent !== parent {
@@ -454,7 +455,6 @@ final class GlassWindow {
                 parent.addChildWindow(window, ordered: .above)
             }
         }
-        place(over: parent)
         isShown = true
         model.refreshHelpScrim()
         NSApp.activate()

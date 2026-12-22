@@ -60,6 +60,7 @@ enum Pref {
     /// That spot: the middle of the palette's top edge, "x,y" in screen coordinates. Cleared when the option goes off.
     static let palettePosition = "palettePosition"
     static let settingsWindowOrigin = "settingsWindowOrigin"
+    static let vaultSidebarWidth = "vaultSidebarWidth"
     /// Opt-in: a new login's websites are saved as the site only ("https://example.com"), without path or query.
     static let newItemSiteOnly = "newItemSiteOnly"
 
@@ -120,7 +121,7 @@ final class PreferencePersistence {
             Pref.browserCopyTotpAfterFill, Pref.accessStatus, Pref.accessStatusPosition, Pref.approvalStyle,
             Pref.accessStatusOrigin, Pref.showMenuBar, Pref.closeToMenuBar, Pref.systemLists,
             Pref.matchFrontTab, Pref.matchFrontTabDismissed, Pref.rememberPalettePosition,
-            Pref.palettePosition, Pref.settingsWindowOrigin, Pref.newItemSiteOnly,
+            Pref.palettePosition, Pref.settingsWindowOrigin, Pref.vaultSidebarWidth, Pref.newItemSiteOnly,
             "graphiteDark", "AppleLanguages", "sidebarTypesExpanded", "sidebarFoldersExpanded",
             "itemSort", "itemSortAscending", "sendFilter", "sendSort", "sendSortAscending",
             "menuBarShelf", "generatorMode", "generator", "passphraseGenerator", "pinGenerator"

@@ -42,7 +42,7 @@ final class SSHApprovalPanel: NSObject, NSWindowDelegate {
             window?.contentView = NSHostingView(rootView: AnyView(view))
         }
         if changed || reveal {
-            if changed { window?.center() }
+            if window?.isVisible == false { window?.center() }
             window?.makeKeyAndOrderFront(nil)
         }
     }

@@ -149,6 +149,7 @@ private struct FoldLayout: Layout {
 /// A section's heading ("Items", "Utilities"…): a title, not a row to pick or hover.
 struct SidebarHeading: View {
     let title: LocalizedStringKey
+    var topSpacing: CGFloat = 14
 
     var body: some View {
         Text(title)
@@ -156,7 +157,7 @@ struct SidebarHeading: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 10)
-            .padding(.top, 14)
+            .padding(.top, topSpacing)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }

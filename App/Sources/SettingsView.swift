@@ -52,203 +52,168 @@ struct SettingsView: View {
         let pane = Pane(rawValue: paneRaw) ?? .general
         return pane == .secrets && !model.showsAPIKeyTools ? .developer : pane
     }
-    private var selection: Binding<Pane?> {
-        Binding(get: { selectedPane },
-                set: { paneRaw = ($0 ?? .general).rawValue })
+    @FocusState private var sidebarFocused: Bool
+
+    private var panes: [Pane] { Pane.allCases.filter { $0 != .secrets || model.showsAPIKeyTools } }
+
+    private func pick(_ pane: Pane) {
+        paneRaw = pane.rawValue
+        sidebarFocused = true
+    }
+
+    private func step(_ offset: Int, scroll: ScrollViewProxy) -> KeyPress.Result {
+        guard let index = panes.firstIndex(of: selectedPane) else { return .ignored }
+        let next = panes[min(max(0, index + offset), panes.count - 1)]
+        pick(next)
+        scroll.scrollTo(next)
+        return .handled
+    }
+
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: VaultHeaderLayout.height).accessibilityHidden(true)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(spacing: SidebarRow<EmptyView>.gap) {
+                        ForEach(panes) { pane in
+                            SidebarRow(selected: selectedPane == pane, action: { pick(pane) }) {
+                                Label(pane.title, systemImage: pane.symbol)
+                                    .foregroundStyle(.primary)
+                            }
+                            .accessibilityAction { pick(pane) }
+                            .id(pane)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                }
+                .thinScroller()
+                .focusable()
+                .focused($sidebarFocused)
+                .focusEffectDisabled()
+                .onKeyPress(.upArrow) { step(-1, scroll: scroll) }
+                .onKeyPress(.downArrow) { step(1, scroll: scroll) }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .background { SidebarSurface() }
+        .clipShape(.rect(cornerRadius: 18))
+        .padding(.leading, 8).padding(.trailing, 4)
+        .padding(.top, 6).padding(.bottom, 8)
+        .frame(width: 184)
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(Pane.allCases.filter { $0 != .secrets || model.showsAPIKeyTools }, selection: selection) { pane in
-                Label(pane.title, systemImage: pane.symbol).tag(pane)
-            }
-            .listStyle(.sidebar)
-            .background(SidebarCalmSelection())
-            .scrollContentBackground(.hidden)
-            .thinScroller()
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
-            // Settings always shows its sidebar, like System Settings: no button to fold it away.
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
-            let pane = selection.wrappedValue ?? .general
-            Group {
-                switch pane {
-                case .accounts: AccountsSettings()
-                case .general: GeneralSettings()
-                case .appearance: AppearanceSettings()
-                case .shortcuts: ShortcutsSettings()
-                case .security: SecuritySettings()
-                case .browser: BrowserSettings()
-                case .developer: DeveloperSettings()
-                case .secrets: SecretsSettings()
-                case .server: ServerSettings()
-                case .about: AboutSettings()
+        let pane = selectedPane
+        HStack(spacing: 0) {
+            sidebar
+            VStack(spacing: 0) {
+                Text(pane.title)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .frame(height: VaultHeaderLayout.height)
+                    .background { Color.clear.contentShape(.rect).gesture(WindowDragGesture()) }
+
+                Group {
+                    switch pane {
+                    case .accounts: AccountsSettings()
+                    case .general: GeneralSettings()
+                    case .appearance: AppearanceSettings()
+                    case .shortcuts: ShortcutsSettings()
+                    case .security: SecuritySettings()
+                    case .browser: BrowserSettings()
+                    case .developer: DeveloperSettings()
+                    case .secrets: SecretsSettings()
+                    case .server: ServerSettings()
+                    case .about: AboutSettings()
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scrollContentBackground(.hidden)
+                .settingsControlStyles()
             }
-            .scrollContentBackground(.hidden)
-            .background { WindowBackdrop() }
-            .background { SettingsWindowTitle(title: pane.title) }
-            .settingsControlStyles()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        // The active pane's title sits at the leading edge of the detail column.
+        .background(WindowBackdrop())
+        .ignoresSafeArea(.container, edges: .top)
         .toolbar(removing: .title)
-        .background { SettingsWindowAnchor() }
         .onChange(of: model.canOpenSettings) { _, allowed in
             if !allowed { model.closeSettings() }
         }
         // Opens roomy and resizes freely; forms scroll when the window is shorter than their content.
         .frame(minWidth: 680, idealWidth: 820, maxWidth: .infinity, minHeight: 460, idealHeight: 640, maxHeight: .infinity)
     }
+
 }
 
-/// Track the settings scene separately from the vault and close it before a lock.
-private struct SettingsWindowAnchor: NSViewRepresentable {
-    @Environment(AppModel.self) private var model
+/// Own the Settings window so its frame is final before AppKit makes it visible.
+@MainActor
+final class SettingsWindowController: NSObject, NSWindowDelegate {
+    private weak var model: AppModel?
+    private let window: NSWindow
 
-    func makeNSView(context: Context) -> NSView {
-        let view = Anchor()
-        view.model = model
-        return view
+    init(model: AppModel) {
+        self.model = model
+        let size = NSSize(width: 820, height: 640)
+        window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                          styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+        super.init()
+        window.identifier = NSUserInterfaceItemIdentifier("echo.settings")
+        window.title = String(localized: "Settings")
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.tabbingMode = .disallowed
+        window.animationBehavior = .none
+        window.delegate = self
+
+        let host = NSHostingController(rootView: SettingsView()
+            .environment(model)
+            .modifier(ReducedMotionPolicy())
+            .modifier(LiveAppearance())
+            .tracksWindowVisibility())
+        host.sceneBridgingOptions = [.toolbars, .title]
+        window.contentViewController = host
+        window.contentMinSize = NSSize(width: 680, height: 460)
+        window.setContentSize(size)
     }
 
-    func updateNSView(_ view: NSView, context: Context) {
-        (view as? Anchor)?.register()
-    }
-
-    private final class Anchor: NSView {
-        weak var model: AppModel?
-        private weak var trackedWindow: NSWindow?
-        private var positioned = false
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            register()
-        }
-
-        func register() {
-            guard let window, let model else { return }
-            model.settingsWindow = window
-            if trackedWindow !== window {
-                NotificationCenter.default.removeObserver(self)
-                trackedWindow = window
-                positioned = false
-                NotificationCenter.default.addObserver(self, selector: #selector(becameKey),
-                    name: NSWindow.didBecomeKeyNotification, object: window)
-                NotificationCenter.default.addObserver(self, selector: #selector(moved),
-                    name: NSWindow.didMoveNotification, object: window)
-                NotificationCenter.default.addObserver(self, selector: #selector(closed),
-                    name: NSWindow.willCloseNotification, object: window)
-                DispatchQueue.main.async { [weak self] in self?.placeIfNeeded() }
-            }
-            if !model.canOpenSettings {
-                DispatchQueue.main.async { [weak model, weak window] in
-                    if model?.canOpenSettings == false, window === model?.settingsWindow {
-                        model?.closeSettings()
-                    }
-                }
-            }
-        }
-
-        @objc private func becameKey() { placeIfNeeded() }
-
-        private func placeIfNeeded() {
-            guard !positioned, let window = trackedWindow, window.isVisible,
-                  let model, model.canOpenSettings else { return }
-            let size = window.frame.size
+    func show() {
+        guard let model, model.canOpenSettings else { return }
+        if !window.isVisible && !window.isMiniaturized {
             let parent = model.mainWindow
-            let fallback = parent?.screen ?? window.screen ?? NSScreen.main
-            let centerFrame = parent?.frame ?? fallback?.visibleFrame ?? window.frame
-            let centered = NSPoint(x: centerFrame.midX - size.width / 2, y: centerFrame.midY - size.height / 2)
-
-            var origin = centered
-            var screen = fallback
-            if let saved = UserDefaults.standard.array(forKey: Pref.settingsWindowOrigin) as? [Double],
-               saved.count == 2, saved.allSatisfy(\.isFinite) {
-                let candidate = NSPoint(x: saved[0], y: saved[1])
-                let frame = NSRect(origin: candidate, size: size)
-                if let display = NSScreen.screens.max(by: {
-                    let first = $0.visibleFrame.intersection(frame)
-                    let second = $1.visibleFrame.intersection(frame)
-                    return first.width * first.height < second.width * second.height
-                }), display.visibleFrame.intersects(frame) {
-                    origin = candidate
-                    screen = display
-                }
-            }
-            if let visible = screen?.visibleFrame {
-                origin.x = min(max(origin.x, visible.minX), max(visible.minX, visible.maxX - size.width))
-                origin.y = min(max(origin.y, visible.minY), max(visible.minY, visible.maxY - size.height))
-            }
-            positioned = true
+            let fallback = parent?.screen ?? NSScreen.main
+            let saved = UserDefaults.standard.array(forKey: Pref.settingsWindowOrigin) as? [Double]
+            let origin = SettingsWindowPlacement.origin(size: window.frame.size, parent: parent?.frame,
+                fallback: fallback?.visibleFrame, screens: NSScreen.screens.map(\.visibleFrame), saved: saved)
             window.setFrameOrigin(origin)
         }
-
-        @objc private func moved() {
-            guard positioned, let window = trackedWindow, window.isVisible else { return }
-            UserDefaults.standard.set([Double(window.frame.minX), Double(window.frame.minY)],
-                                      forKey: Pref.settingsWindowOrigin)
-        }
-
-        @objc private func closed() {
-            moved()
-            positioned = false
-        }
+        CaptureShield.apply(window)
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
     }
-}
 
-/// Align the active pane's title with its content, including when the sidebar is resized.
-private struct SettingsWindowTitle: NSViewRepresentable {
-    let title: String
-    func makeNSView(context: Context) -> NSView { TitleHost() }
-    func updateNSView(_ view: NSView, context: Context) {
-        guard let host = view as? TitleHost else { return }
-        host.label.stringValue = title
-        host.place()
+    func close() {
+        if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
+        if window.isVisible || window.isMiniaturized { window.close() }
     }
-    static func dismantleNSView(_ view: NSView, coordinator: ()) { (view as? TitleHost)?.label.removeFromSuperview() }
 
-    final class TitleHost: NSView {
-        let label: NSTextField = {
-            let label = NSTextField(labelWithString: String(localized: "Settings"))
-            label.font = .systemFont(ofSize: 13, weight: .bold)
-            label.textColor = .labelColor
-            label.alignment = .left
-            label.setAccessibilityElement(false)
-            return label
-        }()
+    func windowDidMove(_ notification: Notification) {
+        if window.isVisible { rememberPosition() }
+    }
 
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            place()
-        }
+    func windowWillClose(_ notification: Notification) {
+        rememberPosition()
+    }
 
-        override func layout() {
-            super.layout()
-            place()
-        }
-
-        func place() {
-            guard let window else { return }
-            window.title = label.stringValue
-            window.titleVisibility = .hidden
-            guard let titlebar = Self.titlebar(of: window) else { return }
-            titlebar.addSubview(label)
-            label.sizeToFit()
-            let size = label.fittingSize
-            label.frame = NSRect(x: convert(NSPoint(x: 24, y: 0), to: titlebar).x,
-                                 y: (titlebar.bounds.height - size.height) / 2,
-                                 width: size.width, height: size.height)
-        }
-
-        /// The traffic-light container is only as wide as the buttons. Walk up to the bar that spans the window.
-        private static func titlebar(of window: NSWindow) -> NSView? {
-            guard let close = window.standardWindowButton(.closeButton) else { return nil }
-            var view: NSView? = close.superview
-            while let current = view, current.bounds.width < window.frame.width - 1 {
-                view = current.superview
-            }
-            return view
-        }
+    private func rememberPosition() {
+        UserDefaults.standard.set([Double(window.frame.minX), Double(window.frame.minY)],
+                                  forKey: Pref.settingsWindowOrigin)
     }
 }
 
