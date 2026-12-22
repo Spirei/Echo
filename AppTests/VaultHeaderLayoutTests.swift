@@ -19,15 +19,28 @@ final class VaultHeaderLayoutTests: XCTestCase {
                 assertFits(layout, width: windowWidth, navigation: true)
                 XCTAssertEqual(layout.searchWidth, VaultHeaderLayout.searchMaxWidth)
                 XCTAssertEqual(layout.leadingInset, max(VaultHeaderLayout.trafficLightInset,
-                    sidebarWidth - VaultHeaderLayout.navigationSize - VaultHeaderLayout.spacing + 8))
+                    sidebarWidth - VaultHeaderLayout.navigationSize - VaultHeaderLayout.sidebarToggleTrailingInset))
             }
         }
+    }
+
+    func testExpandedToggleStaysInsideSidebarAndCollapsedToggleSharesAddSpacing() {
+        for sidebarWidth in [230.0, 250, 320] {
+            let layout = VaultHeaderLayout(width: 1120, sidebarWidth: sidebarWidth, hasNavigationButton: true)
+            let toggleRight = layout.leadingInset + VaultHeaderLayout.navigationSize
+            XCTAssertEqual(toggleRight, sidebarWidth - VaultHeaderLayout.sidebarToggleTrailingInset)
+            XCTAssertEqual(toggleRight + VaultHeaderLayout.spacing + layout.plusLeadingPadding,
+                           sidebarWidth + VaultHeaderLayout.expandedAddInset)
+        }
+        let collapsed = VaultHeaderLayout(width: 1120, sidebarWidth: 0, hasNavigationButton: true)
+        XCTAssertEqual(collapsed.plusLeadingPadding, 0)
+        XCTAssertEqual(VaultHeaderLayout.navigationSize, VaultHeaderLayout.controlSize)
     }
 
     private func assertFits(_ layout: VaultHeaderLayout, width: CGFloat, navigation: Bool,
                             file: StaticString = #filePath, line: UInt = #line) {
         let occupied = layout.leadingInset + VaultHeaderLayout.edgeInset
-            + 2 * VaultHeaderLayout.controlSize + 2 * VaultHeaderLayout.spacing + VaultHeaderLayout.plusInset
+            + 2 * VaultHeaderLayout.controlSize + 2 * VaultHeaderLayout.spacing + layout.plusLeadingPadding
             + (navigation ? VaultHeaderLayout.navigationSize + VaultHeaderLayout.spacing : 0)
             + VaultHeaderLayout.searchGroupGap + layout.searchWidth
         XCTAssertLessThanOrEqual(occupied, width + 0.001, file: file, line: line)

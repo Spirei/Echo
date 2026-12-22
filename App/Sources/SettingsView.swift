@@ -71,7 +71,7 @@ struct SettingsView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: VaultHeaderLayout.height).accessibilityHidden(true)
+            Color.clear.frame(height: VaultHeaderLayout.height - VaultHeaderLayout.sidebarPanelTopInset).accessibilityHidden(true)
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(spacing: SidebarRow<EmptyView>.gap) {
@@ -97,9 +97,9 @@ struct SettingsView: View {
         }
         .frame(maxHeight: .infinity)
         .background { SidebarSurface() }
-        .clipShape(.rect(cornerRadius: 18))
+        .clipShape(.rect(cornerRadius: VaultHeaderLayout.sidebarPanelCornerRadius))
         .padding(.leading, 8).padding(.trailing, 4)
-        .padding(.top, 6).padding(.bottom, 8)
+        .padding(.top, VaultHeaderLayout.sidebarPanelTopInset).padding(.bottom, 8)
         .frame(width: 184)
     }
 

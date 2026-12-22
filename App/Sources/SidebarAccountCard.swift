@@ -7,6 +7,9 @@ struct SidebarAccountCard: View {
     @State private var switching = false
     let popoverWidth: CGFloat
     let popoverHeight: CGFloat
+    #if DEBUG
+    var previewShowsMenu = false
+    #endif
 
     private var account: SavedAccount? {
         let id = model.focusedAccountID ?? model.defaultAccountId
@@ -69,6 +72,17 @@ struct SidebarAccountCard: View {
             }
             .frame(height: 36)
         }
+        // Anchor the popup to the entire account bar, including Sync and Settings.
+        .popover(isPresented: $switching, arrowEdge: .top) {
+            AccountSwitcher(close: { switching = false }, width: popoverWidth, maxHeight: popoverHeight)
+        }
+        #if DEBUG
+        .task {
+            guard previewShowsMenu else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            if !Task.isCancelled { switching = true }
+        }
+        #endif
     }
 
     private var accountButton: some View {
@@ -91,9 +105,6 @@ struct SidebarAccountCard: View {
         .accessibilityLabel(Text("Accounts"))
         .accessibilityValue(Text(verbatim: accountSummary))
         .help(Text(verbatim: accountSummary))
-        .popover(isPresented: $switching, arrowEdge: .top) {
-            AccountSwitcher(close: { switching = false }, width: popoverWidth, maxHeight: popoverHeight)
-        }
     }
 
     private var avatar: some View {

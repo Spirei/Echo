@@ -304,7 +304,6 @@ struct VaultView: View {
         let list = filtered
         return VStack(spacing: 0) {
             VaultHeader(compact: compact, depth: depth, open: vaultOpen, sidebarWidth: visibleSidebarWidth,
-                        toggleSidebar: { withAnimation(Motion.animation(.easeInOut(duration: 0.24))) { sidebarVisible.toggle() } },
                         back: { depth = max(depth - 1, 0) })
             HStack(spacing: 0) {
                 if !compact {
@@ -332,9 +331,10 @@ struct VaultView: View {
         .background(alignment: .leading) {
             if !compact {
                 SidebarSurface()
-                    .clipShape(.rect(cornerRadius: 18))
+                    .clipShape(.rect(cornerRadius: VaultHeaderLayout.sidebarPanelCornerRadius))
+                    .shadow(color: .black.opacity(0.12), radius: 5, x: 1, y: 2)
                     .padding(.leading, 8).padding(.trailing, 4)
-                    .padding(.top, 6).padding(.bottom, 8)
+                    .padding(.top, VaultHeaderLayout.sidebarPanelTopInset).padding(.bottom, 8)
                     .frame(width: sidebarWidth)
                     .frame(width: visibleSidebarWidth, alignment: .leading)
                     .clipped()
@@ -342,6 +342,19 @@ struct VaultView: View {
             }
         }
         .background(WindowBackdrop())
+        .overlay(alignment: .topLeading) {
+            if !compact {
+                SidebarToggleButton(expanded: sidebarVisible) {
+                    withAnimation(Motion.animation(.easeInOut(duration: 0.24))) { sidebarVisible.toggle() }
+                }
+                .padding(.leading, VaultHeaderLayout.navigationLeadingInset(sidebarWidth: visibleSidebarWidth))
+                .padding(.top, sidebarVisible ? VaultHeaderLayout.expandedToggleTopInset
+                    : (VaultHeaderLayout.height - VaultHeaderLayout.navigationSize) / 2)
+                .opacity(vaultOpen ? 1 : 0)
+                .disabled(!vaultOpen)
+                .accessibilityHidden(!vaultOpen)
+            }
+        }
         .ignoresSafeArea(.container, edges: .top)
         .toolbar(removing: .title)
         .toolbarVisibility(.hidden, for: .windowToolbar)
@@ -3469,7 +3482,6 @@ private struct VaultHeader: View {
     let depth: Int
     let open: Bool
     let sidebarWidth: CGFloat
-    let toggleSidebar: () -> Void
     let back: () -> Void
 
     var body: some View {
@@ -3479,15 +3491,12 @@ private struct VaultHeader: View {
                                            hasNavigationButton: hasNavigationButton)
             HStack(spacing: VaultHeaderLayout.spacing) {
                 if !compact {
-                    Button(action: toggleSidebar) {
-                        Image(systemName: "sidebar.left")
-                            .font(.system(size: 15, weight: .medium))
-                            .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .modifier(HeaderChrome(shape: .circle))
-                    .accessibilityLabel(sidebarWidth > 0 ? Text("Hide Sidebar") : Text("Show Sidebar"))
+                    // The single live toggle sits over the full window, below the traffic lights when expanded.
+                    // Reserve the same slot here so Add and the other controls retain their alignment.
+                    Color.clear
+                        .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 } else if compact && depth > 0 {
                     Button(action: back) {
                         Image(systemName: depth == 1 ? "sidebar.left" : "chevron.left")
@@ -3503,7 +3512,7 @@ private struct VaultHeader: View {
                     .accessibilityLabel(Text("Back"))
                 }
                 NewItemButton()
-                    .padding(.leading, VaultHeaderLayout.plusInset)
+                    .padding(.leading, layout.plusLeadingPadding)
                 Spacer(minLength: VaultHeaderLayout.searchGroupGap)
                 PaletteTrigger(compactLabel: layout.searchWidth < 240,
                                iconOnly: layout.searchWidth < 100, showShortcut: layout.searchWidth >= 230)
@@ -3519,6 +3528,34 @@ private struct VaultHeader: View {
         .opacity(open ? 1 : 0)
         .disabled(!open)
         .accessibilityHidden(!open)
+    }
+}
+
+/// A single toggle that slides between the sidebar's rounded panel and the Add button.
+private struct SidebarToggleButton: View {
+    let expanded: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 15, weight: .medium))
+                .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
+                .background {
+                    ZStack {
+                        Color.clear
+                            .modifier(HeaderChrome(shape: .circle, hovering: hovering))
+                            .opacity(expanded ? 0 : 1)
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.primary.opacity(hovering && expanded ? 0.08 : 0))
+                    }
+                }
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityLabel(expanded ? Text("Hide Sidebar") : Text("Show Sidebar"))
     }
 }
 

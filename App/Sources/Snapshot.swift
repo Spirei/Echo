@@ -528,6 +528,11 @@ enum Snapshot {
             if !only.isEmpty && wanted(settingsURL) {
                 verifySettingsPlacement(appearance: appearance, to: settingsURL)
             }
+            let accountMenuURL = dir.appending(path: "window-account-menu-placement-\(name).png")
+            if !only.isEmpty && wanted(accountMenuURL) {
+                verifyAccountMenuPlacement(appearance: appearance, to: accountMenuURL)
+            }
+
 
             // An opaque dark logo, a transparent mark and a letter fallback, all using the same tile renderer.
             let iconVault = AppModel()
@@ -1171,6 +1176,55 @@ enum Snapshot {
         VaultItem(id: "5", name: "Tailscale", username: "alexchen", host: "login.tailscale.com", password: "ts-Lw8!r2Kq$7m",
                   totp: TOTP("JBSWY3DPEHPK3PXQ"), notes: nil, favorite: true),
     ]
+
+    /// Exercise the real account bar and its native popover inside the sidebar's usual panel width.
+    private static func verifyAccountMenuPlacement(appearance: NSAppearance.Name, to url: URL) {
+        let model = AppModel()
+        model.setPreviewAccounts([SavedAccount(id: "popover-demo", email: "alex@example.com", serverKind: "selfHosted",
+                                              serverURL: "https://vault.home.arpa", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")])
+        model.previewUnlocked = true
+        model.phase = .vault
+        let sidebarWidth = VaultHeaderLayout.idealSidebarWidth
+        let root = HStack(spacing: 0) {
+            VStack {
+                Spacer()
+                SidebarAccountCard(popoverWidth: sidebarWidth - 36, popoverHeight: 420, previewShowsMenu: true)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+            }
+            .frame(width: sidebarWidth - 12)
+            .background { SidebarSurface() }
+            .clipShape(.rect(cornerRadius: VaultHeaderLayout.sidebarPanelCornerRadius))
+            .padding(.leading, 8).padding(.trailing, 4)
+            .padding(.top, VaultHeaderLayout.sidebarPanelTopInset).padding(.bottom, 8)
+            Spacer()
+        }
+        .frame(width: 1120, height: 760)
+        .background(WindowBackdrop())
+        .environment(model)
+        let window = NSWindow(contentViewController: NSHostingController(rootView: root))
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.appearance = NSAppearance(named: appearance)
+        window.setContentSize(CGSize(width: 1120, height: 760))
+        window.center()
+        window.orderFrontRegardless()
+        window.makeKey()
+        defer { window.orderOut(nil) }
+        RunLoop.main.run(until: .now + 0.9)
+        guard let popup = NSApp.windows.first(where: {
+            $0 !== window && $0.isVisible && (150...310).contains($0.frame.width) && $0.frame.height > 140
+        }) else {
+            print("ACCOUNT_MENU_PLACEMENT failed: popover did not open")
+            exit(1)
+        }
+        let frame = popup.frame
+        let inside = frame.minX >= window.frame.minX && frame.maxX <= window.frame.minX + sidebarWidth
+        let centered = abs(frame.midX - (window.frame.minX + sidebarWidth / 2 + 2)) <= 8
+        print("ACCOUNT_MENU_PLACEMENT inside=\(inside) centered=\(centered) width=\(frame.width)")
+        if let image = Self.capture(popup) { Self.write(image, to: url) }
+        guard inside && centered else { exit(1) }
+    }
 
     /// Exercise the actual Settings controller with a synthetic vault window, including the frame on its first show.
     private static func verifySettingsPlacement(appearance: NSAppearance.Name, to url: URL) {
