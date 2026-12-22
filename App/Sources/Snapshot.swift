@@ -504,6 +504,11 @@ enum Snapshot {
                 renderWindow(VaultView(initialDepth: d).environment(vault).tint(.brand), size: CGSize(width: CGFloat(w), height: 760),
                              appearance: appearance, to: dir.appending(path: "window-\(w)-depth\(d)-\(name).png"))
             }
+            vault.clipboardClearsAt = .now.addingTimeInterval(22)
+            vault.clipboardHoldSeconds = 30
+            renderWindow(VaultView(initialDepth: 0).environment(vault).tint(.brand), size: CGSize(width: 400, height: 760),
+                         appearance: appearance, to: dir.appending(path: "window-400-clipboard-\(name).png"))
+            vault.clipboardClearsAt = nil
             for w in [930, 760, 400, 380] {
                 renderWindow(VaultView().environment(vault).tint(.brand), size: CGSize(width: CGFloat(w), height: 760),
                              appearance: appearance, to: dir.appending(path: "window-\(w)-\(name).png"))
@@ -511,12 +516,19 @@ enum Snapshot {
             renderWindow(VaultView(initialSidebarVisible: false).environment(vault).tint(.brand),
                          size: CGSize(width: 1120, height: 760), appearance: appearance,
                          to: dir.appending(path: "window-sidebar-hidden-\(name).png"))
-            for region in [SidebarSceneRegion.shanghai, .fuji, .newYork] {
-                renderWindow(VaultView().environment(vault).tint(.brand)
-                    .environment(\.sidebarScenePreview, SidebarScenePreview(region: region)),
-                    size: CGSize(width: 1100, height: 760), appearance: appearance,
-                    to: dir.appending(path: "window-scene-\(region.rawValue)-\(name).png"))
-            }
+            // An opaque dark logo, a transparent mark and a letter fallback, all using the same tile renderer.
+            let iconVault = AppModel()
+            iconVault.setPreviewAccounts(vault.accounts)
+            iconVault.phase = .vault
+            iconVault.previewUnlocked = true
+            iconVault.items = [
+                VaultItem(id: "steam", name: "Steam", username: "alex", host: "steamcommunity.com", password: "demo-password", totp: nil, notes: nil, favorite: false),
+                VaultItem(id: "v2ex", name: "V2EX", username: "alex", host: "v2ex.com", password: nil, totp: nil, notes: nil, favorite: false),
+                VaultItem(id: "local", name: "Local account", username: nil, host: nil, password: nil, totp: nil, notes: nil, favorite: false),
+            ]
+            renderWindow(VaultView(initialSelection: "steam").environment(iconVault).tint(.brand),
+                         size: CGSize(width: 1100, height: 760), appearance: appearance,
+                         to: dir.appending(path: "window-icon-edge-\(name).png"))
             let emptyModel = AppModel()
             emptyModel.setPreviewAccounts(vault.accounts)
             emptyModel.phase = .vault

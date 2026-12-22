@@ -26,6 +26,10 @@ struct SavedAccount: Codable, Equatable, Identifiable, Sendable {
     /// The avatar's tint, a key of `AccountIdentity.colors`; nil = automatic.
     var badgeColor: String?
 
+    var shortName: String {
+        email.split(separator: "@", maxSplits: 1).first.map(String.init) ?? email
+    }
+
     static func makeID(serverKind: String, serverURL: String, email: String, customURLs: CustomURLs? = nil) -> String {
         let anchor = customURLs.flatMap { ($0.base ?? $0.webVault ?? $0.api)?.absoluteString } ?? serverURL
         let server = serverKind == "selfHosted" ? anchor.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) : serverKind

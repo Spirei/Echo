@@ -3,7 +3,6 @@ import SwiftUI
 /// A single place for display preferences across the vault, settings, and lock screen.
 struct AppearanceSettings: View {
     @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
-    @AppStorage(Pref.sidebarScenes) private var sidebarScenes = true
     @AppStorage(Pref.menuBarIcon) private var menuBarIcon = MenuBarGlyph.Style.fingerprint
     @AppStorage(Pref.reduceMotion) private var reduceMotion = false
     @AppStorage(Pref.secretRevealAnimation) private var secretRevealAnimation = false
@@ -29,7 +28,6 @@ struct AppearanceSettings: View {
                         .frame(width: 360)
                         .accessibilityLabel(Text("Page palette"))
                 }
-                Toggle("Sidebar scenes", isOn: $sidebarScenes)
                 ApplicationArtworkPicker()
                 LabeledContent("Menu bar icon") {
                     HStack(spacing: 12) {

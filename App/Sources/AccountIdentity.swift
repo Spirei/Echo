@@ -96,21 +96,22 @@ struct AccountAvatar: View {
         let store = IconStore.shared
         let image = store.image(for: id)
         let shape = iconStyle.shape(size: size)
-        Text(verbatim: letters)
-            .font(.system(size: size * (letters.count > 2 ? 0.3 : letters.count > 1 ? 0.36 : 0.44), weight: .semibold, design: .rounded))
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .padding(.horizontal, letters.count > 2 ? size * 0.1 : 0)
-            .foregroundStyle(Color.primary.opacity(0.85))
-            .frame(width: size, height: size)
-            .background(shape.fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))
-            .overlay(shape.stroke(tint.opacity(scheme == .dark ? 0.55 : 0.4), lineWidth: max(1, size / 32)))
-            .overlay {
-                if let image {
-                    Image(nsImage: image).resizable().scaledToFill()
-                        .frame(width: size, height: size)
-                        .clipShape(shape)
-                }
+        ZStack {
+            tint.opacity(scheme == .dark ? 0.36 : 0.24)
+            if let image {
+                Image(nsImage: image).resizable().interpolation(.high).scaledToFill()
+                    .frame(width: size, height: size)
+            } else {
+                Text(verbatim: letters)
+                    .font(.system(size: size * (letters.count > 2 ? 0.3 : letters.count > 1 ? 0.36 : 0.44), weight: .semibold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, letters.count > 2 ? size * 0.1 : 0)
+                    .foregroundStyle(Color.primary.opacity(0.85))
             }
+        }
+            .frame(width: size, height: size)
+            .compositingGroup()
+            .clipShape(shape)
             .task(id: image != nil) { store.requestCustom(id) }
             .overlay(alignment: .bottomTrailing) {
                 if showsLock, !model.isUnlocked(account.id) {

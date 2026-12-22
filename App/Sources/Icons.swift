@@ -54,8 +54,21 @@ enum ItemIconStyle: String, CaseIterable {
         }
     }
 
-    func artworkSize(in size: CGFloat) -> CGFloat {
-        self == .circle ? size : size * 0.76
+    /// Composite the artwork and its backing before masking the tile. An opaque full-size icon
+    /// must only be masked once, or its antialiased edge picks up the white backing behind it.
+    func tile<Artwork: View>(size: CGFloat, @ViewBuilder artwork: (CGFloat) -> Artwork) -> some View {
+        ZStack {
+            Color.white
+            if self == .circle {
+                artwork(size)
+            } else {
+                let insetSize = size * 0.76
+                artwork(insetSize).clipShape(shape(size: insetSize))
+            }
+        }
+        .frame(width: size, height: size)
+        .compositingGroup()
+        .clipShape(shape(size: size))
     }
 }
 
@@ -107,18 +120,13 @@ struct ItemIcon: View {
     }
 
     private func iconImage(_ image: NSImage) -> some View {
-        let artworkSize = iconStyle.artworkSize(in: size)
-        let tile = iconStyle.shape(size: size)
-        return Image(nsImage: image)
-            .resizable()
-            .interpolation(.high)
-            .scaledToFit()
-            .frame(width: artworkSize, height: artworkSize)
-            .clipShape(iconStyle.shape(size: artworkSize))
-            .frame(width: size, height: size)
-            .background(.white, in: tile)
-            .clipShape(tile)
-            .overlay(tile.stroke(.black.opacity(0.08), lineWidth: 1))
+        iconStyle.tile(size: size) { artworkSize in
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: artworkSize, height: artworkSize)
+        }
     }
 
 }

@@ -77,16 +77,17 @@ struct VaultView: View {
     /// `toBottomEdge`: a full-page tool (Codes, Watchtower…) scrolls right to the window's bottom edge, through the
     /// column's 8 pt margin; the list and detail panels keep it.
     private func withFooter(_ content: some View, toBottomEdge: Bool = false) -> some View {
-        ZStack(alignment: .bottomTrailing) {
+        let sidebarOnly = compact && depth == 0
+        let showsFooter = vaultOpen && (!sidebarOnly || model.clipboardClearsAt != nil)
+        return ZStack(alignment: .bottomTrailing) {
             content
                 .frame(maxHeight: .infinity)
-                .contentMargins(.bottom, vaultOpen ? 44 : 0, for: .scrollContent)
+                .contentMargins(.bottom, showsFooter ? 44 : 0, for: .scrollContent)
                 .padding(.bottom, toBottomEdge ? -8 : 0)
-            if vaultOpen {
-                AppFooter()
-                    // Its bottom edge level with the sidebar's account card (11 pt above the window's bottom, with the
-                    // column's own 8 pt inset).
-                    .padding(.trailing, 10).padding(.bottom, 1.5)
+            if showsFooter {
+                AppFooter(showsVaultControls: !sidebarOnly)
+                    // On the compact sidebar, a live clipboard countdown floats above the pinned account bar.
+                    .padding(.trailing, 10).padding(.bottom, sidebarOnly ? 52 : 1.5)
                     .transition(.opacity)
             }
         }
@@ -772,7 +773,7 @@ private struct Sidebar: View {
                 popoverHeight: min(420, max(200, sidebarSize.height - 86))
             )
             .padding(.horizontal, 10)
-            .padding(.vertical, 10)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { sidebarSize = $0 }
@@ -959,6 +960,7 @@ private struct SidebarEntry {
 /// The window's footer, under the panels: Sync Now and Lock at the right end, in the header's pill style.
 private struct AppFooter: View {
     @Environment(AppModel.self) private var model
+    var showsVaultControls = true
 
     var body: some View {
         // Countdown is its own floating pill to the left — Sync/Lock stay a fixed size so they don't jump.
@@ -970,23 +972,25 @@ private struct AppFooter: View {
                     .modifier(FloatingChrome())
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
             }
-            HStack(spacing: 0) {
-                SyncFooterButton { Task { try? await model.refresh() } }
-                Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
-                Button { model.lock(animated: true) } label: {
-                    Image(systemName: "lock")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 26, height: 26)
-                        .contentShape(.rect)
+            if showsVaultControls {
+                HStack(spacing: 0) {
+                    SyncFooterButton { Task { try? await model.refresh() } }
+                    Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
+                    Button { model.lock(animated: true) } label: {
+                        Image(systemName: "lock")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 26, height: 26)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(HeaderIconStyle())
+                    .help(Text("Lock Vault (⇧⌘L)"))
+                    .accessibilityLabel(Text("Lock Vault"))
                 }
-                .buttonStyle(HeaderIconStyle())
-                .help(Text("Lock Vault (⇧⌘L)"))
-                .accessibilityLabel(Text("Lock Vault"))
+                .padding(.horizontal, 3)
+                .frame(height: 30)
+                .modifier(FloatingChrome())
             }
-            .padding(.horizontal, 3)
-            .frame(height: 30)
-            .modifier(FloatingChrome())
         }
         .animation(.spring(duration: 0.35, bounce: 0.2), value: model.clipboardClearsAt)
     }
@@ -1014,12 +1018,20 @@ struct FloatingChrome: ViewModifier {
 }
 
 /// The footer's Sync Now: spins while syncing, then shows a tick for a moment when a sync you asked for is done.
-private struct SyncFooterButton: View {
+struct SyncFooterButton: View {
     @Environment(AppModel.self) private var model
     @Environment(\.reduceMotion) private var reduceMotion
+    var controlSize: CGFloat = 26
+    var iconSize: CGFloat = 12
     let action: () -> Void
     @State private var asked = false
     @State private var done = false
+
+    init(controlSize: CGFloat = 26, iconSize: CGFloat = 12, action: @escaping () -> Void) {
+        self.controlSize = controlSize
+        self.iconSize = iconSize
+        self.action = action
+    }
 
     var body: some View {
         Button {
@@ -1027,11 +1039,11 @@ private struct SyncFooterButton: View {
             action()
         } label: {
             Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
-                .font(.system(size: 12, weight: done ? .semibold : .medium))
+                .font(.system(size: iconSize, weight: done ? .semibold : .medium))
                 .foregroundStyle(.secondary)
                 .symbolEffect(.rotate, isActive: model.isSyncing && Motion.plays && !reduceMotion)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 26, height: 26)
+                .frame(width: controlSize, height: controlSize)
                 .contentShape(.rect)
         }
         .buttonStyle(HeaderIconStyle())
@@ -1041,7 +1053,7 @@ private struct SyncFooterButton: View {
         .onChange(of: model.isSyncing) { was, now in
             guard was, !now, asked else { return }
             asked = false
-            guard model.lastSynced.map({ Date.now.timeIntervalSince($0) < 5 }) ?? false else { return } // it failed
+            guard !model.hasSyncError, model.lastSynced.map({ Date.now.timeIntervalSince($0) < 5 }) ?? false else { return }
             done = true
             Task {
                 try? await Task.sleep(for: .seconds(1.4))
@@ -4593,7 +4605,7 @@ struct Monogram: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.roundedSquare
 
-    /// The same tile as a site's icon (white, hairline edge), with the initial in dark grey, so letters and logos sit
+    /// The same tile as a site's icon, with the initial in dark grey, so letters and logos sit
     /// together as one family. (The tile is always light, so the letter is a fixed dark, not the text colour.)
     var body: some View {
         let dark = scheme == .dark
@@ -4602,7 +4614,6 @@ struct Monogram: View {
             .foregroundStyle(Color.black.opacity(0.62))
             .frame(width: size, height: size)
             .background(dark ? Color(white: 0.96) : .white, in: iconStyle.shape(size: size))
-            .overlay(iconStyle.shape(size: size).stroke(.black.opacity(0.08), lineWidth: 1))
             .accessibilityHidden(true) // decorative: the name is read next to it
     }
 }

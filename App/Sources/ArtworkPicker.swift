@@ -247,7 +247,7 @@ private struct ArtworkConfirmation: View {
     private var cropEditor: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.045))
-            clippedImage(workSize)
+            croppedImage(workSize).clipShape(mask)
             GridLines()
                 .stroke(.white.opacity(0.35), lineWidth: 0.5)
                 .clipShape(mask)
@@ -280,7 +280,7 @@ private struct ArtworkConfirmation: View {
         itemIconStyle.shape(size: workSize)
     }
 
-    private func clippedImage(_ size: CGFloat) -> some View {
+    private func croppedImage(_ size: CGFloat) -> some View {
         let geometry = crop.imageSize
         let position = crop.clamped(crop.offset)
         return Image(nsImage: image)
@@ -290,19 +290,15 @@ private struct ArtworkConfirmation: View {
             .offset(x: size * position.width, y: size * position.height)
             .frame(width: size, height: size)
             .clipped()
-            .clipShape(itemIconStyle.shape(size: size))
     }
 
     @ViewBuilder
     private func preview(_ size: CGFloat) -> some View {
         switch kind {
         case .avatar:
-            clippedImage(size)
+            croppedImage(size).clipShape(itemIconStyle.shape(size: size))
         case .item:
-            clippedImage(itemIconStyle.artworkSize(in: size))
-                .frame(width: size, height: size)
-                .background(.white, in: itemIconStyle.shape(size: size))
-                .clipShape(itemIconStyle.shape(size: size))
+            itemIconStyle.tile(size: size) { croppedImage($0) }
         }
     }
 

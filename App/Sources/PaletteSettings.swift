@@ -27,8 +27,6 @@ enum PaletteSettings {
             Entry(id: "app-icon", title: String(localized: "App icon"), pane: .appearance, keywords: ["picture", "artwork"]),
             Entry(id: "icon-shape", title: String(localized: "Icon and avatar shape"), pane: .appearance,
                   keywords: ["avatar", "icon", "circle", "rounded square"]),
-            Entry(id: "sidebar-scenes", title: String(localized: "Sidebar scenes"), pane: .appearance,
-                  keywords: ["sidebar", "account", "animation", "scene"]),
             Entry(id: "lock-screen", title: String(localized: "Lock screen"), pane: .appearance,
                   keywords: ["classic", "transparent", "vault door"]),
             Entry(id: "door-animation", title: String(localized: "Full vault-door animation"), pane: .appearance,

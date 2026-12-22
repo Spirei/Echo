@@ -366,11 +366,13 @@ struct CommandPalette: View {
             }
             results(groups, flat: flat)
                 .modifier(PanelDrag())
-            paletteDivider
-            footer(flat)
-                .padding(.horizontal, 18).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .modifier(PanelDrag())
+            if !flat.isEmpty {
+                paletteDivider
+                footer(flat)
+                    .padding(.horizontal, 18).padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .modifier(PanelDrag())
+            }
         }
         .frame(width: 704)
         .background {
@@ -604,45 +606,26 @@ struct CommandPalette: View {
 
     /// What the keys do for the highlighted entry.
     private func footer(_ entries: [Entry]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            selectionHints(entries)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(Motion.animation(.spring(duration: 0.34, bounce: 0.12)), value: index)
-        .animation(Motion.animation(.spring(duration: 0.34, bounce: 0.12)), value: actionsFor?.id)
+        selectionHints(entries)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.animation(.easeInOut(duration: 0.16)), value: index)
+            .animation(Motion.animation(.easeInOut(duration: 0.16)), value: actionsFor?.id)
     }
 
     @ViewBuilder private func selectionHints(_ entries: [Entry]) -> some View {
         let current = entries.indices.contains(index) ? entries[index] : nil
         switch current {
         case .item(let item)?:
-            HStack(spacing: 16) {
-                if let context, item.kind == .login {
-                    footerHint("↵", "Type into \(context.app)")
-                } else {
-                    footerHint("↵", "Open")
-                }
-                Spacer(minLength: 12)
-                // The copy keys, in the open space before "More": they work here (#88), so they have to be visible
-                // here — the actions list is somewhere you only look once you already know they exist. Fixed size, so
-                // a long app name on the left gives way (it truncates) rather than these disappearing.
-                HStack(spacing: 16) { copyShortcutHints(item) }.fixedSize()
-                footerHint("→", "More")
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { itemShortcutHints(item) }.fixedSize()
-                VStack(alignment: .leading, spacing: 8) { itemShortcutHints(item) }
-            }
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            itemFooter(item)
         case .generated?:
-            HStack(spacing: 16) {
+            FlowLayout(spacing: 14) {
                 footerHint("↵", "Copy")
                 footerHint("⌘↵", "Save as login")
                 footerHint("⌘R", "New")
             }
         case .command?:
-            HStack(spacing: 16) {
-                footerHint("↵", actionsFor != nil ? "Run" : "Open")
+            HStack(spacing: 14) {
+                footerHint("↵", "Run")
                 if actionsFor != nil { footerHint("←", "Back") }
             }
         case .ssh(let choice)?:
@@ -652,32 +635,55 @@ struct CommandPalette: View {
         }
     }
 
-    @ViewBuilder private func itemShortcutHints(_ item: VaultItem) -> some View {
-        if context != nil, item.kind == .login {
-            if item.username != nil { footerHint("⌃↵", "Username") }
-            if item.password != nil { footerHint("⌥↵", "Password") }
-            if item.totp != nil { footerHint("⌘↵", "Code") }
-            Text("Hold ⇧ to submit")
-                .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
-        } else {
-            if item.password != nil { footerHint("⌘↵", "Copy password") }
-            if item.totp != nil { footerHint("⌥↵", "Copy code") }
-            if item.host != nil { footerHint("⇧↵", "Open website") }
+    private func itemFooter(_ item: VaultItem) -> some View {
+        let typing = context != nil && item.kind == .login && (item.username != nil || item.password != nil || item.totp != nil)
+        return VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 11) {
+                    itemPrimaryHint(typing: typing)
+                    Spacer(minLength: 8)
+                    HStack(spacing: 11) { copyShortcutHints(item, typing: typing) }.fixedSize()
+                    footerHint("→", "More").fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        itemPrimaryHint(typing: typing)
+                        Spacer(minLength: 8)
+                        footerHint("→", "More")
+                    }
+                    FlowLayout(spacing: 10) { copyShortcutHints(item, typing: typing) }
+                }
+            }
+            if typing {
+                FlowLayout(spacing: 11) {
+                    if item.username?.isEmpty == false { footerHint("⌃↵", "Username") }
+                    if item.password?.isEmpty == false { footerHint("⌥↵", "Password") }
+                    if item.totp != nil { footerHint("⌘↵", "Code") }
+                    Text("Hold ⇧ to submit")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .padding(.vertical, 2)
+                }
+            }
         }
     }
 
-    /// The copy keys this row answers to, next to "More". Only the ones the row has something for, so a note shows
-    /// no username or password key, and a keycap never promises a copy that would do nothing.
-    @ViewBuilder private func copyShortcutHints(_ item: VaultItem) -> some View {
+    private func itemPrimaryHint(typing: Bool) -> some View {
+        footerHint("↵", typing ? "Type into \(context?.app ?? "")" : "Open")
+    }
+
+    /// Group equivalent shortcuts with the same action label, and show only actions valid for the item.
+    @ViewBuilder private func copyShortcutHints(_ item: VaultItem, typing: Bool) -> some View {
         if item.kind == .login, item.username?.isEmpty == false {
             footerHint("⇧⌘C", "Username")
         }
         if item.password?.isEmpty == false {
-            footerHint("⌥⌘C", "Password")
+            footerHint("⌥⌘C", "Password", alternate: typing ? nil : "⌘↵")
         }
         if item.totp != nil {
-            footerHint("⌃⌘C", "Code")
+            footerHint("⌃⌘C", "Code", alternate: typing ? nil : "⌥↵")
         }
+        if !typing, item.websiteURL != nil { footerHint("⇧↵", "Open website") }
+        if item.kind == .note, item.notes?.isEmpty == false { footerHint("⌃⌘N", "Notes") }
     }
 
     private func sectionLabel(_ title: String, first: Bool) -> some View {
@@ -685,10 +691,16 @@ struct CommandPalette: View {
             .padding(.horizontal, 10).padding(.top, first ? 4 : 10).padding(.bottom, 2)
     }
 
-    private func footerHint(_ keys: String, _ label: LocalizedStringKey) -> some View {
-        HStack(spacing: 6) {
-            Keycap(keys: keys)
-            Text(label).font(.system(size: 12)).foregroundStyle(.primary.opacity(0.8))
+    private func footerHint(_ keys: String, _ label: LocalizedStringKey, alternate: String? = nil) -> some View {
+        HStack(spacing: 5) {
+            HStack(spacing: 2) {
+                Keycap(keys: keys)
+                if let alternate {
+                    Text("/").font(.system(size: 10)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                    Keycap(keys: alternate)
+                }
+            }
+            Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
         }
     }
@@ -1349,8 +1361,10 @@ struct Keycap: View {
             .font(.system(size: 11, weight: .medium, design: .rounded))
             .lineLimit(1).fixedSize()
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
-            .background(Color.primary.opacity(scheme == .dark ? 0.10 : 0.05), in: .rect(cornerRadius: 5, style: .continuous))
+            .padding(.horizontal, 4).frame(minWidth: 19, minHeight: 18)
+            .background(Color.primary.opacity(scheme == .dark ? 0.055 : 0.035), in: .rect(cornerRadius: 4, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(Color.primary.opacity(scheme == .dark ? 0.15 : 0.13), lineWidth: 0.5))
     }
 }
 

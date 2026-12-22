@@ -146,6 +146,7 @@ public struct SyncResponse: Decodable, Sendable {
     public struct Profile: Decodable, Sendable {
         public let id: String
         public let email: String
+        public var name: String? = nil
         public let key: String
         /// PKCS#8 RSA private key, encrypted with the user key.
         public let privateKey: String?

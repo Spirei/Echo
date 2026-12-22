@@ -59,6 +59,13 @@ final class AccountSession {
 
     var id: String { account.id }
 
+    var displayName: String {
+        if let name = profile?.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            return name
+        }
+        return account.shortName
+    }
+
     init(account: SavedAccount, userKey: SymmetricKeyPair, client: VaultClient? = nil,
          makeClient: @escaping (ServerEnvironment) -> VaultClient, makeSession: @escaping () -> URLSession) {
         self.account = account

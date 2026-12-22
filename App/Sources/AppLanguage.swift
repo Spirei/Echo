@@ -18,16 +18,6 @@ struct AppLanguage {
         return (domain?["AppleLanguages"] as? [String])?.first ?? ""
     }
 
-    static func resolved(_ code: String) -> String {
-        code.isEmpty ? (Bundle.main.preferredLocalizations.first ?? "en") : code
-    }
-
-    static func name(for code: String) -> String {
-        if let exact = choices.first(where: { $0.code == code }) { return exact.name }
-        return choices.first(where: { !$0.code.isEmpty && code.hasPrefix($0.code) })?.name
-            ?? Locale.current.localizedString(forIdentifier: code) ?? code
-    }
-
     static func select(_ code: String) {
         guard choices.contains(where: { $0.code == code }), selectedCode != code else { return }
         if code.isEmpty {
