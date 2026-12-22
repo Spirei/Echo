@@ -2,10 +2,9 @@ import SwiftUI
 
 /// A single place for display preferences across the vault, settings, and lock screen.
 struct AppearanceSettings: View {
-    @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @AppStorage(Pref.sidebarScenes) private var sidebarScenes = true
     @AppStorage(Pref.menuBarIcon) private var menuBarIcon = MenuBarGlyph.Style.fingerprint
-    @State private var selectedAppearance = AppearanceSetting.current
     @AppStorage(Pref.reduceMotion) private var reduceMotion = false
     @AppStorage(Pref.secretRevealAnimation) private var secretRevealAnimation = false
     @AppStorage(Pref.reduceTransparency) private var reduceTransparency = false
@@ -16,29 +15,13 @@ struct AppearanceSettings: View {
     @AppStorage(Pref.showPasswordsByDefault) private var showPasswordsByDefault = true
     @AppStorage(Pref.codesLayout) private var codesLayout = CodesLayout.tiles
     @AppStorage(Pref.showIcons) private var showIcons = true
-    @AppStorage(Pref.itemIconStyle) private var itemIconStyle = ItemIconStyle.circle
+    @AppStorage(Pref.itemIconStyle) private var itemIconStyle = ItemIconStyle.roundedSquare
 
     var body: some View {
         Form {
             Section {
                 LabeledContent("Appearance") {
-                    AppSegmented(options: [
-                        (AppearanceSetting.system, "System"),
-                        (.light, "Light"),
-                        (.dark, "Dark"),
-                    ], selection: $selectedAppearance, compact: true)
-                    .accessibilityLabel(Text("Appearance"))
-                    .frame(width: 280)
-                    .onChange(of: selectedAppearance) { _, selected in
-                        // Commit the picker movement before invalidating all themed windows.
-                        DispatchQueue.main.async {
-                            guard selectedAppearance == selected else { return }
-                            appearance = selected
-                        }
-                    }
-                    .onChange(of: appearance) { _, value in
-                        if selectedAppearance != value { selectedAppearance = value }
-                    }
+                    AppearanceSelector(width: 280)
                 }
                 LabeledContent("Page palette") {
                     AppSegmented(options: PagePalette.allCases.map { ($0, $0.title) },
@@ -46,6 +29,7 @@ struct AppearanceSettings: View {
                         .frame(width: 360)
                         .accessibilityLabel(Text("Page palette"))
                 }
+                Toggle("Sidebar scenes", isOn: $sidebarScenes)
                 ApplicationArtworkPicker()
                 LabeledContent("Menu bar icon") {
                     HStack(spacing: 12) {
@@ -74,7 +58,7 @@ struct AppearanceSettings: View {
                                  selection: $codesLayout, compact: true)
                         .frame(width: 160)
                 }
-                LabeledContent("Item icon shape") {
+                LabeledContent("Icon and avatar shape") {
                     HStack(spacing: 12) {
                         Image(systemName: "globe")
                             .font(.system(size: 13, weight: .medium))
@@ -86,7 +70,7 @@ struct AppearanceSettings: View {
                                      selection: $itemIconStyle, compact: true)
                             .frame(width: 190)
                     }
-                    .accessibilityLabel(Text("Item icon shape"))
+                    .accessibilityLabel(Text("Icon and avatar shape"))
                 }
                 Toggle("Show website icons", isOn: $showIcons)
                     .onChange(of: showIcons) { _, on in if !on { IconStore.shared.clear() } }
@@ -157,5 +141,28 @@ struct AppearanceSettings: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .thinScroller()
+    }
+}
+
+/// The same appearance selector in Settings and the account area.
+struct AppearanceSelector: View {
+    @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
+    @State private var selectedAppearance = AppearanceSetting.current
+    let width: CGFloat
+
+    var body: some View {
+        AppSegmented(options: [(AppearanceSetting.system, "System"), (.light, "Light"), (.dark, "Dark")],
+                     selection: $selectedAppearance, compact: true)
+            .accessibilityLabel(Text("Appearance"))
+            .frame(width: width)
+            .onChange(of: selectedAppearance) { _, selected in
+                DispatchQueue.main.async {
+                    guard selectedAppearance == selected else { return }
+                    appearance = selected
+                }
+            }
+            .onChange(of: appearance) { _, value in
+                if selectedAppearance != value { selectedAppearance = value }
+            }
     }
 }

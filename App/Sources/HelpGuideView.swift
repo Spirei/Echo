@@ -115,7 +115,11 @@ struct HelpGuideView: View {
             }
             .thinScroller()
         } else {
-            ContentUnavailableView("No matching topics", systemImage: "magnifyingglass", description: Text("Try another word."))
+            ContentUnavailableView {
+                EmptyStateLabel("No matching topics", symbol: "magnifyingglass")
+            } description: {
+                Text("Try another word.")
+            }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

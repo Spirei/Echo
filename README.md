@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Triwarden app icon">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Echo app icon">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">Echo</h1>
 
 <p align="center">
   A native Mac password manager for <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> and Bitwarden.<br>
   Swift and SwiftUI, built for macOS 26.
 </p>
+
+<p align="center">Echo is based on <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
 
 <p align="center">
   English ·
@@ -19,16 +21,16 @@
   <a href="README.fr.md">Français</a> ·
   <a href="README.es.md">Español</a> ·
   <a href="README.de.md">Deutsch</a> ·
-  <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.pl.md">Polski</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/releases/latest/download/Triwarden.dmg"><img src="https://img.shields.io/badge/Download-for%20macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download the latest Triwarden DMG for macOS"></a>
+  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/Releases-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo releases for macOS"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml"><img src="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
@@ -45,22 +47,16 @@
 
 Requires macOS 26 (Tahoe) or later.
 
-```bash
-brew install --cask sinhong2011/tap/triwarden
-```
+Build Echo from source using the instructions below. Available installation packages are listed on the [Echo releases page](https://github.com/Spirei/Echo/releases).
 
-Or download the signed, notarized DMG from the [latest release](https://github.com/sinhong2011/triwarden/releases/latest).
-Triwarden can check for signed updates in **Settings › About**. Automatic checks and installation are opt-in.
-Homebrew users can update with `brew upgrade --cask triwarden`.
-
-**Browser extension:** Safari's comes with the app. Chrome, Edge and Brave: [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox and Zen: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+**Browser extension:** The Safari extension is included in signed app builds. Chrome, Edge, Brave, Firefox and Zen extensions can be built from the [extension source](BrowserExtension/WebExtension/README.md).
 
 ## Start here
 
-1. Open Triwarden and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.
-2. Enable Triwarden in **System Settings › General › AutoFill & Passwords** to fill passwords, passkeys and verification codes.
-3. Use **⌘F** to filter the vault list, or **⇧⌘Space** to open the command palette, in Triwarden or any other app.
-   Auto-type needs Accessibility permission for **Triwarden Auto-Type**; configure it in **Settings › Shortcuts**.
+1. Open Echo and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.
+2. Enable Echo in **System Settings › General › AutoFill & Passwords** to fill passwords, passkeys and verification codes.
+3. Use **⌘F** to filter the vault list, or **⇧⌘Space** to open the command palette, in Echo or any other app.
+   Auto-type needs Accessibility permission for **Echo Auto-Type**; configure it in **Settings › Shortcuts**.
    The browser extension is optional; its integration controls are in Settings.
 
 **Offline:** you can unlock and read the encrypted vault saved on this Mac. Creating, editing, importing and deleting
@@ -73,7 +69,7 @@ items require a connection to the account's server; changes are not queued for l
   password history, clone, and "ask for master password" on sensitive items. Add, rename, replace, download and remove attachments in the item editor.
 - Several accounts at once, across servers: self-hosted Vaultwarden or Bitwarden, and Bitwarden cloud (US and EU).
   Password, two-step and single sign-on (SSO) login are supported.
-- Support for both Bitwarden V1 and V2 encryption since v0.15.1. You can keep your existing server and
+- Support for both Bitwarden V1 and V2 encryption. You can keep your existing server and
   master password. No manual vault migration is needed.
 - Shared vaults (Bitwarden organizations) and their shared folders (collections): a Vaults section (My vault and
   each shared vault; ⌘-click to see several together), shared folders nested like your own, move items into a shared vault, change shared folders, event logs for admins; live
@@ -89,7 +85,7 @@ items require a connection to the account's server; changes are not queued for l
   one-time code, passkey and Watchtower issue. Pick them from the filter menu or type them — `type:card`, `has:otp`,
   `#Work` — with suggestions as you type; ⌫ takes the last one off. See [Search](docs/search.md).
 - Every shortcut on one page: Help › Keyboard Shortcuts (⌃⇧/).
-- A command palette from anywhere (⇧⌘Space in any app, Triwarden included, or a shortcut you choose) to find any item or run any
+- A command palette from anywhere (⇧⌘Space in any app, Echo included, or a shortcut you choose) to find any item or run any
   command. Called over a browser or an app, it puts that page's (or app's) logins first, and ↵ types the username
   and password in, like KeePass auto-type (⌃↵ username, ⌥↵ password, ⇧ also submits). The menu bar panel shows the
   page's logins too.
@@ -111,7 +107,7 @@ items require a connection to the account's server; changes are not queued for l
   (connect them in Settings). On sign-up forms it suggests a strong password and your email or a private
   `you+tag@` address, then asks "Save this login?" in the page.
   Passkey sign-in uses macOS System AutoFill; it is not yet handled by the browser extension.
-- App Intents and Shortcuts; a `tw` command-line tool; and an option to hide Triwarden from screenshots, recordings and screen sharing.
+- App Intents and Shortcuts; a `tw` command-line tool; and an option to hide Echo from screenshots, recordings and screen sharing.
 
 **Security tools**
 - Watchtower: weak, reused, breached and unsecured (http://) passwords, and sites that offer two-step login you
@@ -159,12 +155,10 @@ items require a connection to the account's server; changes are not queued for l
     <td align="center"><sub>Light and dark mode</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/menubar.jpg" width="240" alt="The menu bar panel: the page's login first, favorites with live codes, quick actions and the generator"></td>
-    <td><img src="docs/images/signin.jpg" alt="Signing in to a self-hosted Vaultwarden"></td>
+    <td align="center" colspan="2"><img src="docs/images/menubar.jpg" width="240" alt="The menu bar panel: the page's login first, favorites with live codes, quick actions and the generator"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Menu bar</sub></td>
-    <td align="center"><sub>Sign in to Vaultwarden or Bitwarden</sub></td>
+    <td align="center" colspan="2"><sub>Menu bar</sub></td>
   </tr>
 </table>
 
@@ -178,7 +172,7 @@ only then does the door take itself apart, and the screen parts like a vault's i
 
 ## Build from source
 
-Most people should install the signed release above. Build it yourself to read the code you run or to contribute.
+Build Echo from source to use it locally or contribute to its development.
 
 **You need:** macOS 26 (Tahoe) and Xcode 26 (from the App Store; open it once to install its components), plus
 [XcodeGen](https://github.com/yonaskolb/XcodeGen), Node.js and pnpm. No Apple developer account is needed.
@@ -191,6 +185,7 @@ brew install xcodegen node pnpm
 **Build Echo** from your Echo checkout:
 
 ```bash
+git clone https://github.com/Spirei/Echo.git
 cd Echo
 make version
 make run   # generate the project, build and open the app
@@ -206,7 +201,7 @@ Source builds keep automatic updates disabled. Update the Echo checkout and run 
 **Signing.** Without the maintainer's Apple team, `make` signs the app for this Mac only (ad-hoc, `SIGNING=adhoc`).
 The app itself (vault, sync, editing, Watchtower, Send, import/export, the SSH agent, the `tw` command) is meant to
 work. Features that macOS only grants to apps signed by a registered developer don't: **Password AutoFill**, the
-**Safari extension**, and **Local API keys** profiles. For those, install the signed release. Contributors with their own Apple team can
+**Safari extension**, and **Local API keys** profiles. These features require a developer-signed build with the appropriate entitlements. Contributors with their own Apple team can
 change `DEVELOPMENT_TEAM`, the bundle identifiers and the App Group in `project.yml`.
 
 <details>
@@ -218,12 +213,12 @@ change `DEVELOPMENT_TEAM`, the bundle identifiers and the App Group in `project.
 - **`requires macOS 26` / SDK errors** — the app needs the macOS 26 SDK from Xcode 26; older Xcode versions can't
   build it.
 - **Signing errors mentioning team `8G65UZY233`** — force an ad-hoc build with `make run SIGNING=adhoc`.
-- **macOS asks to let Triwarden use the login keychain** after a rebuild — each ad-hoc build has a new signature, so
+- **macOS asks to let Echo use the login keychain** after a rebuild — each ad-hoc build has a new signature, so
   macOS asks again before it reads your saved sign-in. Choose **Always Allow**.
 - **The installed app opens instead of your build** — `make run` quits other copies first; if `/Applications`
   still wins, quit it and run `make run` again.
 - **Anything else** — the full log is in `build/build.log`. Please
-  [open an issue](https://github.com/sinhong2011/triwarden/issues/new/choose) with only the relevant error lines, after removing personal details.
+  [open an issue](https://github.com/Spirei/Echo/issues/new/choose) with only the relevant error lines, after removing personal details.
 
 </details>
 
@@ -248,7 +243,7 @@ The app is in `App/`, the AutoFill extension in `AutoFill/`, browser extensions 
 ## Command line
 
 For vault lookups, turn on **Settings > Developer > Answer the tw command**.
-Open **Terminal Helper Setup…** on that page (or **Triwarden › Install Terminal Helper…**) and choose **Copy & Open Terminal**.
+Open **Terminal Helper Setup…** on that page (or **Echo › Install Terminal Helper…**) and choose **Copy & Open Terminal**.
 Paste the command, enter your Mac password, and the sheet notices when `tw` is installed. **Show command** shows exactly what runs.
 
 `tw status`, `tw get github | pbcopy`, `tw code github`, `tw list mail`, `tw generate --length 32`, `tw lock`.
@@ -270,22 +265,21 @@ See the [Terminal guide](docs/local-secrets-dx.md) for commands and [Local API c
 
 ## Security & Privacy
 
-- **End-to-end encrypted.** Triwarden encrypts vault contents on your Mac before uploading them. Your master
+- **End-to-end encrypted.** Echo encrypts vault contents on your Mac before uploading them. Your master
   password never leaves your Mac and is never written to disk.
-- **V2 account verification.** When you sign in with a password or sync a V2 account, Triwarden verifies
+- **V2 account verification.** When you sign in with a password or sync a V2 account, Echo verifies
   signatures on the account’s security version and public key. If verification fails, it stops sign-in or
   rejects the incoming sync.
 - **Stored locally, protected by the Mac.** The offline cache stays encrypted. Touch ID unlock uses a Secure Enclave
   key tied to your current fingerprints, and sign-in tokens live in the Keychain on this Mac only.
-- **No Triwarden servers, accounts or analytics.** The app talks to your own vault server. It contacts other
+- **No Echo servers, accounts or analytics.** The app talks to your own vault server. It contacts other
   services only when you use the feature that needs them: leaked-password checks (5 characters of a hash) and the
   2FA list in Watchtower, website icons from your server, and update checks you turn on.
 - **Off until you turn it on.** The SSH agent, the `tw` command, the browser extension, Auto-Type, update checks and
   API-key tools do nothing until enabled. Each local connection checks the other side's code signature.
-- **Verifiable.** Releases are built by GitHub Actions from tagged commits, signed with a Developer ID (team
-  `8G65UZY233`) and notarized by Apple. Updates carry an EdDSA signature the app checks before installing.
+- **Verifiable.** The source revision is visible in Settings › About. When a signed update channel is configured, the app verifies the update’s EdDSA signature before installing it.
 
-Read [How Triwarden keeps your vault safe](docs/security-overview.md) for the plain-language explanation, every
+Read [How Echo keeps your vault safe](docs/security-overview.md) for the plain-language explanation, every
 network connection, the permissions macOS asks for, and how to verify your copy. [SECURITY.md](SECURITY.md) has the
 technical reference and threat model, and explains how to report a vulnerability privately.
 
@@ -301,18 +295,16 @@ Validation limits and remaining gaps are documented in
 
 Issues and pull requests are welcome. Commits follow [Conventional Commits](https://www.conventionalcommits.org)
 (`feat:`, `fix:`, …), which drive the changelog and releases; see [docs/RELEASING.md](docs/RELEASING.md).
-The [roadmap](docs/ROADMAP.md) and [open issues](https://github.com/sinhong2011/triwarden/issues) show what's next.
+The [roadmap](docs/ROADMAP.md) and [open issues](https://github.com/Spirei/Echo/issues) show what's next.
 
 ## License
 
-Triwarden is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and
+Echo is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and
 change it, and anyone who distributes a modified version must publish its full source under the same license.
 Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the app
 shows them in Settings › About › Acknowledgements.
 
-**Name and icon.** The license covers the code, not the name. "Triwarden" and the app icon may not be used for
-modified versions or other products without permission: forks must use their own name and icon, and must not
-suggest they are the official app.
+**Upstream branding.** The upstream project’s name and icon require permission for use in modified versions. Echo uses its own name and icon and retains the original copyright and license notices.
 
-Triwarden is not affiliated with Bitwarden, Inc. or the Vaultwarden project. Bitwarden is a trademark of
+Echo is not affiliated with Bitwarden, Inc. or the Vaultwarden project. Bitwarden is a trademark of
 Bitwarden, Inc.

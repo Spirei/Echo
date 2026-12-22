@@ -6,6 +6,7 @@ import SwiftUI
 enum Pref {
     static let appearance = "appearance"           // "system" | "light" | "dark"
     static let pagePalette = "pagePalette"
+    static let sidebarScenes = "sidebarScenes"
     private static let legacyGraphiteDark = "graphiteDark"
     static let autoLockMinutes = "autoLockMinutes" // 0 = never
     static let lockOnSleep = "lockOnSleep"
@@ -73,8 +74,8 @@ enum Pref {
             defaults.set(PagePalette.graphite.rawValue, forKey: pagePalette)
         }
         UserDefaults.standard.register(defaults: [
-            appearance: "system", pagePalette: PagePalette.original.rawValue, autoLockMinutes: 15, lockOnSleep: true,
-            reduceMotion: false, reduceTransparency: false, fullDoorAnimation: false, secretRevealAnimation: false, appIconStyle: "echo", itemIconStyle: ItemIconStyle.circle.rawValue, menuBarIcon: MenuBarGlyph.Style.fingerprint.rawValue,
+            appearance: "system", pagePalette: PagePalette.original.rawValue, sidebarScenes: true, autoLockMinutes: 15, lockOnSleep: true,
+            reduceMotion: false, reduceTransparency: false, fullDoorAnimation: false, secretRevealAnimation: false, appIconStyle: "echo", itemIconStyle: ItemIconStyle.roundedSquare.rawValue, menuBarIcon: MenuBarGlyph.Style.fingerprint.rawValue,
             buttonAccent: ButtonAccent.echo.rawValue, customButtonAccent: ButtonAccent.defaultCustomHex, showPasswordsByDefault: true, codesLayout: CodesLayout.tiles.rawValue,
             lockScreen: LockScreenStyle.whenUnset.rawValue, clipboardSeconds: 30,
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
@@ -111,7 +112,7 @@ final class PreferencePersistence {
 
     private static var keys: Set<String> {
         Set([
-            Pref.appearance, Pref.pagePalette, Pref.appIconStyle, Pref.itemIconStyle, Pref.menuBarIcon, Pref.buttonAccent,
+            Pref.appearance, Pref.pagePalette, Pref.sidebarScenes, Pref.appIconStyle, Pref.itemIconStyle, Pref.menuBarIcon, Pref.buttonAccent,
             Pref.customButtonAccent, Pref.showPasswordsByDefault, Pref.codesLayout, Pref.reduceMotion,
             Pref.secretRevealAnimation, Pref.reduceTransparency, Pref.fullDoorAnimation, Pref.lockScreen,
             Pref.showIcons, Pref.autoLockMinutes, Pref.lockOnSleep, Pref.timeoutAction, Pref.clipboardSeconds,

@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Triwarden アプリアイコン">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Echo アプリアイコン">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">Echo</h1>
 
 <p align="center">
   <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> と Bitwarden に対応する、Mac ネイティブのパスワードマネージャー。<br>
   Swift と SwiftUI で構築され、macOS 26 に対応しています。
 </p>
+
+<p align="center"><a href="https://github.com/sinhong2011/triwarden">Triwarden</a> をベースに Echo を開発しています。</p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
@@ -19,18 +21,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/releases/latest/download/Triwarden.dmg"><img src="https://img.shields.io/badge/ダウンロード-macOS%20版-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="最新の Triwarden DMG をダウンロード"></a>
+  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo の macOS 向けリリース"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml"><img src="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="ライセンス：GPL-3.0"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 以降">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
 </p>
 
 <p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Triwarden のダークテーマ保管庫画面">
+  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo のダークテーマ保管庫画面">
 </p>
 
 > この翻訳は 2026年11月22日に[英語版 README](README.md)と同期しました。機能と技術情報の完全な一覧は英語版をご覧ください。
@@ -42,20 +44,16 @@
 
 macOS 26（Tahoe）以降が必要です。
 
-```bash
-brew install --cask sinhong2011/tap/triwarden
-```
+以下の手順で Echo をソースコードからビルドできます。利用可能なインストールパッケージは [Echo のリリースページ](https://github.com/Spirei/Echo/releases) に掲載されます。
 
-上のダウンロードボタンから、署名・公証済みの最新 DMG を直接入手できます。「設定 › 情報」で署名済みアップデートを確認できます。自動確認とインストールはオプトインです。
-
-**ブラウザ拡張機能：**Safari 版はアプリに含まれます。Chrome、Edge、Brave：[Chrome ウェブストア](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm)。Firefox と Zen：[Firefox アドオン](https://addons.mozilla.org/firefox/addon/triwarden/)。
+**ブラウザ拡張機能：** Safari 拡張機能は署名済みのアプリビルドに含まれます。Chrome、Edge、Brave、Firefox、Zen 向けの拡張機能は [ソースコード](BrowserExtension/WebExtension/README.md) からビルドできます。
 
 ## はじめに
 
-1. Triwarden を開き、Vaultwarden サーバー、Bitwarden US、または Bitwarden EU を選んで既存のアカウントにサインインします。
-2. 「システム設定 › 一般 › 自動入力とパスワード」で Triwarden を有効にすると、パスワード、パスキー、確認コードを入力できます。
-3. Triwarden では **⌘F** で保管庫を検索し、どのアプリからでも **⇧⌘Space** でコマンドパレットを開けます。
-   自動入力には **Triwarden Auto-Type** のアクセシビリティ権限が必要です。ブラウザ拡張機能は設定から任意で接続できます。
+1. Echo を開き、Vaultwarden サーバー、Bitwarden US、または Bitwarden EU を選んで既存のアカウントにサインインします。
+2. 「システム設定 › 一般 › 自動入力とパスワード」で Echo を有効にすると、パスワード、パスキー、確認コードを入力できます。
+3. Echo では **⌘F** で保管庫を検索し、どのアプリからでも **⇧⌘Space** でコマンドパレットを開けます。
+   自動入力には **Echo Auto-Type** のアクセシビリティ権限が必要です。ブラウザ拡張機能は設定から任意で接続できます。
 
 **オフライン：**この Mac に暗号化して保存された保管庫は、オフラインでもロック解除して閲覧できます。項目の作成、編集、インポート、削除にはサーバー接続が必要で、変更が後から送信されることはありません。
 
@@ -65,7 +63,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - ログイン、安全なメモ、カード、個人情報、SSH 鍵、銀行口座、運転免許証、パスポートを、フォルダ、お気に入り、カスタムフィールド、添付ファイル、アーカイブ、ゴミ箱とともに管理できます。
 - 複数の Vaultwarden／Bitwarden アカウント、共有保管庫、コレクションを同時に利用し、WebSocket でライブ同期します。パスワード、二要素認証、シングルサインオン（SSO）に対応します。
-- v0.15.1 以降は Bitwarden の V1 と V2 の両方の暗号化方式に対応しています。サーバーとマスターパスワードはそのまま使え、保管庫を手動で移行する必要はありません。
+- Echo は Bitwarden の V1 と V2 の両方の暗号化方式に対応しています。サーバーとマスターパスワードはそのまま使え、保管庫を手動で移行する必要はありません。
 - すべての保管庫を一度に検索し、種類、フォルダ、お気に入り、ワンタイムパスワード、パスキー、Watchtower の問題で絞り込めます。
 - 項目の編集画面で添付ファイルを追加、ダウンロード、削除できます。現在のブラウザタブからログインを作ると、サイト情報が自動入力されます。
 
@@ -79,7 +77,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - システムの自動入力でパスワード、パスキー、ワンタイムパスワードに対応し、Touch ID または PIN でロック解除できます。
 - コピーした機密情報はクリップボードから自動消去されます。SSH agent は保管庫の SSH 鍵で Git コミットにも署名できます。
-- 画面共有、録画、スクリーンショットから Triwarden を隠せます。セルフホスト環境ではプライベート CA と Cloudflare Access などの追加リクエストヘッダーを利用できます。
+- 画面共有、録画、スクリーンショットから Echo を隠せます。セルフホスト環境ではプライベート CA と Cloudflare Access などの追加リクエストヘッダーを利用できます。
 - Watchtower が脆弱、再利用、漏えい、安全でないパスワードと、二要素認証を設定していないサイトを検出します。再利用されたパスワードはガイドに沿って整理できます。残すログインを1つ選び、ほかは変更または削除します。
 - 二要素認証、デバイス管理、緊急アクセス、Send、パスワード／ユーザー名生成、多数のインポート・エクスポート形式に対応します。パスワードで保護された KeePass（.kdbx）データベースとして書き出すこともでき、KeePassXC、KeePassium、Strongbox で開けます。
 
@@ -111,8 +109,8 @@ brew install xcodegen node pnpm
 ```
 
 ```bash
-git clone https://github.com/sinhong2011/triwarden.git
-cd triwarden
+git clone https://github.com/Spirei/Echo.git
+cd Echo
 make run
 ```
 
@@ -120,14 +118,14 @@ make run
 
 ## セキュリティ、アクセシビリティ、言語
 
-V2 アカウントでのパスワードによるサインイン時と同期時に、Triwarden はアカウントのセキュリティバージョンと公開鍵の電子署名を検証します。検証に失敗すると、サインインまたは同期を中止します。
+V2 アカウントでのパスワードによるサインイン時と同期時に、Echo はアカウントのセキュリティバージョンと公開鍵の電子署名を検証します。検証に失敗すると、サインインまたは同期を中止します。
 
 マスターパスワードが Mac の外に出ることはありません。保管庫の内容はアップロード前に Mac 上で暗号化されます。詳細と脆弱性の非公開報告方法は [SECURITY.md](SECURITY.md) をご覧ください。
 
-Triwarden は VoiceOver ラベル、キーボード操作、コントラストを上げる、視差効果を減らす設定に対応しています。English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski、ไทยを利用できます。既知の制限は [ACCESSIBILITY.md](ACCESSIBILITY.md) に記載しています。
+Echo は VoiceOver ラベル、キーボード操作、コントラストを上げる、視差効果を減らす設定に対応しています。English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski、ไทยを利用できます。既知の制限は [ACCESSIBILITY.md](ACCESSIBILITY.md) に記載しています。
 
 ## サポートとコントリビューション
 
 ## ライセンス
 
-Triwarden は [GNU General Public License v3.0](LICENSE) の下で公開されている自由ソフトウェアです。コードのライセンスに「Triwarden」の名称とアプリアイコンは含まれません。変更版では独自の名称とアイコンを使用してください。Triwarden は Bitwarden, Inc. および Vaultwarden プロジェクトとは提携していません。
+Echo は [GNU General Public License v3.0](LICENSE) の下で公開されている自由ソフトウェアです。コードのライセンスはソースコードに適用されます。元のプロジェクトの名称とアイコンを変更版で使用するには許可が必要です。Echo は独自の名称とアイコンを使用しています。Echo は Bitwarden, Inc. および Vaultwarden プロジェクトとは提携していません。

@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Triwarden App 圖示">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Echo App 圖示">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">Echo</h1>
 
 <p align="center">
   為 <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> 同 Bitwarden 而設嘅原生 Mac 密碼管理器。<br>
   用 Swift 同 SwiftUI 開發，支援 macOS 26。
 </p>
+
+<p align="center">Echo 基於 <a href="https://github.com/sinhong2011/triwarden">Triwarden</a> 開發。</p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> · 粵語 ·
@@ -15,48 +17,44 @@
   <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> ·
   <a href="README.es.md">Español</a> ·
   <a href="README.de.md">Deutsch</a> ·
-  <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.pl.md">Polski</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/releases/latest/download/Triwarden.dmg"><img src="https://img.shields.io/badge/下載-適用於%20macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="下載最新版 Triwarden macOS DMG"></a>
+  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC%E7%99%BC%E5%B8%83-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo macOS 版本發布"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml"><img src="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="授權條款：GPL-3.0"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 或以上">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
 </p>
 
 <p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Triwarden 深色主題密碼庫畫面">
+  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
 </p>
 
 > 呢個翻譯已經喺 2026 年 11 月 22 日同[英文 README](README.md)同步；完整功能同技術細節以英文版為準。
 
-> **狀態：**而家仲係早期版本（0.x）。Triwarden 已經可以連接真正嘅 Vaultwarden 同 Bitwarden 帳戶，
+> **狀態：**而家仲係早期版本（0.x）。Echo 已經可以連接真正嘅 Vaultwarden 同 Bitwarden 帳戶，
 > 亦測試過兩邊嘅相容性；1.0 推出之前，建議你保留平時用開嘅客戶端。截圖用嘅係內置示範密碼庫。
 
 ## 安裝
 
 需要 macOS 26（Tahoe）或更新版本。
 
-```bash
-brew install --cask sinhong2011/tap/triwarden
-```
+你可以按照下面嘅指引由原始碼建置 Echo。可用嘅安裝套件會喺 [Echo 發布頁](https://github.com/Spirei/Echo/releases) 提供。
 
-你亦可以撳上面嘅下載按鈕，直接拎到已簽署同公證嘅最新 DMG。你可以喺「設定 › 關於」檢查已簽署嘅更新；自動檢查同安裝要自己開啟。
-
-**瀏覽器擴充功能：**Safari 版跟 App 一齊嚟。Chrome、Edge 同 Brave：[Chrome 網上應用程式商店](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm)。Firefox 同 Zen：[Firefox 附加元件](https://addons.mozilla.org/firefox/addon/triwarden/)。
+**瀏覽器擴充功能：** Safari 擴充功能跟已簽署嘅 App 建置一齊提供。Chrome、Edge、Brave、Firefox 同 Zen 擴充功能可以由[原始碼](BrowserExtension/WebExtension/README.md)建置。
 
 ## 開始使用
 
-1. 開 Triwarden，揀你嘅 Vaultwarden 伺服器、Bitwarden US 或 Bitwarden EU，再登入現有帳戶。
-2. 去「系統設定 › 一般 › 自動填寫與密碼」開啟 Triwarden，就可以填密碼、通行密鑰同驗證碼。
-3. 喺 Triwarden 撳 **⌘F** 搜尋密碼庫；喺任何 App 撳 **⇧⌘Space** 開指令面板。
-   自動輸入要畀 **Triwarden Auto-Type** 輔助使用權限；瀏覽器擴充功能就可以喺設定入面選擇同連接。
+1. 開 Echo，揀你嘅 Vaultwarden 伺服器、Bitwarden US 或 Bitwarden EU，再登入現有帳戶。
+2. 去「系統設定 › 一般 › 自動填寫與密碼」開啟 Echo，就可以填密碼、通行密鑰同驗證碼。
+3. 喺 Echo 撳 **⌘F** 搜尋密碼庫；喺任何 App 撳 **⇧⌘Space** 開指令面板。
+   自動輸入要畀 **Echo Auto-Type** 輔助使用權限；瀏覽器擴充功能就可以喺設定入面選擇同連接。
 
 **離線使用：**你可以解鎖同睇返加密儲存喺呢部 Mac 嘅密碼庫。新增、編輯、匯入同刪除項目就要連線去伺服器；變更唔會排隊等遲啲先上傳。
 
@@ -66,7 +64,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - 管理登入資料、安全筆記、信用卡、身份資料、SSH 金鑰、銀行戶口、駕駛執照同護照，亦支援資料夾、收藏、自訂欄位、附件、封存區同垃圾桶。
 - 同時用多個 Vaultwarden 或 Bitwarden 帳戶，包括共享密碼庫同集合；透過 WebSocket 即時同步。支援密碼、雙重驗證同單一登入（SSO）。
-- 由 v0.15.1 起，Triwarden 支援 Bitwarden V1 同 V2 加密格式。你可以沿用原本嘅伺服器同主密碼，唔使手動搬移密碼庫。
+- Echo 支援 Bitwarden V1 同 V2 加密格式。你可以沿用原本嘅伺服器同主密碼，唔使手動搬移密碼庫。
 - 一次搜尋所有密碼庫，再用類型、資料夾、收藏、一次性密碼、通行密鑰同 Watchtower 問題篩選。
 - 喺項目編輯器加入、下載或者移除附件；由目前瀏覽器分頁新增登入資料時，網站資料會自動填好。
 
@@ -80,7 +78,7 @@ brew install --cask sinhong2011/tap/triwarden
 
 - 系統自動填寫支援密碼、通行密鑰同一次性密碼；可以用 Touch ID 或 PIN 解鎖。
 - 複製咗嘅機密資料會自動喺剪貼簿清除；SSH agent 可以用密碼庫嘅 SSH 金鑰簽署 Git commit。
-- 可以喺螢幕分享、錄影同截圖嗰陣隱藏 Triwarden；自架伺服器可以用私人 CA 同 Cloudflare Access 等額外請求標頭。
+- 可以喺螢幕分享、錄影同截圖嗰陣隱藏 Echo；自架伺服器可以用私人 CA 同 Cloudflare Access 等額外請求標頭。
 - Watchtower 會搵出弱密碼、重複使用、外洩同唔安全嘅密碼，亦會提示未開雙重驗證嘅網站。重複使用嘅密碼可以跟住引導整理：揀一個要保留嘅登入資料，其餘嘅就更改或者刪除。
 - 支援雙重驗證、裝置管理、緊急存取、Send、密碼同用戶名稱產生器，同埋多種匯入／匯出格式；亦可以匯出成受密碼保護嘅 KeePass（.kdbx）資料庫，用 KeePassXC、KeePassium 同 Strongbox 都開到。
 
@@ -112,8 +110,8 @@ brew install xcodegen node pnpm
 ```
 
 ```bash
-git clone https://github.com/sinhong2011/triwarden.git
-cd triwarden
+git clone https://github.com/Spirei/Echo.git
+cd Echo
 make run
 ```
 
@@ -121,14 +119,14 @@ make run
 
 ## 安全、輔助使用同語言
 
-用主密碼登入或者同步 V2 帳戶嗰陣，Triwarden 會驗證帳戶安全版本同公開金鑰嘅數碼簽署。如果驗證失敗，Triwarden 會停止登入或者拒絕今次同步。
+用主密碼登入或者同步 V2 帳戶嗰陣，Echo 會驗證帳戶安全版本同公開金鑰嘅數碼簽署。如果驗證失敗，Echo 會停止登入或者拒絕今次同步。
 
 你嘅主密碼唔會離開部 Mac，密碼庫內容會喺 Mac 上加密先至上傳。詳情同漏洞回報方法請睇 [SECURITY.md](SECURITY.md)。
 
-Triwarden 有 VoiceOver 標籤、鍵盤快捷鍵、增加對比同減少動態效果支援。App 支援 English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski 同ไทย；已知限制請睇 [ACCESSIBILITY.md](ACCESSIBILITY.md)。
+Echo 有 VoiceOver 標籤、鍵盤快捷鍵、增加對比同減少動態效果支援。App 支援 English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski 同ไทย；已知限制請睇 [ACCESSIBILITY.md](ACCESSIBILITY.md)。
 
 ## 支援同貢獻
 
 ## 授權條款
 
-Triwarden 係按 [GNU General Public License v3.0](LICENSE) 發布嘅自由軟件。程式碼授權唔包括「Triwarden」個名同 App 圖示；修改版本一定要用自己嘅名稱同圖示。Triwarden 同 Bitwarden, Inc. 或 Vaultwarden 專案冇從屬或合作關係。
+Echo 係按 [GNU General Public License v3.0](LICENSE) 發布嘅自由軟件。授權條款適用於原始碼。修改版本使用原專案嘅名稱同圖示需要得到授權。Echo 使用獨立嘅名稱同圖示。Echo 同 Bitwarden, Inc. 或 Vaultwarden 專案冇從屬或合作關係。

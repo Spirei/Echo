@@ -9,6 +9,19 @@ final class WebsiteLogoLibraryTests: XCTestCase {
         XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "gitee.com"), "site-gitee")
     }
 
+    func testNewCatalogAndServiceSpecificDomains() {
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "115.com"), "site-115")
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "www.sspai.com"), "site-sspai")
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "passport.jd.com"), "site-jd")
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "www.v2ex.com"), "site-v2ex")
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "pan.baidu.com"), "site-baidupan")
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: "drive.google.com"), "site-googledrive")
+        XCTAssertEqual(WebsiteLogoLibrary.assetName(for: " longbridge.com. "), "site-longbridge")
+        XCTAssertNil(WebsiteLogoLibrary.assetName(for: "customer.vercel.app"))
+        XCTAssertNil(WebsiteLogoLibrary.assetName(for: "customer.netlify.app"))
+        XCTAssertNil(WebsiteLogoLibrary.assetName(for: "customer.workers.dev"))
+    }
+
     func testUnrecognizedAndLookalikeDomains() {
         XCTAssertNil(WebsiteLogoLibrary.assetName(for: "fake-steamcommunity.com"))
         XCTAssertNil(WebsiteLogoLibrary.assetName(for: "steamcommunity.com.example.net"))

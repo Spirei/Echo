@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Icône de l’application Triwarden">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Icône de l’application Echo">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">Echo</h1>
 
 <p align="center">
   Un gestionnaire de mots de passe Mac natif pour <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> et Bitwarden.<br>
   Développé en Swift et SwiftUI pour macOS 26.
 </p>
+
+<p align="center">Echo est développé à partir de <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
@@ -15,48 +17,44 @@
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · Français ·
   <a href="README.es.md">Español</a> ·
   <a href="README.de.md">Deutsch</a> ·
-  <a href="README.tr.md">Türkçe</a>
-  <a href="README.de.md">Deutsch</a> · <a href="README.pl.md">Polski</a>
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.pl.md">Polski</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/releases/latest/download/Triwarden.dmg"><img src="https://img.shields.io/badge/Télécharger-pour%20macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Télécharger le dernier DMG de Triwarden pour macOS"></a>
+  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/Versions-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Versions d’Echo pour macOS"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml"><img src="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="Licence : GPL-3.0"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 ou version ultérieure">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
 </p>
 
 <p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Le coffre de Triwarden en thème sombre">
+  <img src="promo/public/shots/vault-dark.png" width="820" alt="Le coffre de Echo en thème sombre">
 </p>
 
 > Cette traduction a été synchronisée avec le [README anglais](README.md) le 22 novembre 2026. La version anglaise conserve la liste complète des fonctions et détails techniques.
 
-> **État :** Triwarden est encore en version préliminaire (0.x). Il fonctionne avec de vrais comptes Vaultwarden et Bitwarden
+> **État :** Echo est encore en version préliminaire (0.x). Il fonctionne avec de vrais comptes Vaultwarden et Bitwarden
 > et est testé avec les deux, mais nous vous conseillons de conserver votre client habituel jusqu’à la version 1.0. Les captures d’écran utilisent le coffre de démonstration intégré.
 
 ## Installation
 
 Nécessite macOS 26 (Tahoe) ou une version ultérieure.
 
-```bash
-brew install --cask sinhong2011/tap/triwarden
-```
+Echo peut être compilé à partir du code source en suivant les instructions ci-dessous. Les paquets d’installation disponibles figurent sur la [page des versions d’Echo](https://github.com/Spirei/Echo/releases).
 
-Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. Vous pouvez rechercher une mise à jour signée dans « Réglages › À propos » ; la vérification et l’installation automatiques sont facultatives.
-
-**Extension de navigateur :** celle de Safari est fournie avec l’app. Chrome, Edge et Brave : [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox et Zen : [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+**Extension de navigateur :** L’extension Safari est comprise dans les versions signées de l’application. Les extensions pour Chrome, Edge, Brave, Firefox et Zen peuvent être compilées à partir du [code source](BrowserExtension/WebExtension/README.md).
 
 ## Bien démarrer
 
-1. Ouvrez Triwarden, choisissez votre serveur Vaultwarden, Bitwarden US ou Bitwarden EU, puis connectez-vous à votre compte existant.
-2. Activez Triwarden dans « Réglages Système › Général › Remplissage automatique et mots de passe » pour remplir les mots de passe, clés d’accès et codes de vérification.
+1. Ouvrez Echo, choisissez votre serveur Vaultwarden, Bitwarden US ou Bitwarden EU, puis connectez-vous à votre compte existant.
+2. Activez Echo dans « Réglages Système › Général › Remplissage automatique et mots de passe » pour remplir les mots de passe, clés d’accès et codes de vérification.
 3. Utilisez **⌘F** pour rechercher dans le coffre, ou **⇧⌘Espace** pour ouvrir la palette de commandes depuis n’importe quelle app.
-   La saisie automatique nécessite l’autorisation Accessibilité pour **Triwarden Auto-Type**. L’extension de navigateur est facultative et se connecte depuis les réglages.
+   La saisie automatique nécessite l’autorisation Accessibilité pour **Echo Auto-Type**. L’extension de navigateur est facultative et se connecte depuis les réglages.
 
 **Hors ligne :** vous pouvez déverrouiller et consulter le coffre chiffré enregistré sur ce Mac. La création, la modification, l’importation et la suppression d’éléments nécessitent une connexion au serveur ; les changements ne sont pas mis en attente.
 
@@ -66,7 +64,7 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 - Gérez identifiants, notes sécurisées, cartes, identités, clés SSH, comptes bancaires, permis de conduire et passeports, avec dossiers, favoris, champs personnalisés, pièces jointes, archives et corbeille.
 - Utilisez plusieurs comptes Vaultwarden ou Bitwarden à la fois, y compris les coffres partagés et collections, avec synchronisation WebSocket en direct. Connexion par mot de passe, double authentification et authentification unique (SSO).
-- Depuis la version 0.15.1, Triwarden prend en charge le chiffrement V1 et V2 de Bitwarden. Vous pouvez conserver votre serveur et votre mot de passe principal sans migrer vos données manuellement.
+- Echo prend en charge le chiffrement V1 et V2 de Bitwarden. Vous pouvez conserver votre serveur et votre mot de passe principal sans migrer vos données manuellement.
 - Recherchez dans tous les coffres et filtrez par type, dossier, favori, code à usage unique, clé d’accès ou problème Watchtower.
 - Ajoutez, téléchargez et supprimez des pièces jointes depuis l’éditeur. La création d’un identifiant depuis l’onglet actif préremplit les informations du site.
 
@@ -80,7 +78,7 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 - Le remplissage automatique du système prend en charge les mots de passe, clés d’accès et codes à usage unique. Déverrouillez avec Touch ID ou un code PIN.
 - Les secrets copiés sont automatiquement effacés du presse-papiers. L’agent SSH peut signer des commits Git avec les clés SSH du coffre.
-- Triwarden peut être masqué des captures, enregistrements et partages d’écran. Les serveurs auto-hébergés peuvent utiliser une autorité de certification privée et des en-têtes supplémentaires tels que Cloudflare Access.
+- Echo peut être masqué des captures, enregistrements et partages d’écran. Les serveurs auto-hébergés peuvent utiliser une autorité de certification privée et des en-têtes supplémentaires tels que Cloudflare Access.
 - Watchtower détecte les mots de passe faibles, réutilisés, compromis ou non sécurisés, ainsi que les sites où la double authentification n’est pas activée. Les mots de passe réutilisés font l’objet d’un nettoyage guidé : choisissez l’identifiant à conserver, puis modifiez ou supprimez les autres.
 - Double authentification, gestion des appareils, accès d’urgence, Send, générateurs de mots de passe et de noms d’utilisateur, et nombreux formats d’importation et d’exportation, dont une base KeePass (.kdbx) protégée par mot de passe, qui s’ouvre dans KeePassXC, KeePassium et Strongbox.
 
@@ -112,8 +110,8 @@ brew install xcodegen node pnpm
 ```
 
 ```bash
-git clone https://github.com/sinhong2011/triwarden.git
-cd triwarden
+git clone https://github.com/Spirei/Echo.git
+cd Echo
 make run
 ```
 
@@ -121,14 +119,14 @@ Exécutez `make` pour afficher toutes les commandes. Les plus courantes sont `ma
 
 ## Sécurité, accessibilité et langues
 
-Votre mot de passe principal ne quitte jamais votre Mac. Triwarden chiffre le contenu du coffre sur votre Mac avant de l’envoyer. Consultez [SECURITY.md](SECURITY.md) pour les détails et le signalement privé des vulnérabilités.
+Votre mot de passe principal ne quitte jamais votre Mac. Echo chiffre le contenu du coffre sur votre Mac avant de l’envoyer. Consultez [SECURITY.md](SECURITY.md) pour les détails et le signalement privé des vulnérabilités.
 
-Lors de la connexion par mot de passe et de la synchronisation des comptes V2, Triwarden vérifie les signatures de la version de sécurité du compte et de la clé publique. Si la vérification échoue, Triwarden interrompt la connexion ou la synchronisation.
+Lors de la connexion par mot de passe et de la synchronisation des comptes V2, Echo vérifie les signatures de la version de sécurité du compte et de la clé publique. Si la vérification échoue, Echo interrompt la connexion ou la synchronisation.
 
-Triwarden fournit des libellés VoiceOver, des raccourcis clavier et prend en charge Augmenter le contraste et Réduire les animations. L’app est disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski et ไทย. Les limites connues sont documentées dans [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Echo fournit des libellés VoiceOver, des raccourcis clavier et prend en charge Augmenter le contraste et Réduire les animations. L’app est disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski et ไทย. Les limites connues sont documentées dans [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Assistance et contribution
 
 ## Licence
 
-Triwarden est un logiciel libre sous [GNU General Public License v3.0](LICENSE). La licence du code ne couvre ni le nom « Triwarden » ni l’icône de l’app ; toute version modifiée doit utiliser son propre nom et sa propre icône. Triwarden n’est affilié ni à Bitwarden, Inc. ni au projet Vaultwarden.
+Echo est un logiciel libre sous [GNU General Public License v3.0](LICENSE). La licence couvre le code source. L’utilisation du nom et de l’icône du projet d’origine dans des versions modifiées requiert une autorisation. Echo utilise son propre nom et sa propre icône. Echo n’est affilié ni à Bitwarden, Inc. ni au projet Vaultwarden.

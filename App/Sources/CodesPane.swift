@@ -90,7 +90,7 @@ struct CodesPane: View {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if list.isEmpty {
                     ContentUnavailableView {
-                        Label(emptyTitle, systemImage: emptySymbol)
+                        EmptyStateLabel(emptyTitle, symbol: emptySymbol)
                     } description: {
                         if query.isEmpty, filter == .recent {
                             Text("Copy a code to see it here.")

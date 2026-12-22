@@ -9,7 +9,7 @@ extension IconStore {
     static let shared: IconStore = {
         #if DEBUG
         // Offline compatibility checks render the palette without accessing the user's icon cache or Keychain.
-        if CommandLine.arguments.contains("--selftest-compatibility") {
+        if CommandLine.arguments.contains("--selftest-compatibility") || CommandLine.arguments.contains("--snapshot") {
             return IconStore(cacheDir: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString),
                              key: SymmetricKey(size: .bits256), iconsEnabled: { false })
         }
@@ -38,7 +38,7 @@ extension IconStore {
 
 /// Shape of credential and website artwork throughout the vault.
 enum ItemIconStyle: String, CaseIterable {
-    case circle, roundedSquare
+    case roundedSquare, circle
 
     var title: LocalizedStringKey {
         switch self {
@@ -63,7 +63,7 @@ enum ItemIconStyle: String, CaseIterable {
 struct ItemIcon: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Pref.showIcons) private var showIcons = true
-    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.circle
+    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.roundedSquare
     let item: VaultItem
     let size: CGFloat
     var overrideData: Data? = nil

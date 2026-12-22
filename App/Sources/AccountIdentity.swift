@@ -80,6 +80,7 @@ enum AccountIdentity {
 
 /// An account's rounded avatar: its letters on its tint; optionally a lock while it's locked.
 struct AccountAvatar: View {
+    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.roundedSquare
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
     let account: SavedAccount
@@ -94,19 +95,20 @@ struct AccountAvatar: View {
         let id = "account-avatar:" + account.id
         let store = IconStore.shared
         let image = store.image(for: id)
+        let shape = iconStyle.shape(size: size)
         Text(verbatim: letters)
             .font(.system(size: size * (letters.count > 2 ? 0.3 : letters.count > 1 ? 0.36 : 0.44), weight: .semibold, design: .rounded))
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.horizontal, letters.count > 2 ? size * 0.1 : 0)
             .foregroundStyle(Color.primary.opacity(0.85))
             .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.29).fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.29).strokeBorder(tint.opacity(scheme == .dark ? 0.55 : 0.4), lineWidth: max(1, size / 32)))
+            .background(shape.fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))
+            .overlay(shape.stroke(tint.opacity(scheme == .dark ? 0.55 : 0.4), lineWidth: max(1, size / 32)))
             .overlay {
                 if let image {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: size, height: size)
-                        .clipShape(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous))
+                        .clipShape(shape)
                 }
             }
             .task(id: image != nil) { store.requestCustom(id) }
@@ -127,6 +129,7 @@ struct AccountAvatar: View {
 
 /// Several accounts at once: up to three avatars overlapping, then "+N" for the rest.
 struct AccountAvatarStack: View {
+    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.roundedSquare
     @Environment(\.colorScheme) private var scheme
     let accounts: [SavedAccount]
     var size: CGFloat = 24
@@ -154,7 +157,7 @@ struct AccountAvatarStack: View {
             // The first on top, so every one keeps its letters readable.
             ForEach(Array(shown.enumerated()), id: \.element.id) { i, account in
                 AccountAvatar(account: account, size: size)
-                    .background(RoundedRectangle(cornerRadius: size * 0.29 + 1.5).fill(Color.windowBase).padding(-1.5)) // a gap where they overlap
+                    .background(iconStyle.shape(size: size + 3).fill(Color.windowBase).padding(-1.5)) // a gap where they overlap
                     .zIndex(Double(shown.count - i))
             }
             if extra > 0 {
@@ -162,8 +165,8 @@ struct AccountAvatarStack: View {
                     .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(width: size, height: size)
-                    .background(RoundedRectangle(cornerRadius: size * 0.29).fill(Color.primary.opacity(scheme == .dark ? 0.16 : 0.08)))
-                    .background(RoundedRectangle(cornerRadius: size * 0.29 + 1.5).fill(Color.windowBase).padding(-1.5))
+                    .background(iconStyle.shape(size: size).fill(Color.primary.opacity(scheme == .dark ? 0.16 : 0.08)))
+                    .background(iconStyle.shape(size: size + 3).fill(Color.windowBase).padding(-1.5))
             }
         }
         .accessibilityHidden(true)

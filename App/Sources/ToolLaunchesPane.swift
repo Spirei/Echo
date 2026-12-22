@@ -213,7 +213,7 @@ struct ToolLaunchesPane: View {
         VStack(spacing: 0) {
             if results.isEmpty {
                 ContentUnavailableView {
-                    Label("No matching tools", systemImage: "magnifyingglass")
+                    EmptyStateLabel("No matching tools", symbol: "magnifyingglass")
                 } description: { Text("Try a different name, folder, key or status.") } actions: {
                     Button("Clear Filters") { query = ""; filter = .all }.buttonStyle(.appSecondarySmall)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -301,7 +301,11 @@ struct ToolLaunchesPane: View {
                 }.thinScroller()
             }.id(entry.id).accessibilityIdentifier("toolDetail").onChange(of: entry.id) { _, _ in showAllKeys = false }
         } else {
-            ContentUnavailableView("Select a tool", systemImage: "terminal", description: Text("Choose a tool to see how to start it."))
+            ContentUnavailableView {
+                EmptyStateLabel("Select a tool", symbol: "terminal")
+            } description: {
+                Text("Choose a tool to see how to start it.")
+            }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -537,7 +541,7 @@ struct ToolLaunchesPane: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: "terminal").font(.system(size: 26, weight: .light)).foregroundStyle(.secondary)
+                    EmptyStateGlyph("terminal")
                     Text("Start your tools with keys from your vault").font(.system(size: 20, weight: .semibold))
                     Text("Keep API keys out of plain .env files. Echo asks you to approve each launch, then gives the keys only to the tool you chose.")
                         .font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -752,11 +756,14 @@ struct ToolKeyPicker: View {
         if !query.isEmpty {
             ContentUnavailableView.search(text: query)
         } else if model.sessions.isEmpty {
-            ContentUnavailableView("Unlock your vault first", systemImage: "lock",
-                                   description: Text("Saved API keys appear here after you unlock their account."))
+            ContentUnavailableView {
+                EmptyStateLabel("Unlock your vault first", symbol: "lock")
+            } description: {
+                Text("Saved API keys appear here after you unlock their account.")
+            }
         } else {
             ContentUnavailableView {
-                Label("No saved API keys yet", systemImage: "key.horizontal")
+                EmptyStateLabel("No saved API keys yet", symbol: "key.horizontal")
             } description: {
                 Text("Save a key once, then choose which tool receives it.")
             } actions: {

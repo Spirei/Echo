@@ -42,7 +42,7 @@ final class IconStoreTests: XCTestCase {
         let dir = try directory(), key = SymmetricKey(size: .bits256), data = png()
         var downloads = 0
         let store = IconStore(memoryBudget: 2 * 128 * 128 * 4, cacheDir: dir, key: key, iconsEnabled: { true }) { url, _ in
-            let placeholder = url.path.contains("triwarden-no-icon.invalid")
+            let placeholder = url.path.contains("echo-no-icon.invalid")
             if !placeholder { downloads += 1 }
             return (placeholder ? Data([0]) : data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
@@ -82,7 +82,7 @@ final class IconStoreTests: XCTestCase {
         let dir = try directory(), data = png()
         var pending: [CheckedContinuation<(Data, URLResponse), any Error>] = []
         let store = IconStore(cacheDir: dir, key: SymmetricKey(size: .bits256), iconsEnabled: { true }) { url, _ in
-            if url.path.contains("triwarden-no-icon.invalid") {
+            if url.path.contains("echo-no-icon.invalid") {
                 return (Data([0]), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
             // Deliberately ignores cancellation: generation checks must still reject this result.
@@ -111,7 +111,7 @@ final class IconStoreTests: XCTestCase {
         let toggle = Toggle()
         let store = IconStore(cacheDir: try directory(), key: SymmetricKey(size: .bits256),
                               iconsEnabled: { toggle.enabled }) { url, _ in
-            return (url.path.contains("triwarden-no-icon.invalid") ? Data([0]) : data,
+            return (url.path.contains("echo-no-icon.invalid") ? Data([0]) : data,
                     HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         XCTAssertEqual(store.memoryBudget, 6 * 1024 * 1024)
@@ -134,7 +134,7 @@ final class IconStoreTests: XCTestCase {
         let toggle = Toggle()
         var pending: CheckedContinuation<(Data, URLResponse), any Error>?
         let store = IconStore(cacheDir: dir, key: SymmetricKey(size: .bits256), iconsEnabled: { toggle.enabled }) { url, _ in
-            if url.path.contains("triwarden-no-icon.invalid") {
+            if url.path.contains("echo-no-icon.invalid") {
                 return (Data([0]), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
             return try await withCheckedThrowingContinuation { pending = $0 }
@@ -158,7 +158,7 @@ final class IconStoreTests: XCTestCase {
     func testImageLargerThanBudgetIsNotRetainedButIsSavedOnDisk() async throws {
         let dir = try directory(), data = png()
         let store = IconStore(memoryBudget: 1, cacheDir: dir, key: SymmetricKey(size: .bits256), iconsEnabled: { true }) { url, _ in
-            return (url.path.contains("triwarden-no-icon.invalid") ? Data([0]) : data,
+            return (url.path.contains("echo-no-icon.invalid") ? Data([0]) : data,
                     HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         store.request(host: "oversize.test", environment: environment)
@@ -174,7 +174,7 @@ final class IconStoreTests: XCTestCase {
         let dir = try directory(), data = png()
         var placeholders: [CheckedContinuation<(Data, URLResponse), any Error>] = []
         let store = IconStore(cacheDir: dir, key: SymmetricKey(size: .bits256), iconsEnabled: { true }) { url, _ in
-            if url.path.contains("triwarden-no-icon.invalid") {
+            if url.path.contains("echo-no-icon.invalid") {
                 return try await withCheckedThrowingContinuation { placeholders.append($0) }
             }
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -199,7 +199,7 @@ final class IconStoreTests: XCTestCase {
         let data = png()
         let store = IconStore(memoryBudget: 2 * 128 * 128 * 4, cacheDir: try directory(), key: SymmetricKey(size: .bits256),
                               iconsEnabled: { true }) { url, _ in
-            (url.path.contains("triwarden-no-icon.invalid") ? Data([0]) : data,
+            (url.path.contains("echo-no-icon.invalid") ? Data([0]) : data,
              HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         final class Flag: @unchecked Sendable { var fired = false }
@@ -258,6 +258,31 @@ final class IconStoreTests: XCTestCase {
     func testThumbnailDownsamplesBeforeCaching() throws {
         let image = try XCTUnwrap(IconStore.thumbnail(png(pixels: 512)))
         let bitmap = try XCTUnwrap(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        XCTAssertEqual(bitmap.width, 128)
+        XCTAssertEqual(bitmap.height, 128)
+    }
+
+    func testWebsiteIconUsesTheLetterFallbackForTinyImages() {
+        XCTAssertNil(IconStore.websiteThumbnail(png(pixels: 16)))
+        XCTAssertNil(IconStore.websiteThumbnail(png(pixels: 32)))
+        XCTAssertNotNil(IconStore.websiteThumbnail(png(pixels: 64)))
+        XCTAssertNotNil(IconStore.thumbnail(png(pixels: 16))) // explicit uploads are still accepted
+    }
+
+    func testWebsiteIconChoosesLargestICORepresentation() throws {
+        let representations = [png(pixels: 16), png(pixels: 128)]
+        var ico = Data([0, 0, 1, 0, 2, 0])
+        var offset: UInt32 = 6 + 16 * 2
+        for (pixels, image) in zip([16, 128], representations) {
+            ico.append(contentsOf: [UInt8(pixels), UInt8(pixels), 0, 0, 1, 0, 32, 0])
+            var length = UInt32(image.count).littleEndian, location = offset.littleEndian
+            withUnsafeBytes(of: &length) { ico.append(contentsOf: $0) }
+            withUnsafeBytes(of: &location) { ico.append(contentsOf: $0) }
+            offset += UInt32(image.count)
+        }
+        for image in representations { ico.append(image) }
+        let decoded = try XCTUnwrap(IconStore.websiteThumbnail(ico))
+        let bitmap = try XCTUnwrap(decoded.cgImage(forProposedRect: nil, context: nil, hints: nil))
         XCTAssertEqual(bitmap.width, 128)
         XCTAssertEqual(bitmap.height, 128)
     }

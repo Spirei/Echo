@@ -150,7 +150,7 @@ struct AccessPane: View {
         return Group {
             if none {
                 VStack(spacing: 14) {
-                    Image(systemName: "checkmark.shield").font(.system(size: 30, weight: .light)).foregroundStyle(.secondary)
+                    EmptyStateGlyph(query.isEmpty ? "checkmark.shield" : "magnifyingglass")
                     Text(query.isEmpty ? "Nothing has access right now" : "No matching permissions")
                         .font(.system(size: 15, weight: .semibold))
                     Text(showsAPIKeys ? "When you approve a tool launch or an SSH signature for a while, it appears here so you can end it early. Saving a tool grants nothing."
@@ -259,7 +259,7 @@ struct AccessPane: View {
         return Group {
             if filtered.isEmpty {
                 VStack(spacing: 14) {
-                    Image(systemName: "clock").font(.system(size: 30, weight: .light)).foregroundStyle(.secondary)
+                    EmptyStateGlyph(query.isEmpty ? "clock" : "magnifyingglass")
                     Text(events.isEmpty ? "No SSH requests yet" : "No matching requests")
                         .font(.system(size: 15, weight: .semibold))
                     Text(events.isEmpty ? "Each time an app asks to sign with an SSH key, the request and its outcome appear here. Tool launches are not recorded."

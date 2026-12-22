@@ -107,10 +107,7 @@ struct SendsPane: View {
                         .transition(.opacity.combined(with: .offset(y: 8)))
                 } else {
                     VStack(spacing: 14) {
-                        Image(systemName: "paperplane")
-                            .font(.system(size: 26, weight: .medium)).foregroundStyle(.secondary)
-                            .frame(width: 64, height: 64)
-                            .background(Color.primary.opacity(0.07), in: .circle)
+                        EmptyStateGlyph("paperplane")
                         Text("Share something securely").font(.system(size: 17, weight: .semibold))
                         Text("Send text or a file through an end-to-end encrypted link that expires on its own.")
                             .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)

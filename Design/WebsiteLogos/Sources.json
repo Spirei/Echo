@@ -1,4 +1,21 @@
 {
+  "115": {
+    "brandSource": "https://115.com/",
+    "notes": "Official website header brand mark",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "4368bffcc6522238188bc78363d92d088f1f066aab374a82dc7303b3b2fceef9",
+    "source": "Official website",
+    "url": "https://w.115.com/m_r/web/static/images/icon_logo_cloud_darkblue.svg?_vh=abd6a19_3"
+  },
+  "1password": {
+    "path": "images/svg/1password.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "24559467daee2fe97a9ac02619da28e81c21c18d",
+    "source": "edent/SuperTinyIcons"
+  },
   "adguard": {
     "brandColor": "#68BC71",
     "brandSource": "https://adguard.com/en/media-materials.html",
@@ -11,11 +28,37 @@
     "sha": "147c924e08b2dc7c5506f3bd2735fee6891f1fcd",
     "source": "edent/SuperTinyIcons"
   },
+  "adyen": {
+    "path": "images/svg/adyen.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "1a8e48cbbd681baafa87caa3545d611608b6b8ce",
+    "source": "edent/SuperTinyIcons"
+  },
+  "airbnb": {
+    "path": "images/svg/airbnb.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "b3ae338d2eecaf96e3edd8d6caca47f9301c9061",
+    "source": "edent/SuperTinyIcons"
+  },
+  "airtable": {
+    "brandColor": "#18BFFF",
+    "brandSource": "https://airtable.com/newsroom",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "df8575e5295ff5ba208517f70103eb4fbb37da5f",
+    "source": "simple-icons/simple-icons"
+  },
   "alibabacloud": {
     "brandColor": "#FF6A00",
     "brandSource": "https://www.alibabagroup.com/en/ir/reports",
     "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
     "sha": "e0a1e9d1f9ae85be73427bd64d61e1fc7189be9f",
+    "source": "simple-icons/simple-icons"
+  },
+  "aliexpress": {
+    "brandColor": "#FF4747",
+    "brandSource": "https://www.alibabagroup.com/en/ir/reports",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "4b65608e4c9f27dd289ea229beb88ce87315a0c0",
     "source": "simple-icons/simple-icons"
   },
   "alipay": {
@@ -37,14 +80,124 @@
     "sha": "7957c2054fdb7419632a82108f1dbc239391a8ce",
     "source": "edent/SuperTinyIcons"
   },
+  "americanexpress": {
+    "brandColor": "#2E77BC",
+    "brandSource": "https://commons.wikimedia.org/wiki/File:American_Express_logo_(2018).svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "1caba4e9bcd5a5f382f2d5bd7f594753e70ebe09",
+    "source": "simple-icons/simple-icons"
+  },
   "apple": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "fc275cab662b4756998667c74a5df6def05c4a73",
     "source": "edent/SuperTinyIcons"
   },
+  "applemusic": {
+    "path": "images/svg/apple_music.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "a1c883e8764b355ae0fa2ec372efa0bf08f73795",
+    "source": "edent/SuperTinyIcons"
+  },
+  "arc": {
+    "brandColor": "#FCBFBD",
+    "brandSource": "https://arc.net",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "4430bb45189a11db4717c5c1915318e3f3838cb6",
+    "source": "simple-icons/simple-icons"
+  },
+  "archiveofourown": {
+    "brandColor": "#990000",
+    "brandSource": "https://archiveofourown.org",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0b1e2e475413702d85dc2700395b449dab66e28b",
+    "source": "simple-icons/simple-icons"
+  },
+  "asana": {
+    "brandColor": "#F06A6A",
+    "brandSource": "https://asana.com/brand",
+    "guidelines": "https://asana.com/brand",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "eebccc8cac232d5f843a79979c58d1f19ed8826a",
+    "source": "simple-icons/simple-icons"
+  },
+  "atlassian": {
+    "brandColor": "#0052CC",
+    "brandSource": "https://atlassian.design/resources/logo-library",
+    "guidelines": "https://atlassian.design/foundations/logos",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "87521386046658c3d0c029ad9e5e91c58fe83331",
+    "source": "simple-icons/simple-icons"
+  },
+  "audiobookshelf": {
+    "brandColor": "#82612C",
+    "brandSource": "https://github.com/advplyr/audiobookshelf/blob/0d9d2fa4be9b642f0948e52ddff71ff370fd524d/images/banner.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "086a07ae88bb563e957fadd515d0f96aa2400de2",
+    "source": "simple-icons/simple-icons"
+  },
+  "aws": {
+    "license": "Apache-2.0",
+    "path": "svg/aws.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "7c989b0f65741a2345b73245c48e6a8c0bdb3a1a",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "azure": {
+    "license": "Apache-2.0",
+    "path": "svg/microsoft-azure.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "8c50bac898f9911c04a90b67175a7adaada914c4",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "backblaze": {
+    "brandColor": "#E21E29",
+    "brandSource": "https://www.backblaze.com/company/news.html",
+    "guidelines": "https://www.backblaze.com/company/news.html",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "19691ae9df9eaa96da437aa9059151c2816d5689",
+    "source": "simple-icons/simple-icons"
+  },
   "baidu": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "ca09afeae7627390896b4b602bd1ed1203f052f8",
+    "source": "edent/SuperTinyIcons"
+  },
+  "baidupan": {
+    "appStoreId": 547166701,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E7%99%BE%E5%BA%A6%E7%BD%91%E7%9B%98/id547166701?uo=4",
+    "publisher": "Beijing Duyou Science and Technology Co.,Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "fb91044af28e72c4efab2aee6c16c6408629ad915554f44363552c8c3c4d458c",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6b/b6/41/6bb6418b-c0e1-9dc3-ec89-ea8ad9d80b67/AppIcon-0-0-1x_U007ephone-0-1-0-0-sRGB-85-220.png/512x512bb.jpg"
+  },
+  "bandcamp": {
+    "path": "images/svg/bandcamp.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "5562e2ed7e02819357e3b514a9becc6dff0b1bdc",
+    "source": "edent/SuperTinyIcons"
+  },
+  "bankofamerica": {
+    "brandColor": "#012169",
+    "brandSource": "https://www.bankofamerica.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "5cf143d8ed6ec55b106b288d317e6bfb465614b8",
+    "source": "simple-icons/simple-icons"
+  },
+  "bazarr": {
+    "license": "Apache-2.0",
+    "path": "svg/bazarr.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "efbb0e1b05d83ebc28b258cf7300fdad782cb4fc",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "behance": {
+    "path": "images/svg/behance.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "b6c065e5a05cf8b25fbf69ac9f519df7ff1fae3a",
     "source": "edent/SuperTinyIcons"
   },
   "bilibili": {
@@ -54,40 +207,371 @@
     "sha": "6c114c71103ff63958dfc29ffd991ad90fe2cabc",
     "source": "simple-icons/simple-icons"
   },
-  "bitwarden": {
+  "binance": {
+    "brandColor": "#F0B90B",
+    "brandSource": "https://binance.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "ecaa7fb4ed943535729896b1a24a0830a63458e3",
+    "source": "simple-icons/simple-icons"
+  },
+  "bing": {
+    "path": "images/svg/bing.svg",
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
-    "sha": "a47445218fb8ec824d45dbb68e8e05ce6ad5230c",
+    "sha": "f51d65f39151f1683ad0b535951887183e967ad7",
     "source": "edent/SuperTinyIcons"
+  },
+  "bitbucket": {
+    "path": "images/svg/bitbucket.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "8498e6b4bd3f6a229b12dbdec4a391a54b4a54d3",
+    "source": "edent/SuperTinyIcons"
+  },
+  "bitwarden": {
+    "brandSource": "https://bitwarden.com/",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "a8d0e5a1b0c64eb1c2a0a743c2272fd0b17f617d274679125bd8e4ccb23c1074",
+    "source": "Official website",
+    "url": "https://bitwarden.com/icons/icon-512x512.png"
+  },
+  "bluesky": {
+    "path": "images/svg/bluesky.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "fa61cb4669dab063fe2ac1338a13b88e1678b7f4",
+    "source": "edent/SuperTinyIcons"
+  },
+  "bookingdotcom": {
+    "brandColor": "#003A9A",
+    "brandSource": "https://www.bookingholdings.com/media-room",
+    "guidelines": "https://www.bookingholdings.com/media-room",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "59073014a65cf3c83c0594cc4f3be43e1d1d6d17",
+    "source": "simple-icons/simple-icons"
+  },
+  "box": {
+    "brandColor": "#0061D5",
+    "brandSource": "https://www.box.com/en-gb/about-us/press",
+    "guidelines": "https://www.box.com/en-gb/about-us/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "aa885e671fa8c6adaca2b6153c5176cd0f2cbc8b",
+    "source": "simple-icons/simple-icons"
+  },
+  "brave": {
+    "path": "images/svg/brave.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "8f95398845f2e6fd794d6edb29934aa0504ee64c",
+    "source": "edent/SuperTinyIcons"
+  },
+  "bytedance": {
+    "brandColor": "#3C8CFF",
+    "brandSource": "https://www.bytedance.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "e899733ecde020a09fe78fc3eb2f9c7f05e2871c",
+    "source": "simple-icons/simple-icons"
+  },
+  "caddy": {
+    "brandColor": "#1F88C0",
+    "brandSource": "https://caddyserver.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "2ffcb7625ac4eef5eb345a68592c151df968be96",
+    "source": "simple-icons/simple-icons"
+  },
+  "calibreweb": {
+    "brandColor": "#45B29D",
+    "brandSource": "https://github.com/janeczku/calibre-web/blob/ab11919c0bff5ddea1eed2bfd80fd7ea26f05710/cps/static/icon.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b42ddbd95637522a3e55040b1d8326093c58ab64",
+    "source": "simple-icons/simple-icons"
+  },
+  "canva": {
+    "license": "Apache-2.0",
+    "path": "png/canva.png",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "dcea3d5f6b299398f34d8570b7e3ca76e647f8f9",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "chase": {
+    "brandColor": "#117ACA",
+    "brandSource": "https://commons.wikimedia.org/wiki/File:Chase_logo_2007.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "57538afc9d7e77c2fef36c1031331e14f86f7f14",
+    "source": "simple-icons/simple-icons"
   },
   "chatgpt": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "b80a1d2ae2075551c978e4996248a36a63342dcc",
     "source": "edent/SuperTinyIcons"
   },
+  "chromewebstore": {
+    "brandColor": "#4285F4",
+    "brandSource": "https://chromewebstore.google.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "be1b73b7d04b919eb19b122b4bf69544a603d07d",
+    "source": "simple-icons/simple-icons"
+  },
   "claude": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "ca72a48a94fc4700574d97dce19034d6fc66affe",
     "source": "edent/SuperTinyIcons"
+  },
+  "clickup": {
+    "brandColor": "#7B68EE",
+    "brandSource": "https://clickup.com/brand",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "4bf99cfd8286a9352a92d0c46008539d896c6619",
+    "source": "simple-icons/simple-icons"
   },
   "cloudflare": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "facf2a02018c9d4ba9ba248a627897ffcca20711",
     "source": "edent/SuperTinyIcons"
   },
+  "cloudsmith": {
+    "brandColor": "#2A6FE1",
+    "brandSource": "https://cloudsmith.com/company/brand/",
+    "guidelines": "https://cloudsmith.com/company/brand/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "5fbf813dd94296eb227540e34c40bf251c687c1f",
+    "source": "simple-icons/simple-icons"
+  },
+  "codeberg": {
+    "path": "images/svg/codeberg.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "0e0489ff7e764a5a5528f1db0aff2940a07bca1f",
+    "source": "edent/SuperTinyIcons"
+  },
+  "coinbase": {
+    "brandColor": "#0052FF",
+    "brandSource": "https://www.coinbase.com/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "c3ed947a5bdae3ed1e9fb1deb4f9a933eff9ee2e",
+    "source": "simple-icons/simple-icons"
+  },
+  "confluence": {
+    "brandColor": "#172B4D",
+    "brandSource": "https://www.atlassian.com/company/news/press-kit",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "2ac98a7dffe54df06ef440021eb961c16f1d7648",
+    "source": "simple-icons/simple-icons"
+  },
+  "costco": {
+    "license": "Apache-2.0",
+    "path": "svg/costco.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "f638b53a8ab1d2f910644d2858350bb23d9b7d33",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "coursera": {
+    "path": "images/svg/coursera.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "8daf6580be69edea2c3de582b9fdf08daee4c53b",
+    "source": "edent/SuperTinyIcons"
+  },
+  "crunchyroll": {
+    "brandColor": "#FF5E00",
+    "brandSource": "https://www.crunchyroll.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "a304b197c779c51fd64cf80b59667bf8de33e473",
+    "source": "simple-icons/simple-icons"
+  },
+  "cursor": {
+    "brandColor": "#000000",
+    "brandSource": "https://cursor.com/brand",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "61303fbcc34fe825b8c33685980dfd68984934c9",
+    "source": "simple-icons/simple-icons"
+  },
+  "dailymotion": {
+    "brandColor": "#0A0A0A",
+    "brandSource": "https://careers.dailymotion.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "684651d51d601041694d03293fbd8b21394cbabc",
+    "source": "simple-icons/simple-icons"
+  },
+  "dashlane": {
+    "brandColor": "#0E353D",
+    "brandSource": "https://brandfolder.com/dashlane/brandkitpartners",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "9d7be3791022bcd8a915981a1581633962d90151",
+    "source": "simple-icons/simple-icons"
+  },
+  "datadog": {
+    "brandColor": "#632CA6",
+    "brandSource": "https://www.datadoghq.com/about/resources",
+    "guidelines": "https://www.datadoghq.com/about/resources/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "fafc6d5ccf47ea4871450915ba82f529ca73f98a",
+    "source": "simple-icons/simple-icons"
+  },
+  "deepseek": {
+    "brandColor": "#5786FE",
+    "brandSource": "https://www.deepseek.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "e19a4597fe36514b41492324e4e9a007d3c86cd9",
+    "source": "simple-icons/simple-icons"
+  },
+  "deezer": {
+    "path": "images/svg/deezer.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "a2431eae25cdcec774b4820874e4342b6915d971",
+    "source": "edent/SuperTinyIcons"
+  },
+  "deliveroo": {
+    "brandColor": "#00CCBC",
+    "brandSource": "https://deliveroo.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "11b3e38a385352e4708e1f2ca93aaaf67c84e5da",
+    "source": "simple-icons/simple-icons"
+  },
+  "deluge": {
+    "brandColor": "#094491",
+    "brandSource": "https://github.com/deluge-torrent/deluge/blob/0b5f45b486e8e974ba8a0b1d6e8edcd124fca62a/deluge/ui/data/pixmaps/deluge.svg",
+    "license": {
+      "type": "GPL-3.0-only"
+    },
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "13be881270c1170201727aaace8f3bebe881e280",
+    "source": "simple-icons/simple-icons"
+  },
+  "deviantart": {
+    "path": "images/svg/deviantart.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "5120fb6a9b5bd05e190d9e192ac1b7bc11de4f1e",
+    "source": "edent/SuperTinyIcons"
+  },
+  "digitalocean": {
+    "path": "images/svg/digitalocean.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "57a2d0dff5d627e96d7faed27df246401f508f41",
+    "source": "edent/SuperTinyIcons"
+  },
+  "dingtalk": {
+    "brandSource": "https://www.dingtalk.com/",
+    "resolution": [
+      444,
+      444
+    ],
+    "sha256": "b3fb0715857df5d23213b5265166fabcb7f7b4b290890d7b5682a027cf39c85d",
+    "source": "Official website",
+    "url": "https://gw.alicdn.com/imgextra/i3/O1CN014ZbI6ZTEhdC0ttN2_!!6000000003783-2-tps-444-444.png"
+  },
   "discord": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "e9eef1602acc55dc4539d47f16118977ec8a46c7",
     "source": "edent/SuperTinyIcons"
+  },
+  "disneyplus": {
+    "license": "Apache-2.0",
+    "path": "svg/disney-plus.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "f4111e13c13c6623ec767d1c698f5e9846fa86c5",
+    "source": "homarr-labs/dashboard-icons"
   },
   "docker": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "7e92032009f03610d8a05c084939c336f86e4a70",
     "source": "edent/SuperTinyIcons"
   },
+  "docsify": {
+    "brandColor": "#2ECE53",
+    "brandSource": "https://github.com/docsifyjs/docsify/blob/d01841fd9d829adeeae6cde1d5818ce8798c7e58/docs/_media/icon.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "8a1cfd22b0a3bda5044ec71a52cc649bbf90b6b6",
+    "source": "simple-icons/simple-icons"
+  },
+  "doordash": {
+    "brandColor": "#FF3008",
+    "brandSource": "https://www.doordash.com/about/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b189a935dac4fe816390327caf32e602cce025a2",
+    "source": "simple-icons/simple-icons"
+  },
+  "douban": {
+    "brandColor": "#2D963D",
+    "brandSource": "https://www.douban.com/about",
+    "license": {
+      "type": "custom",
+      "url": "https://www.douban.com/about/legal#info_data"
+    },
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "cabc267da3e40e00be7357a3d9b598cdb2782a07",
+    "source": "simple-icons/simple-icons"
+  },
+  "doubanread": {
+    "brandColor": "#24D2C8",
+    "brandSource": "https://read.douban.com",
+    "license": {
+      "type": "custom",
+      "url": "https://www.douban.com/about/legal#info_data"
+    },
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "5c8f74221778c57ca7276f035cce5bef81739e93",
+    "source": "simple-icons/simple-icons"
+  },
+  "douyin": {
+    "appStoreId": 1142110895,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E6%8A%96%E9%9F%B3/id1142110895?uo=4",
+    "publisher": "Beijing Douyin Technology Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "b8d18b65f62c5983b8f0eb70e15f7efebdf3f497d32709472024dee53f289339",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4f/47/1a/4f471a17-dc88-2e51-0155-071935b78b70/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-85-220.png/512x512bb.jpg"
+  },
+  "dribbble": {
+    "path": "images/svg/dribbble.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "93576b48f3389b6734254339a1abef4cec0855df",
+    "source": "edent/SuperTinyIcons"
+  },
   "dropbox": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "87359d32e87f0693bb29b9f51da33113ba9b3782",
     "source": "edent/SuperTinyIcons"
+  },
+  "duckduckgo": {
+    "path": "images/svg/duckduckgo.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "c9ca463c8aa66c3d8924ff0996d0707bda17e738",
+    "source": "edent/SuperTinyIcons"
+  },
+  "duolingo": {
+    "brandColor": "#58CC02",
+    "brandSource": "https://design.duolingo.com",
+    "guidelines": "https://design.duolingo.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f5fe4143bb6f0caee7ac00e41c570566f1024826",
+    "source": "simple-icons/simple-icons"
+  },
+  "ea": {
+    "path": "images/svg/ea.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "4e61ab6dad2f3844e49a867e66b1c6933657f9c1",
+    "source": "edent/SuperTinyIcons"
+  },
+  "ebay": {
+    "path": "images/svg/ebay.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "ab07b28b254d0c743e4604b04fe492b6e39d840c",
+    "source": "edent/SuperTinyIcons"
+  },
+  "edge": {
+    "license": "Apache-2.0",
+    "path": "svg/microsoft-edge.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "82159a6adbcf4d1d44891e178567a38572090d6a",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "edx": {
+    "brandColor": "#02262B",
+    "brandSource": "https://www.edx.org",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "28d51dc0214dacfc5de4327b4c7a9f3d535acb47",
+    "source": "simple-icons/simple-icons"
   },
   "emby": {
     "brandColor": "#52B54B",
@@ -96,14 +580,129 @@
     "sha": "01f51ef9a4bee543355268779654e18c24ff5e24",
     "source": "simple-icons/simple-icons"
   },
+  "epicgames": {
+    "brandColor": "#313131",
+    "brandSource": "https://dev.epicgames.com/docs/services/en-US/EpicAccountServices/DesignGuidelines/index.html#epicgamesbrandguidelines",
+    "guidelines": "https://dev.epicgames.com/docs/services/en-US/EpicAccountServices/DesignGuidelines/index.html#epicgamesbrandguidelines",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "d66f8700382857f85a47ee37ad6c4bbb46374ecc",
+    "source": "simple-icons/simple-icons"
+  },
+  "etsy": {
+    "path": "images/svg/etsy.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "487f0f66ca0a0ef1558fa3acd3288813f6171b2e",
+    "source": "edent/SuperTinyIcons"
+  },
+  "evernote": {
+    "path": "images/svg/evernote.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "f279a1fc0b0fd73a44dcdd98ffc1536ff24c4afc",
+    "source": "edent/SuperTinyIcons"
+  },
+  "expedia": {
+    "brandColor": "#191E3B",
+    "brandSource": "https://brandfolder.com/portals/brand-expedia",
+    "guidelines": "https://brandfolder.com/portals/brand-expedia",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "48e3b4f70a48ab4a520ca2e7dec74f14601b7098",
+    "source": "simple-icons/simple-icons"
+  },
+  "expressvpn": {
+    "brandColor": "#DA3940",
+    "brandSource": "https://www.expressvpn.com/press",
+    "guidelines": "https://www.expressvpn.com/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0d56ccf150b842d6e16e86a92859418b9d39ef4e",
+    "source": "simple-icons/simple-icons"
+  },
   "facebook": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "039c8b5f4a43edc5539810f43b4ad4393c027709",
     "source": "edent/SuperTinyIcons"
   },
+  "fastmail": {
+    "license": "Apache-2.0",
+    "path": "svg/fastmail.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "251619ae1a6a626af178bcc9bf1e1081cbbf2d77",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "feishu": {
+    "appStoreId": 1401729613,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E9%A3%9E%E4%B9%A6-%E5%AD%97%E8%8A%82%E8%B7%B3%E5%8A%A8%E6%97%97%E4%B8%8B-ai-%E5%B7%A5%E4%BD%9C%E5%B9%B3%E5%8F%B0/id1401729613?uo=4",
+    "publisher": "Beijing Feishu Technology Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "743566ee6620c2d013b2c0d15288cd79d030605ad36d105aa30c6543b58c0a3f",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d1/70/cc/d170cc96-2337-9b07-5987-ce58e8d35f1e/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.jpg"
+  },
   "figma": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "667f9e11ef20cf8e0bd2d1406d02a56b6c739e15",
+    "source": "edent/SuperTinyIcons"
+  },
+  "filen": {
+    "brandColor": "#000000",
+    "brandSource": "https://github.com/FilenCloudDienste/filen-drive-legacy/issues/166#issue-2139393162",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0b756c97f8d07cfc1e3db69b4cc0098b27ef8f4a",
+    "source": "simple-icons/simple-icons"
+  },
+  "firefoxbrowser": {
+    "brandColor": "#FF7139",
+    "brandSource": "https://mozilla.design/firefox/logos-usage/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "3cbc89ce4180a2e8929c74d16c0114467fd3597e",
+    "source": "simple-icons/simple-icons"
+  },
+  "forgejo": {
+    "brandColor": "#FB923C",
+    "brandSource": "https://codeberg.org/forgejo/meta/raw/branch/readme/branding/logo/forgejo-monochrome.svg",
+    "guidelines": "https://codeberg.org/forgejo/meta/src/branch/readme/branding/README.md#logo",
+    "license": {
+      "type": "CC-BY-SA-4.0"
+    },
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "5c6119a13dd26a5ce2641fa5cd4c57e23fd8f147",
+    "source": "simple-icons/simple-icons"
+  },
+  "freepik": {
+    "brandColor": "#1273EB",
+    "brandSource": "https://commons.wikimedia.org/wiki/File:Freepik.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "d1b98f246319b0b36ef096f132f45e6a8bfbeb7a",
+    "source": "simple-icons/simple-icons"
+  },
+  "futu": {
+    "resolution": [
+      401,
+      400
+    ],
+    "sha256": "b6d4b23db02cb7af51baab26477e686c43b751e420c9302f025f2d79fb13dcc7",
+    "source": "Official website",
+    "url": "https://static.futunn.com/futunn_common/images/nn_logo.png"
+  },
+  "ghost": {
+    "path": "images/svg/ghost.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "06b6c923924816bb1940a4b4c509bc09583ed63b",
+    "source": "edent/SuperTinyIcons"
+  },
+  "gitbook": {
+    "brandColor": "#BBDDE5",
+    "brandSource": "https://www.gitbook.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "eee61665d0c0097b99aeaa64a627430dc60f0fb4",
+    "source": "simple-icons/simple-icons"
+  },
+  "gitea": {
+    "path": "images/svg/gitea.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "dd0ec363b214b585c8cebecfed1c1b93e53b232a",
     "source": "edent/SuperTinyIcons"
   },
   "gitee": {
@@ -118,20 +717,203 @@
     "sha": "70db5806038e76e8e1f53293a2faefa3ed3ec02e",
     "source": "edent/SuperTinyIcons"
   },
+  "githubcopilot": {
+    "brandColor": "#000000",
+    "brandSource": "https://primer.style/foundations/icons/copilot-24",
+    "license": {
+      "type": "MIT"
+    },
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f064947d1daa569bc59f2ea0b6da9734a91d61b1",
+    "source": "simple-icons/simple-icons"
+  },
+  "gitkraken": {
+    "brandColor": "#179287",
+    "brandSource": "https://www.gitkraken.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "06d25f4a777148b26ce644a770b8a1be7536f081",
+    "source": "simple-icons/simple-icons"
+  },
   "gitlab": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "621b9fc4660a4ec61ba47dec1ae30addc6f88a18",
     "source": "edent/SuperTinyIcons"
   },
   "gmail": {
+    "brandSource": "https://workspace.google.com/",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "0a242131424b796a26247a8edd41d66fa294da6d177897526a19b7e81aedfdb8",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/images/branding/productlogos/gmail_2026/v2/web/192px.svg"
+  },
+  "godaddy": {
+    "brandColor": "#1BDBDB",
+    "brandSource": "https://aboutus.godaddy.net/newsroom/media-resources/",
+    "guidelines": "https://aboutus.godaddy.net/newsroom/media-resources/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "8041083eb56bec30c21f5b273ef2965f341b1ba8",
+    "source": "simple-icons/simple-icons"
+  },
+  "gogdotcom": {
+    "brandColor": "#86328A",
+    "brandSource": "https://www.cdprojekt.com/en/media/logotypes/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "512e29fce10ba1416824e7b160c40bc724a8e8ba",
+    "source": "simple-icons/simple-icons"
+  },
+  "goodreads": {
+    "path": "images/svg/goodreads.svg",
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
-    "sha": "9c4575dfb11eaa57e274baaae60768fe003bdd49",
+    "sha": "2b00898418c39cc6866d37c112165bc8666ecdaa",
     "source": "edent/SuperTinyIcons"
   },
   "google": {
+    "brandSource": "https://about.google/",
+    "resolution": [
+      294,
+      301
+    ],
+    "sha256": "4aa5b8e5b0acade4c0f9e0b4c60975d561e5298e1d7f32a431f57b8aa2e51d61",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/marketing-cms/assets/images/5b/b0/3a62c7b4486e943fceeeb3fe90df/g-about-gatg.png=s512"
+  },
+  "googlecalendar": {
+    "brandSource": "https://workspace.google.com/",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "7f55cd877b2261948168db3d2e9468c0cf3f07766789489e853a0f9931dff8ea",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/images/branding/productlogos/calendar_2026/v2/web/192px.svg"
+  },
+  "googlechrome": {
+    "path": "images/svg/chrome.svg",
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
-    "sha": "b177d8779ff040456cbc1524e2cbedeb9d1933b5",
+    "sha": "5a91e7e06af01140d18a73d9c4901754386f0d79",
     "source": "edent/SuperTinyIcons"
+  },
+  "googlecloud": {
+    "brandColor": "#4285F4",
+    "brandSource": "https://cloud.google.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b7b4dcc060d5c1f24b94d50352084a44e8696faa",
+    "source": "simple-icons/simple-icons"
+  },
+  "googledocs": {
+    "brandSource": "https://workspace.google.com/",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "ce8a250ed67fa813f00e2f2be6fcf515b284dbd0c7fa29aab254b1ba8310258c",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/images/branding/productlogos/docs_2026/v2/web/192px.svg"
+  },
+  "googledrive": {
+    "brandSource": "https://workspace.google.com/",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "60a6496d705d8bf010ce126469be89889db331622b14d8ae1645a38c2aaa23f5",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web/192px.svg"
+  },
+  "googlegemini": {
+    "brandSource": "https://gemini.google.com/",
+    "notes": "Official page og:logo, full color",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "f56df33f86dc0c0257da337c63bf7ad68c0a1b27b796ec707e147984351bccb3",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/lamda/images/gemini_sparkle_aurora_33f86dc0c0257da337c63.svg"
+  },
+  "googlemaps": {
+    "brandSource": "https://about.google/products/",
+    "resolution": [
+      192,
+      192
+    ],
+    "sha256": "738ae43e0548bf49cdb764943e917687762c00d4e2be377a144d10e868cae14a",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/marketing-cms/assets/images/55/0e/c70d6751460a973c06968f0b64e0/logo-maps-2025-color-2x-web-96dp.webp=s512"
+  },
+  "googlemeet": {
+    "brandSource": "https://workspace.google.com/",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "ae2e86aa009fd7e1952082bff7d4fa9eca8f45ff46d0298800d53c5d6bdcb3b4",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/images/branding/productlogos/meet_2026/v2/web/192px.svg"
+  },
+  "googlephotos": {
+    "brandSource": "https://about.google/products/",
+    "resolution": [
+      128,
+      128
+    ],
+    "sha256": "f55f944cd586eabb95cc20a19e094e1784a041e71302d9b1a44a9f6ba247d3ec",
+    "source": "Official website",
+    "url": "https://www.gstatic.com/marketing-cms/assets/images/a7/0a/1e0b030945d4a7464516e82fa508/logo-photos-2025-color-2x-web-64dp.webp=s512"
+  },
+  "googleplay": {
+    "path": "images/svg/google_play.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "6ab5578867710e536c51afd2e1a55bdd4288e82f",
+    "source": "edent/SuperTinyIcons"
+  },
+  "googlewallet": {
+    "path": "images/svg/google_wallet.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "f2fca4961c7cb6c240aa2b5a712ec98c594db4d3",
+    "source": "edent/SuperTinyIcons"
+  },
+  "grafana": {
+    "path": "images/svg/grafana.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "f35aaa7e442a9e6c541a9144ab538e050253f6fa",
+    "source": "edent/SuperTinyIcons"
+  },
+  "grammarly": {
+    "brandColor": "#027E6F",
+    "brandSource": "https://www.grammarly.com/media-assets",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "da60aef703d024b13853f001e73d662b77689029",
+    "source": "simple-icons/simple-icons"
+  },
+  "hbo": {
+    "brandColor": "#000000",
+    "brandSource": "https://www.hbo.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "3d8cc2c13a903532c760b387412b852be695d48d",
+    "source": "simple-icons/simple-icons"
+  },
+  "hbomax": {
+    "appStoreId": 1666653815,
+    "appStoreURL": "https://apps.apple.com/us/app/id1666653815",
+    "publisher": "WarnerMedia Global Digital Services, LLC",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "f1c66f41a088faa38847c708c049fe0920b4c3deb7e4121b140f600e556422f9",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9f/06/36/9f0636f9-2a00-d362-c93b-7bd6429f32d5/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg"
+  },
+  "hetzner": {
+    "brandColor": "#D50C2D",
+    "brandSource": "https://www.hetzner.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b04c98f320ccf2bc5b0ae1daa3efd9a32005eb19",
+    "source": "simple-icons/simple-icons"
   },
   "homeassistant": {
     "brandColor": "#18BCF2",
@@ -140,6 +922,36 @@
     "sha": "ec801230244094e8e3fd156d95c0eee87740e55d",
     "source": "simple-icons/simple-icons"
   },
+  "hostinger": {
+    "brandColor": "#673DE6",
+    "brandSource": "https://www.hostinger.com/newsroom",
+    "guidelines": "https://www.hostinger.com/newsroom",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "72966c12ebb75160e9049b06d69a4171e0471d50",
+    "source": "simple-icons/simple-icons"
+  },
+  "huawei": {
+    "brandColor": "#FF0000",
+    "brandSource": "https://e.huawei.com/ph/material/partner/0a72728b864949c48b22106454352483",
+    "guidelines": "https://e.huawei.com/ph/material/partner/0a72728b864949c48b22106454352483",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0c72bab82edfc97cb2e8b885c40b63910ffd3e61",
+    "source": "simple-icons/simple-icons"
+  },
+  "huggingface": {
+    "brandColor": "#FFD21E",
+    "brandSource": "https://huggingface.co/brand",
+    "guidelines": "https://huggingface.co/brand",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "dd2db93b2dedc1d3f707871676828afc281dfb0b",
+    "source": "simple-icons/simple-icons"
+  },
+  "hulu": {
+    "path": "images/svg/hulu.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "dcf21ecdc0d101dc329b5aea60ca400b9d5997aa",
+    "source": "edent/SuperTinyIcons"
+  },
   "icloud": {
     "brandColor": "#3693F3",
     "brandSource": "https://commons.wikimedia.org/wiki/File:ICloud_logo.svg",
@@ -147,10 +959,66 @@
     "sha": "e7c7e0757ff01da5b84b98bc3d51c8fc918b5f85",
     "source": "simple-icons/simple-icons"
   },
+  "ikea": {
+    "brandColor": "#0058A3",
+    "brandSource": "https://www.ikea.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "8713542399fb084774224159445d341f3780fb64",
+    "source": "simple-icons/simple-icons"
+  },
+  "imdb": {
+    "path": "images/svg/imdb.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "8685e38f5b0b8832ef5b977ca884bae466d634d4",
+    "source": "edent/SuperTinyIcons"
+  },
+  "immich": {
+    "brandColor": "#4250AF",
+    "brandSource": "https://github.com/immich-app/immich/blob/25c9b779e4d19bc34551f8b137266a459e0d70e1/design/immich-logo.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "48e239e3ad92e3cfab03ecf6bbfa81ec8cf121d0",
+    "source": "simple-icons/simple-icons"
+  },
+  "instacart": {
+    "brandColor": "#43B02A",
+    "brandSource": "https://www.instacart.com/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "409f6a8697e4420bb51f3ddbd768522cf10cdc85",
+    "source": "simple-icons/simple-icons"
+  },
   "instagram": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "ffeb0f11e4d9cca940ab7beac3637efbe46109d3",
     "source": "edent/SuperTinyIcons"
+  },
+  "iqiyi": {
+    "appStoreId": 393765873,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E7%88%B1%E5%A5%87%E8%89%BA-%E4%B8%A4%E4%BA%AC%E5%8D%81%E4%BA%94%E6%97%A5-%E6%88%90%E6%AF%85%E9%A2%86%E8%A1%94%E5%85%A8%E7%BD%91%E7%8B%AC%E6%92%AD/id393765873?uo=4",
+    "publisher": "Beijing IQIYI Science & Technology Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "5cb8978dd5262e8ec6a4688b55edd7b371168808204536a3059ea66769f34c1d",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/66/23/f3/6623f361-dfaa-e4c6-1cdd-9d795d5c0ac2/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-85-220.png/512x512bb.jpg"
+  },
+  "itchdotio": {
+    "brandColor": "#FA5C5C",
+    "brandSource": "https://itch.io/press-kit",
+    "guidelines": "https://itch.io/press-kit",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "cc67541dec37d11ec25998acd1615fffd1bcd017",
+    "source": "simple-icons/simple-icons"
+  },
+  "jd": {
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "caef07e944204072063f747279eb5d6248ff4ff60beb4ee3b86ceb55f20a9f5a",
+    "source": "Official website",
+    "url": "https://img10.360buyimg.com/img/jfs/t1/398559/16/12350/94005/69a94075F0174c9d4/027620020021ca3c.png"
   },
   "jellyfin": {
     "brandColor": "#00A4DC",
@@ -159,19 +1027,333 @@
     "sha": "5242d8ed8e69e58956f5d3a70fed97577a4ed229",
     "source": "simple-icons/simple-icons"
   },
+  "jetbrains": {
+    "brandColor": "#000000",
+    "brandSource": "https://www.jetbrains.com/company/brand/logos/",
+    "guidelines": "https://www.jetbrains.com/company/brand/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "2f669ff6a430e5fe5c0d0edcdae77d827f53b658",
+    "source": "simple-icons/simple-icons"
+  },
+  "jira": {
+    "brandColor": "#0052CC",
+    "brandSource": "https://atlassian.design/resources/logo-library",
+    "guidelines": "https://atlassian.design/foundations/logos/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "417c09c5623b38c06af1a9845b1aab2dff7bbda7",
+    "source": "simple-icons/simple-icons"
+  },
+  "joplin": {
+    "brandColor": "#1071D3",
+    "brandSource": "https://github.com/laurent22/joplin/blob/45e35576bd8b1bb0ffe958309cc1ab3736cc266b/Assets/JoplinLetter.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f7753a3c968a7e1102012c41a9d19ecdad41bb5c",
+    "source": "simple-icons/simple-icons"
+  },
+  "jupyter": {
+    "brandColor": "#F37626",
+    "brandSource": "https://github.com/jupyter/design/blob/80716ee75dd7b2a6ec6abcd89922d020483589b1/logos/Logo%20Mark/logomark-whitebody-whitemoons/logomark-whitebody-whitemoons.svg",
+    "guidelines": "https://github.com/jupyter/design",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "9353854efa271cdcd85641cc830028dc97d5e4b0",
+    "source": "simple-icons/simple-icons"
+  },
+  "keepassxc": {
+    "path": "images/svg/keepassxc.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "85462dcb50a262a61e90f993eca51d3a6fe4543f",
+    "source": "edent/SuperTinyIcons"
+  },
+  "keeper": {
+    "brandColor": "#FFC700",
+    "brandSource": "https://docs.keeper.io/en/sso-connect-cloud/graphic-assets",
+    "guidelines": "https://www.keepersecurity.com/assets/pdf/brand-guidelines.pdf",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "4436a474487335e879921c25b95c6239e655181f",
+    "source": "simple-icons/simple-icons"
+  },
+  "khanacademy": {
+    "brandColor": "#14BF96",
+    "brandSource": "https://khanacademy.zendesk.com/hc/en-us/articles/202483630-Press-room",
+    "guidelines": "https://support.khanacademy.org/hc/en-us/articles/202263034-Trademark-and-Brand-Usage-Policy",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "850fef9df0abc181b01bb1df9f25fbaf0933c612",
+    "source": "simple-icons/simple-icons"
+  },
+  "kick": {
+    "brandColor": "#53FC19",
+    "brandSource": "https://kick.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f5a660df40dcad7f53f20b2e4778d96d9afc40ab",
+    "source": "simple-icons/simple-icons"
+  },
+  "kuaishou": {
+    "brandColor": "#FF4906",
+    "brandSource": "https://www.kuaishou.com/official/material-lib",
+    "guidelines": "https://www.kuaishou.com/official/material-lib",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "d4b4beeed778e3aced42e5eeab88cd8889fe6de2",
+    "source": "simple-icons/simple-icons"
+  },
+  "lark": {
+    "license": "Apache-2.0",
+    "path": "svg/lark.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "5bb586b22662fb68affbe8e29775f561674486ae",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "lastpass": {
+    "path": "images/svg/lastpass.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "7688ca1c342ef831695875a0975c1bcad3aa5f55",
+    "source": "edent/SuperTinyIcons"
+  },
+  "lenovo": {
+    "brandColor": "#E2231A",
+    "brandSource": "https://news.lenovo.com/press-kits/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "c03719a43021cc5529a9d12a18a7032904458a8b",
+    "source": "simple-icons/simple-icons"
+  },
+  "letterboxd": {
+    "brandColor": "#202830",
+    "brandSource": "https://letterboxd.com/about/brand/",
+    "guidelines": "https://letterboxd.com/about/brand/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "6db3193b203d97af9c0358b13de0777d8f5f03db",
+    "source": "simple-icons/simple-icons"
+  },
+  "lidarr": {
+    "license": "Apache-2.0",
+    "path": "svg/lidarr.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "0332ddf2dfc701e4a32021482f8d097d83bc9d84",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "linear": {
+    "brandColor": "#5E6AD2",
+    "brandSource": "https://linear.app",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f3770d654ec51d400b3fe42e16c14a1b2a9b15b5",
+    "source": "simple-icons/simple-icons"
+  },
   "linkedin": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "fec3553727f8144b5960abefc62c1e0c3bd9e769",
     "source": "edent/SuperTinyIcons"
+  },
+  "longbridge": {
+    "brandSource": "https://longbridge.com/sg/newsroom/longbridge-securities-launches-refreshed-brand-identity",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "0e76aaaa4617aa9bcac565cb8e4e2320ed6420c347e7234d2ed69f643c9d17ac",
+    "source": "Official website",
+    "url": "https://assets.wbrks.com/assets/manifest-icons/icon-512x512.png",
+    "verificationURL": "https://apps.apple.com/hk/app/id1470042146"
+  },
+  "lyft": {
+    "brandColor": "#FF00BF",
+    "brandSource": "https://www.lyft.com/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "51ea92bc7c08d6b7729ab76fb6ccb26559bb56a3",
+    "source": "simple-icons/simple-icons"
+  },
+  "mailchimp": {
+    "path": "images/svg/mailchimp.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "b97ea42c2415ed04642e2dfd8039b73ce8be91e6",
+    "source": "edent/SuperTinyIcons"
+  },
+  "maildotru": {
+    "brandColor": "#005FF9",
+    "brandSource": "https://my.mail.ru",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0f76c32fabdeb1d6af88dab896e131685f9cc20c",
+    "source": "simple-icons/simple-icons"
+  },
+  "mastercard": {
+    "path": "images/svg/mastercard.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "86fee036a52852509d882b60e6f4d25083bc6f6f",
+    "source": "edent/SuperTinyIcons"
+  },
+  "mastodon": {
+    "path": "images/svg/mastodon.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "d2bf277a1e6faf94dd05a674cc688bdb1bcbd570",
+    "source": "edent/SuperTinyIcons"
+  },
+  "medium": {
+    "path": "images/svg/medium.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "f63dae06277731dadad39cb6b4ffe5b27999ee73",
+    "source": "edent/SuperTinyIcons"
+  },
+  "mega": {
+    "brandColor": "#D9272E",
+    "brandSource": "https://mega.io/media",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "d66d62638fe66469a735bdf5a25d6aebf4d634cb",
+    "source": "simple-icons/simple-icons"
+  },
+  "meituan": {
+    "brandColor": "#FFD100",
+    "brandSource": "https://www.meituan.com/media",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "6fcd9757be5cae353a0bfca1294e9a911d0a8f23",
+    "source": "simple-icons/simple-icons"
   },
   "microsoft": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "f5c9db8b2a964393a27a327525ddb9955dd658ff",
     "source": "edent/SuperTinyIcons"
   },
+  "microsoft365": {
+    "appStoreId": 541164041,
+    "appStoreURL": "https://apps.apple.com/us/app/microsoft-copilot/id541164041?uo=4",
+    "brandSource": "https://techcommunity.microsoft.com/blog/microsoft365insiderblog/new-microsoft-365-icons-for-the-ai-era/4458674",
+    "publisher": "Microsoft Corporation",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "136fdf9b7d65e48e68db956be16b7119648b9ab7b7a84c77af4de2b84ef52086",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9b/54/62/9b546240-d94f-f6e6-e79e-033179604e99/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-0-85-220.png/512x512bb.jpg"
+  },
+  "microsoftonedrive": {
+    "appStoreId": 477537958,
+    "appStoreURL": "https://apps.apple.com/us/app/microsoft-onedrive/id477537958?uo=4",
+    "brandSource": "https://techcommunity.microsoft.com/blog/microsoft365insiderblog/new-microsoft-365-icons-for-the-ai-era/4458674",
+    "publisher": "Microsoft Corporation",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "ba8dff1097aca86570c7b5220068b5b95e52b510d2ce19ee88d64ec6bcee96cc",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/21/df/a2/21dfa21d-b76d-2f90-f606-47f44f4da1a7/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg"
+  },
+  "microsoftoutlook": {
+    "appStoreId": 951937596,
+    "appStoreURL": "https://apps.apple.com/us/app/microsoft-outlook/id951937596?uo=4",
+    "brandSource": "https://techcommunity.microsoft.com/blog/microsoft365insiderblog/new-microsoft-365-icons-for-the-ai-era/4458674",
+    "publisher": "Microsoft Corporation",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "ecc643f94e2e3d1e555010ced95ace9ee3ccdb1f69da019e9c9c6c16e3ae0931",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/77/d9/31/77d9311c-e81e-3964-489c-19a3833e8d12/AppIcon-outlook.prod-0-0-1x_U007epad-0-1-0-0-0-85-220.png/512x512bb.jpg"
+  },
+  "microsoftteams": {
+    "appStoreId": 1113153706,
+    "appStoreURL": "https://apps.apple.com/us/app/microsoft-teams/id1113153706?uo=4",
+    "brandSource": "https://techcommunity.microsoft.com/blog/microsoft365insiderblog/new-microsoft-365-icons-for-the-ai-era/4458674",
+    "publisher": "Microsoft Corporation",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "7a50360b38d1bb0172d00b850ddd2e52a6760ef9062258f600d5ee99f15993f4",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1f/ad/6c/1fad6cb4-37fa-9b81-c91b-da26e5274183/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.jpg"
+  },
+  "mistralai": {
+    "brandColor": "#FA520F",
+    "brandSource": "https://chat.mistral.ai",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "6388f65a6885c3a82e63b3794b9c7fd87209e6a9",
+    "source": "simple-icons/simple-icons"
+  },
+  "monzo": {
+    "brandColor": "#14233C",
+    "brandSource": "https://monzo.com/press/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "a795cbdaf64ae64a43bb6d1d62bf958bc1bfd38d",
+    "source": "simple-icons/simple-icons"
+  },
+  "mozillafirefox": {
+    "path": "images/svg/firefox.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "6cdbc27cec194855ae52765f2bfc6fa828efbb89",
+    "source": "edent/SuperTinyIcons"
+  },
+  "mullvad": {
+    "brandColor": "#294D73",
+    "brandSource": "https://mullvad.net/press#logos",
+    "guidelines": "https://mullvad.net/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "fadf2b52e0a58551cdfea52ec121c107a0e84714",
+    "source": "simple-icons/simple-icons"
+  },
+  "n26": {
+    "brandColor": "#48AC98",
+    "brandSource": "https://n26.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "74b875e54e4253b4455d8828ad1053bb27abf7a0",
+    "source": "simple-icons/simple-icons"
+  },
+  "namecheap": {
+    "brandColor": "#DE3723",
+    "brandSource": "https://www.namecheap.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "e0ce27f8e3da83e0d304957b31982cf350b131cd",
+    "source": "simple-icons/simple-icons"
+  },
+  "navidrome": {
+    "license": "Apache-2.0",
+    "path": "svg/navidrome.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "c94c86194e83e0b85b7aabb6b918e0f0c80d5479",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "neteasecloudmusic": {
+    "brandColor": "#D43C33",
+    "brandSource": "https://y.music.163.com/m",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "55b500d791a8b9139ea804af551c36435e3f0569",
+    "source": "simple-icons/simple-icons"
+  },
   "netflix": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "c8d178196dc59f5fbe421ec8913beaa54a71bbf4",
+    "source": "edent/SuperTinyIcons"
+  },
+  "netlify": {
+    "brandColor": "#000000",
+    "brandSource": "https://www.netlify.com/about/#brand-assets",
+    "guidelines": "https://www.netlify.com/about/#brand-assets",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "430a63ef9badd39e88db1f7240904d6607b91ee5",
+    "source": "simple-icons/simple-icons"
+  },
+  "nextcloud": {
+    "path": "images/svg/nextcloud.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "9a73d52d328cfb755b3af02f991ce349b43fbddd",
+    "source": "edent/SuperTinyIcons"
+  },
+  "nextdns": {
+    "brandColor": "#007BFF",
+    "brandSource": "https://github.com/simple-icons/simple-icons/pull/9150#issuecomment-1856317201",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "6c1ba44f303ecbf7b200cb3bffa06a1a04096ca6",
+    "source": "simple-icons/simple-icons"
+  },
+  "nginx": {
+    "path": "images/svg/nginx.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "afe9568cd8370e6c42a790fe6ae7a486873b1e36",
+    "source": "edent/SuperTinyIcons"
+  },
+  "nordvpn": {
+    "path": "images/svg/nordvpn.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "7590417c75c9947d1a71964debe8ba50f35cce0c",
     "source": "edent/SuperTinyIcons"
   },
   "notion": {
@@ -179,14 +1361,179 @@
     "sha": "98c2f548b1061ce8906863fa55268e158d228c1b",
     "source": "edent/SuperTinyIcons"
   },
+  "npm": {
+    "path": "images/svg/npm.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "a6bdbe50b84419a7d3d3ee535a9957775cd390d6",
+    "source": "edent/SuperTinyIcons"
+  },
+  "nvidia": {
+    "brandColor": "#76B900",
+    "brandSource": "https://www.nvidia.com/en-us",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "2c7ff66f8b1f04c24df0d4653f665cd97a228c92",
+    "source": "simple-icons/simple-icons"
+  },
+  "obsidian": {
+    "brandColor": "#7C3AED",
+    "brandSource": "https://obsidian.md",
+    "guidelines": "https://obsidian.md/brand",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "fc35287f3ab72413672fb9c2e96d737f75540d90",
+    "source": "simple-icons/simple-icons"
+  },
+  "ollama": {
+    "brandColor": "#000000",
+    "brandSource": "https://github.com/ollama/ollama/issues/2152#issuecomment-1905286922",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "bc368e99c5bb2979d8e6af701e27e99ddf56e351",
+    "source": "simple-icons/simple-icons"
+  },
+  "openlist": {
+    "license": "Apache-2.0",
+    "path": "svg/openlist.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "854a8ed150016e8a66b8976ab0063792b55030ef",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "openrouter": {
+    "brandColor": "#94A3B8",
+    "brandSource": "https://openrouter.ai",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "83ec807bc9a4b8d2ec5dbd25429e1322f73bba09",
+    "source": "simple-icons/simple-icons"
+  },
+  "openwrt": {
+    "brandColor": "#00B5E2",
+    "brandSource": "https://openwrt.org/docs/guide-graphic-designer/openwrt-logo",
+    "guidelines": "https://openwrt.org/docs/guide-graphic-designer/openwrt-logo",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "71a93b5cbc3f6a252526ad24118b45ecf55f10e7",
+    "source": "simple-icons/simple-icons"
+  },
+  "opera": {
+    "path": "images/svg/opera.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "c9994132e0274acccb936adca5c357a409833b58",
+    "source": "edent/SuperTinyIcons"
+  },
+  "opnsense": {
+    "brandColor": "#E44A20",
+    "brandSource": "https://github.com/opnsense/core/blob/f4b69b9b565d2747eb40d7d23e060f4a3c81a071/src/opnsense/www/themes/opnsense/build/images/icon-logo.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "53a38d76130c2380b12230dd8048197541b479f1",
+    "source": "simple-icons/simple-icons"
+  },
+  "oppo": {
+    "brandColor": "#2D683D",
+    "brandSource": "https://www.figma.com/community/file/832815970641696814/OPPO-Media-Kit",
+    "guidelines": "https://www.oppo.com/en/terms/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b886af3e7c4fa33feb731feb230b84da8f07a11d",
+    "source": "simple-icons/simple-icons"
+  },
+  "oracle": {
+    "license": "Apache-2.0",
+    "path": "svg/oracle.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "04c8d4136f478092e3e2f6f3c87af07f265b62ae",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "ovh": {
+    "brandColor": "#123F6D",
+    "brandSource": "https://www.ovh.com/ca/en/newsroom/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "8e80d0eb80b3fde2c7dee494b21d26f100461d49",
+    "source": "simple-icons/simple-icons"
+  },
+  "owncloud": {
+    "brandColor": "#041E42",
+    "brandSource": "https://owncloud.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b193ccd06ee2cc50c6bfc8066907d063218e5745",
+    "source": "simple-icons/simple-icons"
+  },
+  "paperlessngx": {
+    "brandColor": "#17541F",
+    "brandSource": "https://github.com/paperless-ngx/paperless-ngx/blob/e16645b146da24f07004eb772a455450354a37a7/resources/logo/web/svg/square.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b819f18c62cdc104439dd7ae21328d7cacb94a3b",
+    "source": "simple-icons/simple-icons"
+  },
+  "paramountplus": {
+    "brandColor": "#0064FF",
+    "brandSource": "https://www.paramount.com/brand/paramount-plus",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "de4921897240fcc013278141d8ddb23ff1a179dd",
+    "source": "simple-icons/simple-icons"
+  },
+  "patreon": {
+    "path": "images/svg/patreon.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "d229dfe4ee27fc7263f05d8f687b6889ad5f6c2d",
+    "source": "edent/SuperTinyIcons"
+  },
+  "payoneer": {
+    "brandColor": "#FF4800",
+    "brandSource": "https://www.payoneer.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "10a1117dc1a6ec9a6fcd4f3ca17dc7b6cf46b7a6",
+    "source": "simple-icons/simple-icons"
+  },
   "paypal": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "75f7cd4dcbcff697d8ad53c51bf7ccc87585b399",
     "source": "edent/SuperTinyIcons"
   },
+  "pcloud": {
+    "license": "Apache-2.0",
+    "path": "svg/pcloud.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "f7c97eca47624e7151d6fe842b4f593ec7bff316",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "perplexity": {
+    "path": "images/svg/perplexity.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "354a895ae66d5a7bd844ec7cbc5ba180d9232754",
+    "source": "edent/SuperTinyIcons"
+  },
+  "pfsense": {
+    "brandColor": "#212121",
+    "brandSource": "https://www.pfsense.org",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "1e530463b9a6d2e88d08ed1e9425dd448ecb6b36",
+    "source": "simple-icons/simple-icons"
+  },
+  "pihole": {
+    "brandColor": "#96060C",
+    "brandSource": "https://docs.pi-hole.net",
+    "guidelines": "https://pi-hole.net/trademark-rules-and-brand-guidelines/",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "06814f5bfe1e64671bdbdd2fabdc74b8fd9d39b0",
+    "source": "simple-icons/simple-icons"
+  },
+  "pinduoduo": {
+    "appStoreId": 1044283059,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E6%8B%BC%E5%A4%9A%E5%A4%9A-%E5%A4%9A%E5%A4%9A%E4%B9%B0%E8%8F%9C-%E7%99%BE%E4%BA%BF%E8%A1%A5%E8%B4%B4/id1044283059?uo=4",
+    "publisher": "Shanghai Xunmeng Information Technology Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "7ff68dae553adbac6bfd32a06d585db079ebdef1a413074ee22df789e7b02919",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/eb/2a/b4/eb2ab478-e2b2-4c85-a238-47cacea5ff80/AppIcon-0-0-1x_U007emarketing-0-8-0-0-85-220.png/512x512bb.jpg"
+  },
   "pinterest": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "9f51fb8e44c0a97ea569853dd7e3218570eac0d5",
+    "source": "edent/SuperTinyIcons"
+  },
+  "playstation": {
+    "path": "images/svg/playstation.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "af18732be0935f4e2f88ef7cca18e36809f7de77",
     "source": "edent/SuperTinyIcons"
   },
   "plex": {
@@ -203,10 +1550,112 @@
     "sha": "fb3308857650895ce648ba8fff685fe1600af250",
     "source": "simple-icons/simple-icons"
   },
+  "poe": {
+    "brandColor": "#5D5CDE",
+    "brandSource": "https://poe.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "775b964438a01429f63d421b632c96e8022ee727",
+    "source": "simple-icons/simple-icons"
+  },
+  "portainer": {
+    "brandColor": "#13BEF9",
+    "brandSource": "https://www.portainer.io",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f82784b5de13f56aaba1882fecb9e8506dcfdc41",
+    "source": "simple-icons/simple-icons"
+  },
+  "postman": {
+    "path": "images/svg/postman.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "0d72b9805065428ff6537cc2d817e95045d4f026",
+    "source": "edent/SuperTinyIcons"
+  },
+  "primevideo": {
+    "appStoreId": 545519333,
+    "appStoreURL": "https://apps.apple.com/us/app/id545519333",
+    "publisher": "AMZN Mobile LLC",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "cb4e4773a84da67ea5fc252a62f29ccfb3faa7ef6559e75034a6602883d1df6a",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/72/40/2a/72402a2e-2d1c-3fdc-8df0-cf763901294a/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.jpg"
+  },
+  "prometheus": {
+    "path": "images/svg/prometheus.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "7ba58be954892618ec85f1aad1814cfcfa0eacd1",
+    "source": "edent/SuperTinyIcons"
+  },
+  "protoncalendar": {
+    "brandColor": "#50B0E9",
+    "brandSource": "https://proton.me/media/kit",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "e43651e4957aff87ae2105fc0cfa22a2a86477e6",
+    "source": "simple-icons/simple-icons"
+  },
+  "protondrive": {
+    "path": "images/svg/proton_drive.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "181d04d1195049a41672a08beaa3203057e65862",
+    "source": "edent/SuperTinyIcons"
+  },
   "protonmail": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "809c79de6d9020160ee6df8972886d8c5372c2dd",
     "source": "edent/SuperTinyIcons"
+  },
+  "protonpass": {
+    "license": "Apache-2.0",
+    "path": "svg/proton-pass.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "3ccf7ca907e31026a6a65919b59559f4e776f89b",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "protonvpn": {
+    "path": "images/svg/proton_vpn.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "e07eb33b40d9daa2ba1ce438c2be590a2bc2fa33",
+    "source": "edent/SuperTinyIcons"
+  },
+  "prowlarr": {
+    "license": "Apache-2.0",
+    "path": "svg/prowlarr.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "04cfaf7af2ab4d45ad1bd66e366b3a58f9766694",
+    "source": "homarr-labs/dashboard-icons"
+  },
+  "proxmox": {
+    "brandColor": "#E57000",
+    "brandSource": "https://www.proxmox.com/en/news/media-kit",
+    "guidelines": "https://www.proxmox.com/en/news/media-kit",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "395ffb8ffd374a610337fa429f8875c024ad7afb",
+    "source": "simple-icons/simple-icons"
+  },
+  "pypi": {
+    "brandColor": "#3775A9",
+    "brandSource": "https://pypi.org",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "3efd4b12a03bab8589f5077486617b925bceddbb",
+    "source": "simple-icons/simple-icons"
+  },
+  "qbittorrent": {
+    "brandColor": "#2F67BA",
+    "brandSource": "https://github.com/qbittorrent/qBittorrent/blob/73028f9930d9ab9d89edb60ed4aedb66d75669d9/src/icons/qbittorrent-tray-light.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "fe6caeac026456e1d73739e1684304a836408cd3",
+    "source": "simple-icons/simple-icons"
+  },
+  "qcloud": {
+    "resolution": [
+      300,
+      300
+    ],
+    "sha256": "142c4efc8176134345f162257a8ae7fa62dfbeacd20244d7d2ff0525bb3e882a",
+    "source": "Official website",
+    "url": "https://cloudcache.tencent-cloud.com/open_proj/proj_qcloud_v2/gateway/shareicons/cloud.png"
   },
   "qnap": {
     "brandColor": "#0C2E82",
@@ -215,9 +1664,115 @@
     "sha": "1abe1b4733892b0ce6a3404d1877441ae0014050",
     "source": "simple-icons/simple-icons"
   },
+  "qq": {
+    "path": "images/svg/qq.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "a1de683fc482a8fcfc93490ac0e868d4318a3d5c",
+    "source": "edent/SuperTinyIcons"
+  },
+  "quora": {
+    "path": "images/svg/quora.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "02447e3b2d0ba89a4e689f6735a2fc2db6b885e8",
+    "source": "edent/SuperTinyIcons"
+  },
+  "qzone": {
+    "brandColor": "#FECE00",
+    "brandSource": "https://qzone.qq.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "041bbd85aae7f18fe3147b2103df1f889d0be7d0",
+    "source": "simple-icons/simple-icons"
+  },
+  "radarr": {
+    "brandColor": "#FFCB3D",
+    "brandSource": "https://github.com/Radarr/Radarr/blob/5f624a147bb62d37b731d9a0ae02bfd338793962/Logo/Radarr.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "85c427915675941f92166cb4b7d532590cca4db5",
+    "source": "simple-icons/simple-icons"
+  },
+  "readarr": {
+    "license": "Apache-2.0",
+    "path": "svg/readarr.svg",
+    "ref": "a3b1928ca23eb004d33577c7473474aeb0d58bef",
+    "sha": "05d6e50891f376aa392a8576b7b6320aeadc1d40",
+    "source": "homarr-labs/dashboard-icons"
+  },
   "reddit": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "83d25dd5b5a2605ebaf1d35e13773ac07ba17254",
+    "source": "edent/SuperTinyIcons"
+  },
+  "replit": {
+    "path": "images/svg/replit.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "66f275c2af27248b1a1d5b8634b603a7ec3f9fcc",
+    "source": "edent/SuperTinyIcons"
+  },
+  "revolut": {
+    "brandColor": "#191C1F",
+    "brandSource": "https://developer.revolut.com/docs/resources/marketing-assets-guidelines/marketing-guidelines",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "7b1d84c54e05ae60b4cf83ea40b74347fad1f132",
+    "source": "simple-icons/simple-icons"
+  },
+  "riotgames": {
+    "brandColor": "#EB0029",
+    "brandSource": "https://www.riotgames.com/en/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "9cb26ead7c88702229270b89550a5981960e14dd",
+    "source": "simple-icons/simple-icons"
+  },
+  "robinhood": {
+    "brandColor": "#CCFF00",
+    "brandSource": "https://press.robinhood.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "31ff782e9fed1a0025d139bf62a29ba51e670a05",
+    "source": "simple-icons/simple-icons"
+  },
+  "roblox": {
+    "path": "images/svg/roblox.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "e47db772d14d4e6267a57f8ceb30a6b847a32d79",
+    "source": "edent/SuperTinyIcons"
+  },
+  "rottentomatoes": {
+    "brandColor": "#FA320A",
+    "brandSource": "https://commons.wikimedia.org/wiki/File:Rottentomatoesalternativelogo.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "b185734e53ac378cef88e6f6025e25cfeff0b561",
+    "source": "simple-icons/simple-icons"
+  },
+  "rubygems": {
+    "path": "images/svg/rubygems.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "e3603afeb60a4501b46e82f44f9d50dac4b92332",
+    "source": "edent/SuperTinyIcons"
+  },
+  "sentry": {
+    "path": "images/svg/sentry.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "3c7a168da617b05186ff8850f5420add4533f9e8",
+    "source": "edent/SuperTinyIcons"
+  },
+  "shopify": {
+    "brandColor": "#7AB55C",
+    "brandSource": "https://www.shopify.com/brand-assets",
+    "guidelines": "https://www.shopify.com/brand-assets",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "9a7d3777753a9967e59d311f1d0a2d13c1b2ae2b",
+    "source": "simple-icons/simple-icons"
+  },
+  "sinaweibo": {
+    "brandColor": "#E6162D",
+    "brandSource": "https://en.wikipedia.org/wiki/Sina_Weibo",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "cd789f5a93705522b78746b4b105638d15be3cd5",
+    "source": "simple-icons/simple-icons"
+  },
+  "skype": {
+    "path": "images/svg/skype.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "98ba8e8c57da965b0db0f2cfed817105bfc5c6b9",
     "source": "edent/SuperTinyIcons"
   },
   "slack": {
@@ -225,10 +1780,63 @@
     "sha": "361df6decbb05519e8ba274ea54d4490d0ec5320",
     "source": "edent/SuperTinyIcons"
   },
+  "snapchat": {
+    "path": "images/svg/snapchat.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "956ccfa1af3b5a0b390cac4aefad96adb7d67ccc",
+    "source": "edent/SuperTinyIcons"
+  },
+  "sogou": {
+    "brandColor": "#FB6022",
+    "brandSource": "https://www.sogou.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "54e7cd3215261b1f19050f524093608023c0dbbc",
+    "source": "simple-icons/simple-icons"
+  },
+  "sonarr": {
+    "brandColor": "#2596BE",
+    "brandSource": "https://github.com/Sonarr/Sonarr/blob/913b845faadc3c9fc005abfba815426743d01bdf/Logo/Sonarr.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "4ccda14eae65734f0b24714d969f74668599297c",
+    "source": "simple-icons/simple-icons"
+  },
+  "soundcloud": {
+    "path": "images/svg/soundcloud.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "d86081779d8e4b0b1f6bdf77c561e9f711f96c75",
+    "source": "edent/SuperTinyIcons"
+  },
+  "sourceforge": {
+    "brandColor": "#FF6600",
+    "brandSource": "https://sourceforge.net",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "ea16d6c8579e67aa32534a3ee3b922d02faeea7e",
+    "source": "simple-icons/simple-icons"
+  },
   "spotify": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "ba2a0d3a5312894a75ae052a5bf8606ba387d440",
     "source": "edent/SuperTinyIcons"
+  },
+  "squarespace": {
+    "brandColor": "#000000",
+    "brandSource": "https://www.squarespace.com/logo-guidelines",
+    "guidelines": "https://www.squarespace.com/brand-guidelines",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f98104d6bfc342c679fdfeeb79be4e711342f781",
+    "source": "simple-icons/simple-icons"
+  },
+  "sspai": {
+    "appStoreId": 1191720421,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E5%B0%91%E6%95%B0%E6%B4%BE/id1191720421?uo=4",
+    "publisher": "Shenzhen Shaomai Network Technology Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "fd43bf3f763056508e76b4f3d57f17070e8a2e8e1740b5e1df6bb746f8227d02",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e1/7d/c4/e17dc45f-be18-77ca-50fc-8e45b1af398a/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg"
   },
   "stackoverflow": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
@@ -245,6 +1853,13 @@
     "brandSource": "https://stripe.com/newsroom/information",
     "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
     "sha": "8ebadf74d367a5a9bd7deb45a53f1844fc08a095",
+    "source": "simple-icons/simple-icons"
+  },
+  "substack": {
+    "brandColor": "#FF6719",
+    "brandSource": "https://on.substack.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "117bf5cf84f9b3523f628beb36867472fb509985",
     "source": "simple-icons/simple-icons"
   },
   "synology": {
@@ -268,15 +1883,92 @@
     "sha": "f35f4279051232d276c9238bfb80151d8a19aacf",
     "source": "simple-icons/simple-icons"
   },
+  "target": {
+    "brandColor": "#CC0000",
+    "brandSource": "https://www.target.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "77e07f8b4a28c22075ae6b9bb310714e9e3d3c4f",
+    "source": "simple-icons/simple-icons"
+  },
   "telegram": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "ac9c9395f9b73fa9b0137650372ca7bc67240ecc",
     "source": "edent/SuperTinyIcons"
   },
+  "tencentvideo": {
+    "brandSource": "https://v.qq.com/",
+    "notes": "Official website header brand mark, symbol cropped from first 32×32 units of 126×32 SVG",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "70592dfc469b035c71c7bf5d1d1d842069a5b4d911fe804db30cd34b35e6e9fc",
+    "source": "Official website",
+    "url": "https://vfiles.gtimg.cn/tvideo2/channel-vue/assets/logo-Ckf4UreJ.svg"
+  },
+  "threads": {
+    "path": "images/svg/threads.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "af97159ae634165d38baab092a628b72a9b3758f",
+    "source": "edent/SuperTinyIcons"
+  },
+  "ticktick": {
+    "brandColor": "#4772FA",
+    "brandSource": "https://ticktick.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "70952adcbe3fbc5dbe350a288822c00edd72ba66",
+    "source": "simple-icons/simple-icons"
+  },
+  "tidal": {
+    "brandColor": "#000000",
+    "brandSource": "https://tidal.com/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "059b9c53000b15250348593024be6351120da931",
+    "source": "simple-icons/simple-icons"
+  },
   "tiktok": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "c0e2e91d5bcf9273761cc2dc33a9d86d6ae6856a",
     "source": "edent/SuperTinyIcons"
+  },
+  "tinder": {
+    "brandColor": "#FF6B6B",
+    "brandSource": "https://www.gotinder.com/press",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "193bdf099219295e741c0c7e28b843c2a886c070",
+    "source": "simple-icons/simple-icons"
+  },
+  "todoist": {
+    "path": "images/svg/todoist.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "8c65537143196281fed17101b9efe1b4d46c7539",
+    "source": "edent/SuperTinyIcons"
+  },
+  "tonghuashun": {
+    "appStoreId": 303191318,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E5%90%8C%E8%8A%B1%E9%A1%BA-%E7%82%92%E8%82%A1-%E8%82%A1%E7%A5%A8/id303191318?uo=4",
+    "publisher": "Zhejiang Royalflush Cloud Software Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "3d51f69809da64c93759b2bc661dd30b93beb8c04296bf3eb629e3fcfb046776",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a2/03/63/a20363d4-1f2c-bd66-9121-5e1401ee9255/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/512x512bb.jpg"
+  },
+  "tradingview": {
+    "brandColor": "#131622",
+    "brandSource": "https://www.tradingview.com/media-kit",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "4372bb7e75533cfa0089784855108a76bd7d04d1",
+    "source": "simple-icons/simple-icons"
+  },
+  "traefikproxy": {
+    "brandColor": "#24A1C1",
+    "brandSource": "https://traefik.io/traefik",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "002b6913730e0bce8ad7e8369c6241a168889e86",
+    "source": "simple-icons/simple-icons"
   },
   "trakt": {
     "brandColor": "#9F42C6",
@@ -285,9 +1977,99 @@
     "sha": "769dfdc4e00f1a3893e40a7bb74dd340bd2c0bb7",
     "source": "simple-icons/simple-icons"
   },
+  "transmission": {
+    "brandColor": "#D70008",
+    "brandSource": "https://github.com/transmission/transmission/blob/7c9e04d035f3f75a8124e83d612701824487eb4e/gtk/icons/hicolor_apps_symbolic_transmission-symbolic.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "14ffd500d56f58ac789ede15dbfb669e9c4f83ae",
+    "source": "simple-icons/simple-icons"
+  },
+  "trello": {
+    "path": "images/svg/trello.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "87390699e568c747348b4907f82bf5b9eb97d021",
+    "source": "edent/SuperTinyIcons"
+  },
+  "tripdotcom": {
+    "brandColor": "#287DFA",
+    "brandSource": "https://careers.trip.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "41fa2521b4e75fa2b4746c2859d792d969f6af87",
+    "source": "simple-icons/simple-icons"
+  },
+  "tumblr": {
+    "path": "images/svg/tumblr.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "73da2a308883566aff49470a73e6bfa27b23851a",
+    "source": "edent/SuperTinyIcons"
+  },
+  "tuta": {
+    "path": "images/svg/tuta.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "5a4bb84d139b8643ac22eb6e3a718a3fb8ca17d6",
+    "source": "edent/SuperTinyIcons"
+  },
   "twitch": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "8131e7be04476342af26f57d55eca8e86aa472b5",
+    "source": "edent/SuperTinyIcons"
+  },
+  "uber": {
+    "path": "images/svg/uber.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "a083b76f91767cc920d7537dda99649b0a54bca5",
+    "source": "edent/SuperTinyIcons"
+  },
+  "ubiquiti": {
+    "path": "images/svg/ubiquiti.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "067a54741163370e3cb5f5d14999362976b2d6ce",
+    "source": "edent/SuperTinyIcons"
+  },
+  "ubisoft": {
+    "path": "images/svg/ubisoft.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "78b865cc9cc177d62ff38bde9ed03853de4eeac6",
+    "source": "edent/SuperTinyIcons"
+  },
+  "udemy": {
+    "path": "images/svg/udemy.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "1c24bc259358df616b6c932e8a21a53562da1785",
+    "source": "edent/SuperTinyIcons"
+  },
+  "unsplash": {
+    "brandColor": "#000000",
+    "brandSource": "https://unsplash.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "bea663f5550fbc2332735610e4d9b4b4699d33bf",
+    "source": "simple-icons/simple-icons"
+  },
+  "v0": {
+    "brandColor": "#000000",
+    "brandSource": "https://v0.dev",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "bba0ff366e7683742b9d84a0ead2b2b49254cfaf",
+    "source": "simple-icons/simple-icons"
+  },
+  "v2ex": {
+    "brandColor": "#1F1F1F",
+    "brandSource": "https://www.v2ex.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "fb44a2dead252ffca70025f812dcce15e9aa70d0",
+    "source": "simple-icons/simple-icons"
+  },
+  "vaultwarden": {
+    "brandColor": "#000000",
+    "brandSource": "https://github.com/dani-garcia/vaultwarden/blob/44e9e1a58ed37bf4b352bb499fd3e97adcd3b26b/resources/vaultwarden-icon.svg",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "94a2f1a157709f7e810e0487861ae910798ec528",
+    "source": "simple-icons/simple-icons"
+  },
+  "vercel": {
+    "path": "images/svg/vercel.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "be43a7c6d2aabb38c228d7cfd47dbd577dca8950",
     "source": "edent/SuperTinyIcons"
   },
   "vimeo": {
@@ -295,10 +2077,71 @@
     "sha": "2683e7d8a81899582cccf29da9016e2f32d212bb",
     "source": "edent/SuperTinyIcons"
   },
+  "visa": {
+    "path": "images/svg/visa.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "cf9c05bce57a2ea9f49a21f46f022d364d4f9c68",
+    "source": "edent/SuperTinyIcons"
+  },
+  "vivaldi": {
+    "brandColor": "#EF3939",
+    "brandSource": "https://vivaldi.com/press",
+    "guidelines": "https://vivaldi.com/press",
+    "license": {
+      "type": "CC-BY-4.0"
+    },
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "167e8ad69e1eeb3689981866a2fe71ee1a083073",
+    "source": "simple-icons/simple-icons"
+  },
+  "vivo": {
+    "brandColor": "#415FFF",
+    "brandSource": "https://www.vivo.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0591ac42510c1c9e4ff7970e91cddb9813039080",
+    "source": "simple-icons/simple-icons"
+  },
+  "vultr": {
+    "brandColor": "#007BFC",
+    "brandSource": "https://www.vultr.com/company/brand-assets",
+    "guidelines": "https://www.vultr.com/company/brand-assets",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "3748088d0b44b2292bc8a337f70279c52b502dd0",
+    "source": "simple-icons/simple-icons"
+  },
+  "wasabi": {
+    "brandColor": "#01CD3E",
+    "brandSource": "https://wasabi.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "6dec36b583be1cee80c783b03f4543c240d01b92",
+    "source": "simple-icons/simple-icons"
+  },
+  "webflow": {
+    "brandColor": "#146EF5",
+    "brandSource": "https://brand-at.webflow.io/resources#logos",
+    "guidelines": "https://brand-at.webflow.io",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "c5c6fca68ee142f8af0c949eed1c79e98f7ba32b",
+    "source": "simple-icons/simple-icons"
+  },
+  "webmoney": {
+    "brandColor": "#036CB5",
+    "brandSource": "https://www.webmoney.ru/rus/developers/logos.shtml",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "ed71daa119f0e8be0f7c17b4b4dec97772efc59b",
+    "source": "simple-icons/simple-icons"
+  },
   "wechat": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "f2332600cc656891bc8d0cc3bc24d2cd2b45bae3",
     "source": "edent/SuperTinyIcons"
+  },
+  "westernunion": {
+    "brandColor": "#FFDD00",
+    "brandSource": "https://www.westernunion.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "2c88a81500827b8c4abbb9f1c461f928521ee685",
+    "source": "simple-icons/simple-icons"
   },
   "whatsapp": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
@@ -310,9 +2153,51 @@
     "sha": "e421c48bda85356c823c2f953970ad8f881e4d58",
     "source": "edent/SuperTinyIcons"
   },
+  "windsurf": {
+    "brandColor": "#0B100F",
+    "brandSource": "https://windsurf.com/brand",
+    "guidelines": "https://windsurf.com/brand",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "bb77fc9348b554f5bccc2494ce12c264c3ae2da7",
+    "source": "simple-icons/simple-icons"
+  },
+  "wireguard": {
+    "path": "images/svg/wireguard.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "d97f320fd68790b93c1a2c2cfe37d4c83cd109c2",
+    "source": "edent/SuperTinyIcons"
+  },
+  "wise": {
+    "brandColor": "#9FE870",
+    "brandSource": "https://wise.design/foundations/logo",
+    "guidelines": "https://wise.design/foundations/logo",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f66ad78c23f4a6a06ba0f56e39b70143b9a7936f",
+    "source": "simple-icons/simple-icons"
+  },
+  "wix": {
+    "brandColor": "#0C6EFC",
+    "brandSource": "https://www.wix.com/about/design-assets",
+    "guidelines": "https://www.wix.com/about/design-assets",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "0408309d443e01e79733df67b3a05527360eb2bc",
+    "source": "simple-icons/simple-icons"
+  },
+  "wordpress": {
+    "path": "images/svg/wordpress.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "7343dd17555f4cd5b3b1ef929146d94877959246",
+    "source": "edent/SuperTinyIcons"
+  },
   "x": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "0a6980e732ac8055309d6507207c2661eaaaeae1",
+    "source": "edent/SuperTinyIcons"
+  },
+  "xbox": {
+    "path": "images/svg/xbox.svg",
+    "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
+    "sha": "236df2f925f9a861a92538b287be91df006de4fd",
     "source": "edent/SuperTinyIcons"
   },
   "xiaohongshu": {
@@ -322,15 +2207,80 @@
     "sha": "3de64c5c648d694c5f72b3888af8070fa64b0fc4",
     "source": "simple-icons/simple-icons"
   },
+  "xiaomi": {
+    "brandColor": "#FF6900",
+    "brandSource": "https://www.mi.com/global",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f08eae5bda750bd8d89fa629fd74598e6287151d",
+    "source": "simple-icons/simple-icons"
+  },
+  "xiaoyuzhou": {
+    "appStoreId": 1488894313,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E5%B0%8F%E5%AE%87%E5%AE%99-%E4%B8%80%E8%B5%B7%E5%90%AC%E6%92%AD%E5%AE%A2/id1488894313?uo=4",
+    "publisher": "Ningbo Zhuiguang Network Technology Co., Ltd",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "6e2a454a43d0008c39cf1b74b83c5de14c10d35364ebb5d954c2ad079692d49a",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/85/6f/da/856fda4e-3d0d-b59b-e62c-5fe0ecc38577/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg"
+  },
+  "ximalaya": {
+    "appStoreId": 876336838,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E5%96%9C%E9%A9%AC%E6%8B%89%E9%9B%85-%E5%90%AC%E4%B9%A6%E7%A4%BE%E5%8C%BA-%E7%94%B5%E5%8F%B0%E6%9C%89%E5%A3%B0%E5%B0%8F%E8%AF%B4%E7%9B%B8%E5%A3%B0%E8%AF%84%E4%B9%A6/id876336838?uo=4",
+    "publisher": "Xi Da (Shanghai) Network Technology Co., Ltd.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "920ef728ebcf03b29e5d691b629a771361c1551915fb3804ffb683b897867f39",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b4/02/68/b40268df-ab7d-8a16-b13a-b1d356c3f067/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/512x512bb.jpg"
+  },
   "yahoo": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "f2aa1ec60751bb982714876f05e27e5464617d07",
     "source": "edent/SuperTinyIcons"
   },
+  "youku": {
+    "appStoreId": 336141475,
+    "appStoreURL": "https://apps.apple.com/cn/app/%E4%BC%98%E9%85%B7%E8%A7%86%E9%A2%91-%E7%96%BE%E9%A3%8E%E5%8A%B2%E8%8D%89-%E5%85%A8%E7%BD%91%E7%8B%AC%E6%92%AD/id336141475?uo=4",
+    "publisher": "Youku.com Inc.",
+    "resolution": [
+      512,
+      512
+    ],
+    "sha256": "26ddd81f1c579bac288eb57ec03e463b2cc5c3e028bd5e528b83dd3cc3092500",
+    "source": "App Store publisher artwork",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/14/f1/87/14f187ba-ac46-bfea-5b8a-19c36a8ac072/AppIcon-0-0-1x_U007emarketing-0-9-0-85-220.png/512x512bb.jpg"
+  },
   "youtube": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",
     "sha": "9e11788a3803ad2bbfd5ba2ec418c03cb2541ec7",
     "source": "edent/SuperTinyIcons"
+  },
+  "zerotier": {
+    "brandColor": "#FFB441",
+    "brandSource": "https://www.zerotier.com",
+    "guidelines": "https://www.zerotier.com/media-kit",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "13b917d059a29e027d8b2cd12ebf499f87101b8a",
+    "source": "simple-icons/simple-icons"
+  },
+  "zhihu": {
+    "brandColor": "#0084FF",
+    "brandSource": "https://www.zhihu.com",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "c283d23e6d9678f96e5efb493a4091fef1fd2706",
+    "source": "simple-icons/simple-icons"
+  },
+  "zoho": {
+    "brandColor": "#E42527",
+    "brandSource": "https://www.zoho.com/branding",
+    "ref": "8bfa5320cbdd23ae5160ec5bb74e8464d1f48480",
+    "sha": "f717b968d3255699ca784fda229f427b6ddc2e19",
+    "source": "simple-icons/simple-icons"
   },
   "zoom": {
     "ref": "d532b8a9e8a96ed5462f3813106f0b1e230249dc",

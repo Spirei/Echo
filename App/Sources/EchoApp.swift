@@ -18,6 +18,7 @@ struct EchoApp: App {
         })
         if !diagnostics { PreferencePersistence.shared.restore() }
         Pref.register()
+        _ = AppLanguage.launchCode
         if !diagnostics {
             PreferencePersistence.shared.start()
             // Previous versions used the default HTTP cache. Purge it before using ephemeral sessions.
@@ -26,6 +27,10 @@ struct EchoApp: App {
         #if DEBUG
         // Select diagnostic storage before any AppModel stored-property initializer reads accounts.
         SecretsSelfTest.prepareModelIfRequested()
+        if CommandLine.arguments.contains("--snapshot") {
+            AccountStore.namespace = "EchoSnapshot-" + UUID().uuidString
+            AutoFillIdentities.isEnabled = false
+        }
         #endif
         // Tips (the vault search's, once): not in renders, self-tests or benchmarks, which must look the same every run.
         if !CommandLine.arguments.contains(where: { $0 == "--snapshot" || $0.hasPrefix("--selftest") || $0.hasPrefix("--bench") }),

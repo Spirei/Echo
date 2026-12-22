@@ -262,7 +262,7 @@ struct WatchtowerView: View {
                 }
                 if report.problemCount == 0 && model.watchtowerIssueFilter == nil {
                     ContentUnavailableView {
-                        Label("Looking good", systemImage: "checkmark.shield")
+                        EmptyStateLabel("Looking good", symbol: "checkmark.shield")
                             .symbolEffect(.bounce.up, options: .speed(0.9), value: allClear)
                     } description: {
                         Text(model.breachCounts == nil

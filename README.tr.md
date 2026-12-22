@@ -1,13 +1,15 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Triwarden uygulama simgesi">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Echo uygulama simgesi">
 </p>
 
-<h1 align="center">Triwarden</h1>
+<h1 align="center">Echo</h1>
 
 <p align="center">
   <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> ve Bitwarden için yerel bir Mac parola yöneticisi.<br>
   macOS 26 için Swift ve SwiftUI ile geliştirildi.
 </p>
+
+<p align="center">Echo, <a href="https://github.com/sinhong2011/triwarden">Triwarden</a> temel alınarak geliştirilmiştir.</p>
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -23,11 +25,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/releases/latest/download/Triwarden.dmg"><img src="https://img.shields.io/badge/Download-for%20macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS için en son Triwarden DMG dosyasını indirin"></a>
+  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/S%C3%BCr%C3%BCmler-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS için Echo sürümleri"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml"><img src="https://github.com/sinhong2011/triwarden/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="Lisans: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
@@ -44,22 +46,16 @@
 
 macOS 26 (Tahoe) veya üzerini gerektirir.
 
-```bash
-brew install --cask sinhong2011/tap/triwarden
-```
+Echo’yu aşağıdaki talimatlarla kaynak koddan derleyebilirsiniz. Kullanılabilir kurulum paketleri [Echo sürüm sayfasında](https://github.com/Spirei/Echo/releases) listelenir.
 
-Veya [en son sürümden](https://github.com/sinhong2011/triwarden/releases/latest) imzalı, noter onaylı DMG dosyasını indirin.
-Triwarden, **Ayarlar › Hakkında** bölümünden imzalı güncellemeleri denetleyebilir. Otomatik denetimler ve kurulum isteğe bağlıdır.
-Homebrew kullanıcıları `brew upgrade --cask triwarden` ile güncelleyebilir.
-
-**Tarayıcı uzantısı:** Safari sürümü uygulamayla birlikte gelir. Chrome, Edge ve Brave: [Chrome Web Store](https://chromewebstore.google.com/detail/triwarden/deiehcliaaoigminkkbnjlgmaoagimdm). Firefox ve Zen: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/triwarden/).
+**Tarayıcı uzantısı:** Safari uzantısı imzalı uygulama derlemelerinde bulunur. Chrome, Edge, Brave, Firefox ve Zen uzantıları [kaynak koddan](BrowserExtension/WebExtension/README.md) derlenebilir.
 
 ## Buradan başlayın
 
-1. Triwarden'ı açın ve Vaultwarden sunucunuzu, Bitwarden US'i veya Bitwarden EU'yu seçin. Mevcut hesabınızla oturum açın.
-2. Parolaları, geçiş anahtarlarını (passkey) ve doğrulama kodlarını doldurmak için **Sistem Ayarları › Genel › Otomatik Doldurma ve Parolalar** bölümünden Triwarden'ı etkinleştirin.
-3. Kasa listesini filtrelemek için **⌘F** tuşlarını kullanın veya Triwarden'da ya da başka herhangi bir uygulamada komut paletini açmak için **⇧⌘Space** tuşlarına basın.
-   Otomatik yazma, **Triwarden Auto-Type** için Erişilebilirlik izni gerektirir; bunu **Ayarlar › Kısayollar** bölümünden yapılandırın.
+1. Echo'ı açın ve Vaultwarden sunucunuzu, Bitwarden US'i veya Bitwarden EU'yu seçin. Mevcut hesabınızla oturum açın.
+2. Parolaları, geçiş anahtarlarını (passkey) ve doğrulama kodlarını doldurmak için **Sistem Ayarları › Genel › Otomatik Doldurma ve Parolalar** bölümünden Echo'ı etkinleştirin.
+3. Kasa listesini filtrelemek için **⌘F** tuşlarını kullanın veya Echo'da ya da başka herhangi bir uygulamada komut paletini açmak için **⇧⌘Space** tuşlarına basın.
+   Otomatik yazma, **Echo Auto-Type** için Erişilebilirlik izni gerektirir; bunu **Ayarlar › Kısayollar** bölümünden yapılandırın.
    Tarayıcı uzantısı isteğe bağlıdır; tümleştirme denetimleri Ayarlar'dadır.
 
 **Çevrimdışı:** Bu Mac'te kayıtlı şifreli kasayı açabilir ve okuyabilirsiniz. Öğe oluşturma, düzenleme, içe aktarma ve silme
@@ -72,7 +68,7 @@ işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra
   parola geçmişi, klonlama ve hassas öğelerde "ana parolayı sor" seçeneği. Öğe düzenleyicide ekleri ekleyin, yeniden adlandırın, değiştirin, indirin ve kaldırın.
 - Sunucular arasında aynı anda birden fazla hesap: kendi barındırdığınız Vaultwarden veya Bitwarden ve Bitwarden bulutu (US ve EU).
   Parola, iki adımlı doğrulama ve tek oturum açma (SSO) ile giriş desteklenir.
-- v0.15.1 sürümünden itibaren Triwarden hem Bitwarden V1 hem de V2 şifrelemesini destekler. Verilerinizi elle taşımanıza gerek kalmadan mevcut sunucunuzu ve ana parolanızı kullanmaya devam edebilirsiniz.
+- Echo hem Bitwarden V1 hem de V2 şifrelemesini destekler. Verilerinizi elle taşımanıza gerek kalmadan mevcut sunucunuzu ve ana parolanızı kullanmaya devam edebilirsiniz.
 - Paylaşılan kasalar (Bitwarden kuruluşları) ve paylaşılan klasörleri (koleksiyonlar): bir Kasalar bölümü (Kasam ve
   her paylaşılan kasa; birkaçını birlikte görmek için ⌘-tıklama), kendi klasörleriniz gibi iç içe paylaşılan klasörler, öğeleri paylaşılan bir kasaya taşıma, paylaşılan klasörleri değiştirme, yöneticiler için olay günlükleri; WebSocket üzerinden canlı
   senkronizasyon.
@@ -87,7 +83,7 @@ işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra
   tek kullanımlık kod, geçiş anahtarı ve Watchtower sorunu. Bunları filtre menüsünden seçin veya yazın — `type:card`, `has:otp`,
   `#Work` — siz yazarken önerilerle; ⌫ sonuncusunu kaldırır. Bkz. [Arama](docs/search.md).
 - Tüm kısayollar tek sayfada: Yardım › Klavye Kısayolları (⌃⇧/).
-- Herhangi bir öğeyi bulmak veya herhangi bir komutu çalıştırmak için her yerden erişilebilen bir komut paleti (herhangi bir uygulamada, Triwarden dâhil ⇧⌘Space veya seçeceğiniz bir kısayol).
+- Herhangi bir öğeyi bulmak veya herhangi bir komutu çalıştırmak için her yerden erişilebilen bir komut paleti (herhangi bir uygulamada, Echo dâhil ⇧⌘Space veya seçeceğiniz bir kısayol).
   Bir tarayıcı veya uygulama üzerinde çağrıldığında o sayfanın (veya uygulamanın) oturum açma bilgilerini en üste koyar ve ↵ tuşu kullanıcı adı ile parolayı
   KeePass otomatik yazma gibi yazar (⌃↵ kullanıcı adı, ⌥↵ parola, ⇧ ayrıca gönderir). Menü çubuğu paneli de
   sayfanın oturum açma bilgilerini gösterir.
@@ -109,7 +105,7 @@ işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra
   (bunları Ayarlar'dan bağlayın). Kayıt formlarında güçlü bir parola ve e-postanızı veya özel bir
   `you+tag@` adresini önerir, ardından sayfada "Bu oturum açma bilgisi kaydedilsin mi?" diye sorar.
   Geçiş anahtarıyla oturum açma macOS Sistem Otomatik Doldurma'yı kullanır; henüz tarayıcı uzantısı tarafından işlenmemektedir.
-- App Intents ve Kısayollar; bir `tw` komut satırı aracı; ve Triwarden'ı ekran görüntülerinden, kayıtlardan ve ekran paylaşımından gizleme seçeneği.
+- App Intents ve Kısayollar; bir `tw` komut satırı aracı; ve Echo'ı ekran görüntülerinden, kayıtlardan ve ekran paylaşımından gizleme seçeneği.
 
 **Güvenlik araçları**
 - Watchtower: zayıf, yeniden kullanılmış, ihlale uğramış ve güvenli olmayan (http://) parolalar ile iki adımlı oturum açma sunup
@@ -157,12 +153,10 @@ işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra
     <td align="center"><sub>Açık ve koyu mod</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/menubar.jpg" width="240" alt="Menü çubuğu paneli: sayfanın oturum açma bilgisi en üstte, canlı kodlarla favoriler, hızlı işlemler ve oluşturucu"></td>
-    <td><img src="docs/images/signin.jpg" alt="Kendi barındırdığınız Vaultwarden'da oturum açma"></td>
+    <td align="center" colspan="2"><img src="docs/images/menubar.jpg" width="240" alt="Menü çubuğu paneli: sayfanın oturum açma bilgisi en üstte, canlı kodlarla favoriler, hızlı işlemler ve oluşturucu"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Menü çubuğu</sub></td>
-    <td align="center"><sub>Vaultwarden veya Bitwarden'da oturum açın</sub></td>
+    <td align="center" colspan="2"><sub>Menü çubuğu</sub></td>
   </tr>
 </table>
 
@@ -183,8 +177,8 @@ brew install xcodegen node pnpm
 ```
 
 ```bash
-git clone https://github.com/sinhong2011/triwarden.git
-cd triwarden
+git clone https://github.com/Spirei/Echo.git
+cd Echo
 make run        # projeyi oluştur, derle ve uygulamayı aç
 ```
 
@@ -207,7 +201,7 @@ Uygulama `App/` içinde, Otomatik Doldurma uzantısı `AutoFill/` içinde, taray
 ## Komut satırı
 
 Kasa aramaları için **Ayarlar > Geliştirici > tw komutunu yanıtla** seçeneğini açın.
-O sayfada **Terminal Yardımcısı Kurulumu…** (veya **Triwarden › Terminal Yardımcısını Kur…**) öğesini açın ve **Kopyala ve Terminal'i Aç**'ı seçin.
+O sayfada **Terminal Yardımcısı Kurulumu…** (veya **Echo › Terminal Yardımcısını Kur…**) öğesini açın ve **Kopyala ve Terminal'i Aç**'ı seçin.
 Komutu yapıştırın, Mac parolanızı girin; sayfa `tw` kurulduğunda bunu algılar. **Komutu göster** tam olarak neyin çalıştırılacağını gösterir.
 
 `tw status`, `tw get github | pbcopy`, `tw code github`, `tw list mail`, `tw generate --length 32`, `tw lock`.
@@ -229,11 +223,11 @@ Komutlar için [Terminal kılavuzuna](docs/local-secrets-dx.md) ve güvenlik sı
 
 ## Güvenlik
 
-Ana parolanız ve şifresi çözülmüş kasa anahtarlarınız asla Mac'ten çıkmaz. Triwarden, kasa içeriğini sunucuya yüklemeden önce Mac’inizde şifreler.
+Ana parolanız ve şifresi çözülmüş kasa anahtarlarınız asla Mac'ten çıkmaz. Echo, kasa içeriğini sunucuya yüklemeden önce Mac’inizde şifreler.
 Touch ID, kasa anahtarının yerel şifreli bir kopyasını bir Secure Enclave anahtarıyla korurken, yenileme belirteçleri ve özel
 sunucu üstbilgileri Keychain'de saklanır. Ayrıntılar, tehdit modeli ve bir güvenlik açığının özel olarak nasıl bildirileceği için [SECURITY.md](SECURITY.md) dosyasına bakın.
 
-Triwarden, V2 hesaplarında parolayla oturum açarken ve eşzamanlama sırasında hesabın güvenlik sürümüne ve açık anahtarına ait imzaları doğrular. Doğrulama başarısız olursa ilgili işlemi durdurur.
+Echo, V2 hesaplarında parolayla oturum açarken ve eşzamanlama sırasında hesabın güvenlik sürümüne ve açık anahtarına ait imzaları doğrular. Doğrulama başarısız olursa ilgili işlemi durdurur.
 
 ## Erişilebilirlik ve diller
 
@@ -246,17 +240,15 @@ Doğrulama sınırları ve kalan eksiklikler [ACCESSIBILITY.md](ACCESSIBILITY.md
 
 Sorun bildirimleri (issue) ve pull request'ler memnuniyetle karşılanır. Commit'ler, değişiklik günlüğünü ve sürümleri yönlendiren [Conventional Commits](https://www.conventionalcommits.org)
 (`feat:`, `fix:`, …) standardını izler; bkz. [docs/RELEASING.md](docs/RELEASING.md).
-[Yol haritası](docs/ROADMAP.md) ve [açık sorunlar](https://github.com/sinhong2011/triwarden/issues) sırada ne olduğunu gösterir.
+[Yol haritası](docs/ROADMAP.md) ve [açık sorunlar](https://github.com/Spirei/Echo/issues) sırada ne olduğunu gösterir.
 
 ## Lisans
 
-Triwarden, [GNU Genel Kamu Lisansı v3.0](LICENSE) altında özgür bir yazılımdır: kullanabilir, inceleyebilir, paylaşabilir ve
+Echo, [GNU Genel Kamu Lisansı v3.0](LICENSE) altında özgür bir yazılımdır: kullanabilir, inceleyebilir, paylaşabilir ve
 değiştirebilirsiniz; değiştirilmiş bir sürümü dağıtan herkes tam kaynak kodunu aynı lisans altında yayımlamak zorundadır.
 Üçüncü taraf bileşenler ve lisansları [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasında listelenmiştir; uygulama
 bunları Ayarlar › Hakkında › Teşekkürler bölümünde gösterir.
 
-**Ad ve simge.** Lisans kodu kapsar, adı değil. "Triwarden" ve uygulama simgesi izin olmadan
-değiştirilmiş sürümler veya başka ürünler için kullanılamaz: çatallar (fork) kendi adlarını ve simgelerini kullanmalı ve
-resmî uygulama olduklarını ima etmemelidir.
+**Kaynak projenin adı ve simgesi.** Kaynak projenin adını ve simgesini değiştirilmiş sürümlerde kullanmak için izin gerekir. Echo kendi adını ve simgesini kullanır ve özgün telif hakkı ve lisans bildirimlerini korur.
 
-Triwarden'ın Bitwarden, Inc. veya Vaultwarden projesiyle bağlantısı yoktur. Bitwarden, Bitwarden, Inc.'in ticari markasıdır.
+Echo'ın Bitwarden, Inc. veya Vaultwarden projesiyle bağlantısı yoktur. Bitwarden, Bitwarden, Inc.'in ticari markasıdır.

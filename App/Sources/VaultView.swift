@@ -44,6 +44,8 @@ struct VaultView: View {
     var initialSection: SidebarSelection?
     /// Narrow windows: the strip's starting pane (snapshots and previews).
     var initialDepth = 1
+    /// Snapshot a wide window with its sidebar already collapsed.
+    var initialSidebarVisible = true
     /// Search text to start with (snapshots).
     var initialQuery = ""
     @Environment(AppModel.self) private var model
@@ -58,10 +60,6 @@ struct VaultView: View {
     @State private var metrics = WindowMetrics()
     /// Below this the sidebar, list and detail become one sliding strip (Reeder-style).
     @State private var compact = false
-    /// Below this the palette's trigger narrows to leave the header's other controls their room.
-    @State private var narrowHeader = false
-    /// Below this the detail is a phone-width column and the header belongs to the item's actions.
-    @State private var phoneDetail = false
     @State private var columns = NavigationSplitViewVisibility.all
     /// Narrow windows: which pane of the strip is in view (0 sidebar, 1 list or page, 2 detail).
     @State private var depth = 1
@@ -73,11 +71,6 @@ struct VaultView: View {
     /// details keep their room.
     private static let compactWidth: CGFloat = 900 + (listWidth - 300)
 
-    /// The command palette's trigger: centred over the window when it's wide, beside the back button when narrow.
-    /// The header's leading slot starts this far into the detail column.
-    static let headerSlotInset: CGFloat = 8
-    /// From the header's leading slot to the list's edge below it, so the + and the list line up.
-    static let plusInset: CGFloat = 6
     /// The window's controls (Sync, Lock) floating over `content`'s bottom-right corner, under the header's right end
     /// (an item's actions, or a page's edge). No row of their own: the panels run to the window's bottom, and scrolling
     /// content keeps room at its end so its last line can scroll clear of them.
@@ -134,9 +127,6 @@ struct VaultView: View {
                     resized(from: old, to: width)
                 }
             }
-            // The header stays in the toolbar while locked so the layout does not move on unlock, but AppKit still
-            // draws the overflow chevron when that header does not fit. Hide it for as long as the lock is up.
-            .background { LockToolbarOverflowGuard(locked: !vaultOpen) }
             .environment(metrics)
     }
 
@@ -172,12 +162,14 @@ struct VaultView: View {
 
     private func resized(from old: CGFloat, to new: CGFloat) {
         initialMeasure = false
-        if !appliedInitialDepth { appliedInitialDepth = true; depth = initialDepth }
+        if !appliedInitialDepth {
+            appliedInitialDepth = true
+            depth = initialDepth
+            if !initialSidebarVisible { columns = .detailOnly }
+        }
         // Only the breakpoints are written: these change once when the window crosses them, not on every drag frame,
         // so the vault is rebuilt when its layout actually changes and not while the window is being dragged.
         if compact != (new < Self.compactWidth) { compact = new < Self.compactWidth }
-        if narrowHeader != (new < 560) { narrowHeader = new < 560 }
-        if phoneDetail != (new < PaneStrip.pairWidth) { phoneDetail = new < PaneStrip.pairWidth }
         // The system sidebar and the compact pane strip hand off at the same breakpoint. Using a lower threshold
         // here lets the compact-mode `onChange` fold the sidebar away again between 900 and `compactWidth`, with no
         // later crossing left to restore it when the window becomes wide.
@@ -234,7 +226,7 @@ struct VaultView: View {
                     .transition(.opacity)
             } else if section == .section(.apiKeys), filtered.isEmpty, query.isEmpty {
                 ContentUnavailableView {
-                    Label("API Keys", systemImage: "key.horizontal")
+                    EmptyStateLabel("API Keys", symbol: "key.horizontal")
                 } description: {
                     Text("Save a provider key here, then choose which tool may use it.")
                 } actions: {
@@ -271,65 +263,40 @@ struct VaultView: View {
         // Filtered and sorted once per update: the list and the selection's follow-up below both use it.
         let list = filtered
         return NavigationSplitView(columnVisibility: $columns) {
-            Sidebar(section: sidebarSection)
+            Sidebar(section: sidebarSection,
+                    hideSidebar: !compact && columns != .detailOnly ? { withAnimation { columns = .detailOnly } } : nil,
+                    headerOpen: vaultOpen)
                 .modifier(SidebarWidth())
                 .toolbar(removing: .sidebarToggle)
-                .toolbar {
-                    if !compact && vaultOpen && columns != .detailOnly {
-                        ToolbarItem(placement: .navigation) {
-                            HStack(spacing: 0) {
-                                Button {
-                                    withAnimation { columns = .detailOnly }
-                                } label: {
-                                    Image(systemName: "sidebar.left")
-                                        .font(.system(size: 15, weight: .medium))
-                                        .frame(width: 32, height: 32)
-                                        .contentShape(.rect)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(Text("Hide Sidebar"))
-                                // Keep the SwiftUI control so AppKit does not substitute its tooltip-bearing toolbar item.
-                                Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
-                            }
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
-                }
+                .ignoresSafeArea(.container, edges: .top)
         } detail: {
-            ZStack {
-                if compact {
-                    withFooter(PaneStrip(panes: compactPanes(list), depth: $depth, maxDepth: maxDepth))
-                } else if isItemSection {
-                    HStack(spacing: 8) {
-                        listPane(list).frame(width: Self.listWidth) // full height: the footer stays under the right column
-                        withFooter(detailPane.frame(maxWidth: .infinity, maxHeight: .infinity))
-                    }
-                    .transition(pageTransition)
-                } else {
-                    // A tool (Send, Generator, Codes, Watchtower): each one its own page.
-                    withFooter(sectionPane.id(section), toBottomEdge: true)
+            VStack(spacing: 0) {
+                VaultHeader(compact: compact, depth: depth, open: vaultOpen, sidebarVisible: columns != .detailOnly,
+                            showSidebar: { withAnimation { columns = .all } },
+                            back: { depth = max(depth - 1, 0) })
+
+                ZStack {
+                    if compact {
+                        withFooter(PaneStrip(panes: compactPanes(list), depth: $depth, maxDepth: maxDepth))
+                    } else if isItemSection {
+                        HStack(spacing: 8) {
+                            listPane(list).frame(width: Self.listWidth)
+                            withFooter(detailPane.frame(maxWidth: .infinity, maxHeight: .infinity))
+                        }
                         .transition(pageTransition)
+                    } else {
+                        withFooter(sectionPane.id(section), toBottomEdge: true)
+                            .transition(pageTransition)
+                    }
                 }
-            }
-            .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
-            .padding(8)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX.rounded() } action: { detailX in
-                DispatchQueue.main.async { if metrics.detailX != detailX { metrics.detailX = detailX } }
+                .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
+                .padding(8)
             }
             .background(WindowBackdrop())
+            .ignoresSafeArea(.container, edges: .top)
             .toolbar(removing: .title)
-            // The header stays clear over the backdrop (a wide item in it would otherwise bring up a tinted bar).
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-            .toolbar {
-                // Back (narrow windows) and search at the header's start.
-                ToolbarItem(placement: .navigation) {
-                    VaultHeader(compact: compact, narrow: narrowHeader, phoneDetail: phoneDetail,
-                                depth: depth, open: vaultOpen, sidebarVisible: columns != .detailOnly,
-                                toggleSidebar: { withAnimation { columns = columns == .detailOnly ? .all : .detailOnly } },
-                                back: { depth = max(depth - 1, 0) })
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
+            // The header is part of the responsive content, so AppKit cannot move it into an overflow menu.
+            .toolbarVisibility(.hidden, for: .windowToolbar)
             .background {
                 // Keyboard: ⌘F the list's search, ⌘G the generator (the palette is the global shortcut).
                     Group {
@@ -477,7 +444,7 @@ private struct VaultDetailPane: View {
                 .transition(.opacity.combined(with: .offset(y: 8)))
         } else {
             ContentUnavailableView {
-                Label("No Item Selected", systemImage: "key.viewfinder")
+                EmptyStateLabel("No Item Selected", symbol: "key.viewfinder")
             }
             .modifier(WindowCentered())
         }
@@ -574,6 +541,18 @@ enum VaultSection: Hashable, CaseIterable {
         }
     }
 
+    /// More descriptive outline symbols for large empty states; navigation retains its compact symbols.
+    var emptyStateSymbol: String {
+        switch self {
+        case .all: "tray"
+        case .logins: "key.horizontal"
+        case .identities: "person.text.rectangle"
+        case .documents: "doc.on.doc"
+        case .notes: "note.text"
+        default: symbol
+        }
+    }
+
     func includes(_ item: VaultItem) -> Bool {
         if self == .trash { return item.isDeleted }
         if item.isDeleted { return false }
@@ -605,6 +584,8 @@ private struct Sidebar: View {
     @Environment(\.reduceTransparency) private var reduceTransparency
     @Environment(AppModel.self) private var model
     @Binding var section: SidebarSelection
+    var hideSidebar: (() -> Void)? = nil
+    var headerOpen = true
 
     @AppStorage("sidebarTypesExpanded") private var typesExpanded = false
     @AppStorage("sidebarFoldersExpanded") private var foldersExpanded = true
@@ -750,6 +731,25 @@ private struct Sidebar: View {
         let items = model.vaultItems
         let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
         VStack(spacing: 0) {
+            if let hideSidebar {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(action: hideSidebar) {
+                        Image(systemName: "sidebar.left")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(width: 32, height: 32)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Hide Sidebar"))
+                    .opacity(headerOpen ? 1 : 0)
+                    .disabled(!headerOpen)
+                    .accessibilityHidden(!headerOpen)
+                }
+                .padding(.trailing, 10)
+                .frame(height: VaultHeaderLayout.height)
+                .background { Color.clear.contentShape(.rect).gesture(WindowDragGesture()) }
+            }
             // A non-scrolling strip keeps the macOS window controls clear even at the top of a scrolled list.
             Color.clear.frame(height: 8).accessibilityHidden(true)
             Group {
@@ -954,74 +954,6 @@ private struct SidebarEntry {
     let destination: SidebarSelection
     var parent: SidebarSelection?
     var expanded: Binding<Bool>?
-}
-
-/// Who's signed in, where, and how fresh the vault is — with sync and lock at hand. A click opens the account
-/// switcher: every account (or all of them together), the locked ones a click from unlocking, and the rest.
-private struct SidebarAccountCard: View {
-    @Environment(AppModel.self) private var model
-    let popoverWidth: CGFloat
-    let popoverHeight: CGFloat
-    @State private var hovering = false
-    @State private var switching = false
-
-    /// Show one representative avatar when browsing all accounts, while retaining the all-account status.
-    private var account: SavedAccount? {
-        let id = model.focusedAccountID ?? model.defaultAccountId
-        return model.accounts.first { $0.id == id } ?? model.accounts.first
-    }
-
-    private var title: String {
-        if let id = model.focusedAccountID, let focused = model.accounts.first(where: { $0.id == id }) {
-            return focused.email
-        }
-        if model.accounts.count == 1, let account { return account.email }
-        return String(localized: "All accounts")
-    }
-
-    private var connected: Bool {
-        if model.previewUnlocked { return true }
-        guard let id = model.focusedAccountID else { return model.isOnline }
-        guard let session = model.session(for: id) else { return false }
-        return session.lastSyncError == nil && (session.lastSynced.map { Date.now.timeIntervalSince($0) < 330 } ?? false)
-    }
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { _ in
-            Button { switching.toggle() } label: {
-                Group {
-                    if let account {
-                        AccountAvatar(account: account, size: 34)
-                    } else {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 34, height: 34)
-                            .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 10))
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    Circle()
-                        .fill(connected ? Color.green : Color(nsColor: .systemGray))
-                        .frame(width: 8, height: 8)
-                        .overlay(Circle().strokeBorder(Color.windowBase, lineWidth: 1.5))
-                        .offset(x: 1, y: 1)
-                }
-                .padding(5)
-                .background(Color.primary.opacity(hovering || switching ? 0.07 : 0), in: .rect(cornerRadius: 13))
-                .contentShape(.rect(cornerRadius: 13))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Accounts"))
-            .accessibilityValue(Text(verbatim: title + " · " + (connected ? String(localized: "Connected") : String(localized: "Offline"))))
-            .help(Text(verbatim: title + " · " + (connected ? String(localized: "Connected") : String(localized: "Offline"))))
-            .popover(isPresented: $switching, arrowEdge: .top) {
-                AccountSwitcher(close: { switching = false }, width: popoverWidth, maxHeight: popoverHeight)
-            }
-            .onHover { hovering = $0 }
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-    }
 }
 
 /// The window's footer, under the panels: Sync Now and Lock at the right end, in the header's pill style.
@@ -1556,7 +1488,7 @@ private struct InlineFolderName: View {
 private struct PaletteTrigger: View {
     @Environment(AppModel.self) private var model
     /// Matches the + and the bell so the header controls share one height.
-    static let height: CGFloat = 32
+    static let height: CGFloat = VaultHeaderLayout.controlSize
     /// A narrow header: just "Search".
     var compactLabel = false
     var iconOnly = false
@@ -1566,39 +1498,37 @@ private struct PaletteTrigger: View {
     /// The palette's global shortcut (Settings › Shortcuts), nil when turned off.
     private var shortcut: String? { Shortcut.current(for: .palette)?.display }
 
-    /// A tappable view rather than a `Button`: a toolbar slot holding only a button is replaced by a native toolbar
-    /// button, which loses this capsule.
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .medium))
-            // The short label whenever the long one would be cut off (the shortcut hint can be wide: ⇧⌘Space).
-            if !iconOnly {
-                ViewThatFits(in: .horizontal) {
-                    if !compactLabel { Text("Find items or run commands") }
-                    Text("Commands")
+        Button { model.openPalette() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .medium))
+                if !iconOnly {
+                    ViewThatFits(in: .horizontal) {
+                        if !compactLabel { Text("Find items or run commands") }
+                        Text("Commands")
+                    }
+                    .font(.system(size: 13)).lineLimit(1)
+                    Spacer(minLength: 0)
                 }
-                .font(.system(size: 13)).lineLimit(1)
-                Spacer(minLength: 0)
+                if showShortcut, let shortcut {
+                    Text(verbatim: shortcut)
+                        .font(.system(size: 10, weight: .medium))
+                        .padding(.horizontal, 5).padding(.vertical, 1.5)
+                        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 4))
+                }
             }
-            if showShortcut, let shortcut {
-                Text(verbatim: shortcut)
-                    .font(.system(size: 10, weight: .medium))
-                    .padding(.horizontal, 5).padding(.vertical, 1.5)
-                    .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 4))
-            }
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, iconOnly ? 0 : 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.height)
+            .modifier(HeaderChrome(shape: .capsule, hovering: hovering))
+            .contentShape(.capsule)
         }
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .frame(height: Self.height)
-        .modifier(HeaderChrome(shape: .capsule, hovering: hovering))
-        .contentShape(.capsule)
-        .onTapGesture { model.openPalette() }
+        .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(shortcut.map { Text("Search or run a command (\($0))") } ?? Text("Search or run a command"))
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text("Search or run a command"))
-        .accessibilityAction { model.openPalette() }
+        .accessibilityIdentifier("vault-command-search")
     }
 }
 
@@ -2955,7 +2885,7 @@ private struct ItemColumn: View {
 
     private var emptySymbol: String {
         switch listID {
-        case .section(let section): section == .all ? "tray" : section.symbol
+        case .section(let section): section.emptyStateSymbol
         case .folder, .folders, .collection: "folder"
         case .myVault, .account: "person.crop.circle"
         case .organization: "building.2"
@@ -3177,7 +3107,8 @@ private struct ItemColumn: View {
                 if items.isEmpty {
                     let searching = !query.isEmpty || model.hasSearchFilters
                     ContentUnavailableView {
-                        Label(searching ? "No Results" : "No Items", systemImage: searching ? "magnifyingglass" : emptySymbol)
+                        EmptyStateLabel(searching ? "No Results" : "No Items",
+                                        symbol: searching ? "magnifyingglass" : emptySymbol)
                     } description: {
                         if model.hasSearchFilters { Text("Filters are on.") }
                     } actions: {
@@ -3389,13 +3320,8 @@ final class WindowMetrics {
     var width: CGFloat = 1120
     /// The window's vertical middle: empty states line up on it across columns.
     var midY: CGFloat?
-    /// Where the detail column starts. The maximized/full-screen header uses it to center the palette on the window.
-    var detailX: CGFloat = 0
     /// True only for the system's zoomed or full-screen window states, not merely for a manually wide window.
     var expanded = false
-
-    /// Reserve space for traffic lights, native toolbar margins and item spacing.
-    var availableToolbarWidth: CGFloat { max(0, width - max(detailX, 94) - 64) }
 
 
 }
@@ -3442,6 +3368,8 @@ private struct WindowModeObserver: NSViewRepresentable {
             notifications.removeAll()
             self.window = window
             guard let window else { scheduleUpdate(); return }
+            // The SwiftUI header occupies the title bar's content area alongside the traffic lights.
+            window.titlebarAppearsTransparent = true
             let names: [Notification.Name] = [
                 NSWindow.didResizeNotification,
                 NSWindow.didEnterFullScreenNotification,
@@ -3481,201 +3409,67 @@ private struct WindowModeObserver: NSViewRepresentable {
     }
 }
 
-/// While the vault is locked, keep the native toolbar overflow chevron off the lock screen.
-/// The header is only invisible (`opacity`), so AppKit still overflows it at some widths and draws ».
-private struct LockToolbarOverflowGuard: NSViewRepresentable {
-    var locked: Bool
-
-    func makeNSView(context: Context) -> GuardView {
-        let view = GuardView()
-        view.locked = locked
-        return view
-    }
-
-    func updateNSView(_ view: GuardView, context: Context) {
-        view.locked = locked
-        view.apply()
-    }
-
-    static func dismantleNSView(_ view: GuardView, coordinator: ()) {
-        view.stop()
-    }
-
-    final class GuardView: NSView {
-        var locked = false
-        private var savedMenus: [ObjectIdentifier: (item: NSToolbarItem, menu: NSMenuItem)] = [:]
-        private var hiddenOverflow: [NSView] = []
-        private var observers: [NSObjectProtocol] = []
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            stop()
-            guard let window else { return }
-            let names: [Notification.Name] = [
-                NSWindow.didResizeNotification,
-                NSWindow.didEndLiveResizeNotification,
-                NSWindow.didBecomeKeyNotification,
-            ]
-            observers = names.map { name in
-                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.apply() }
-                }
-            }
-            apply()
-            // Toolbar items are often installed after this view first lands in the window.
-            DispatchQueue.main.async { [weak self] in self?.apply() }
-        }
-
-        func apply() {
-            guard locked, let window, let toolbar = window.toolbar else {
-                restore()
-                return
-            }
-            for item in toolbar.items {
-                if let menu = item.menuFormRepresentation {
-                    savedMenus[ObjectIdentifier(item)] = (item, menu)
-                    item.menuFormRepresentation = nil
-                }
-            }
-            hideOverflow(in: window)
-        }
-
-        private func restore() {
-            for (_, entry) in savedMenus where entry.item.menuFormRepresentation == nil {
-                entry.item.menuFormRepresentation = entry.menu
-            }
-            savedMenus.removeAll()
-            hiddenOverflow.forEach { $0.isHidden = false }
-            hiddenOverflow.removeAll()
-        }
-
-        func stop() {
-            observers.forEach(NotificationCenter.default.removeObserver)
-            observers.removeAll()
-            restore()
-        }
-
-        /// AppKit draws the overflow chevron in the title-bar view tree, above the lock overlay.
-        private func hideOverflow(in window: NSWindow) {
-            hiddenOverflow.removeAll { view in
-                if view.window !== window { view.isHidden = false; return true }
-                return false
-            }
-            if let root = window.contentView?.superview {
-                collectOverflow(in: root, excluding: window.contentView)
-            }
-        }
-
-        private func collectOverflow(in view: NSView, excluding content: NSView?) {
-            // Only the title bar, not buttons or content inside the vault.
-            guard view !== content else { return }
-            if isOverflowControl(view), !view.isHidden {
-                view.isHidden = true
-                hiddenOverflow.append(view)
-            }
-            for child in view.subviews { collectOverflow(in: child, excluding: content) }
-        }
-
-        private func isOverflowControl(_ view: NSView) -> Bool {
-            let typeName = String(describing: type(of: view))
-            if typeName.localizedCaseInsensitiveContains("Overflow")
-                || typeName.localizedCaseInsensitiveContains("ClippedItems") {
-                return true
-            }
-            guard let button = view as? NSButton else { return false }
-            let label = [button.accessibilityLabel(), button.toolTip, button.identifier?.rawValue]
-                .compactMap { $0 }.joined(separator: " ")
-            return label.localizedCaseInsensitiveContains("overflow")
-                || label.localizedCaseInsensitiveContains("more toolbar")
-        }
-    }
-}
-
-/// The window's header: back (narrow windows), new item, the palette's trigger, and the SSH requests.
+/// The header is drawn in SwiftUI content rather than as a native toolbar item that can overflow.
 private struct VaultHeader: View {
     @Environment(WindowMetrics.self) private var metrics
     let compact: Bool
-    let narrow: Bool
-    let phoneDetail: Bool
     let depth: Int
     let open: Bool
     let sidebarVisible: Bool
-    let toggleSidebar: () -> Void
+    let showSidebar: () -> Void
     let back: () -> Void
 
-    private var hasNavigationButton: Bool { (!compact && !sidebarVisible) || (compact && depth > 0) }
-
-    private var searchBudget: CGFloat {
-        let controls: CGFloat = 2 * PaletteTrigger.height + 16 + VaultView.plusInset
-            + (hasNavigationButton ? 44 : 0)
-        return max(40, metrics.availableToolbarWidth - controls)
-    }
-
-    /// Leave the search aligned with the detail pane while space permits, then yield that gap
-    /// before shrinking the search itself. Very wide windows keep a comfortable control width.
-    private var detailAlignmentPadding: CGFloat {
-        guard !compact else { return 0 }
-        return max(0, VaultView.listWidth + ItemDetail.detailInset - VaultView.plusInset
-                   - NewItemButton.size - (sidebarVisible ? 0 : 44))
-    }
-
-    private var searchWidth: CGFloat {
-        if compact { return min(narrow ? 190 : 360, searchBudget) }
-        let available = max(40, searchBudget - min(detailAlignmentPadding, max(0, searchBudget - 220)))
-        return min(520, metrics.expanded ? searchBudget : available)
-    }
-
-    private var searchLeadingPadding: CGFloat {
-        guard !compact else { return 0 }
-        let desired = metrics.expanded
-            ? metrics.width / 2 - metrics.detailX - VaultView.headerSlotInset - searchWidth / 2
-                - VaultView.plusInset - NewItemButton.size - (sidebarVisible ? 8 : 52)
-            : detailAlignmentPadding
-        return min(max(0, desired), max(0, searchBudget - searchWidth))
-    }
-
     var body: some View {
-        HStack(spacing: 8) {
-            if !compact && !sidebarVisible {
-                Button(action: toggleSidebar) {
-                    Image(systemName: "sidebar.left")
-                        .font(.system(size: 15, weight: .medium))
-                        .frame(width: 36, height: 36)
-                        .contentShape(.circle)
+        GeometryReader { geo in
+            let detailX = geo.frame(in: .global).minX
+            let visibleSidebar = !compact && sidebarVisible && detailX > VaultHeaderLayout.trafficLightInset
+            let hasNavigationButton = (!compact && !visibleSidebar) || (compact && depth > 0)
+            let layout = VaultHeaderLayout(width: geo.size.width, windowWidth: metrics.width,
+                                           detailX: detailX, expanded: metrics.expanded,
+                                           compact: compact, sidebarVisible: visibleSidebar,
+                                           hasNavigationButton: hasNavigationButton, listWidth: VaultView.listWidth,
+                                           detailInset: ItemDetail.detailInset)
+            HStack(spacing: VaultHeaderLayout.spacing) {
+                if !compact && !visibleSidebar {
+                    Button(action: showSidebar) {
+                        Image(systemName: "sidebar.left")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(HeaderChrome(shape: .circle))
+                    .accessibilityLabel(Text("Show Sidebar"))
+                } else if compact && depth > 0 {
+                    Button(action: back) {
+                        Image(systemName: depth == 1 ? "sidebar.left" : "chevron.left")
+                            .font(.system(size: 14, weight: .medium))
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .modifier(HeaderChrome(shape: .circle))
+                    .keyboardShortcut("[", modifiers: .command)
+                    .help(Text("Back (⌘[)"))
+                    .accessibilityLabel(Text("Back"))
                 }
-                .buttonStyle(.plain)
-                .modifier(HeaderChrome(shape: .circle))
-                .accessibilityLabel(Text("Show Sidebar"))
-            } else if compact && depth > 0 {
-                Button(action: back) {
-                    Image(systemName: depth == 1 ? "sidebar.left" : "chevron.left").font(.system(size: 14, weight: .medium))
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(width: 36, height: 36).contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .modifier(HeaderChrome(shape: .circle))
-                .keyboardShortcut("[", modifiers: .command)
-                .help(Text("Back (⌘[)"))
-                .accessibilityLabel(Text("Back"))
-            }
-            // On a phone-width detail, the header belongs to the item's actions (search and + are the list's).
-            if !(compact && phoneDetail && depth == 2) {
-                // The + belongs over the list. In a wide item layout, the trigger starts exactly where the detail
-                // cards start below it: after the list, the pane gap, and the detail's own leading inset.
                 NewItemButton()
-                    .padding(.leading, VaultView.plusInset) // its edge over the list's
-                PaletteTrigger(compactLabel: searchWidth < 260, iconOnly: searchWidth < 100, showShortcut: searchWidth >= 210)
-                    .frame(width: searchWidth)
-                    .padding(.leading, searchLeadingPadding)
+                    .padding(.leading, VaultHeaderLayout.plusInset)
+                PaletteTrigger(compactLabel: layout.searchWidth < 260,
+                               iconOnly: layout.searchWidth < 100, showShortcut: layout.searchWidth >= 210)
+                    .frame(width: layout.searchWidth)
+                    .padding(.leading, layout.searchLeadingPadding)
                 SSHRequestsButton()
-                // A slot holding a single view lays it out at zero size; a zero-width sibling keeps it measured.
-                Text(verbatim: " ").frame(width: 0).accessibilityHidden(true)
             }
+            .padding(.leading, layout.leadingInset)
+            .padding(.trailing, VaultHeaderLayout.edgeInset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background { Color.clear.contentShape(.rect).gesture(WindowDragGesture()) }
         }
-        // Under the lock layer: present (so the header keeps its height and nothing moves on unlock) but invisible
-        // and inert.
+        .frame(height: VaultHeaderLayout.height)
         .opacity(open ? 1 : 0)
-        .disabled(!open) // shortcuts too
+        .disabled(!open)
         .accessibilityHidden(!open)
     }
 }
@@ -4797,7 +4591,7 @@ struct Monogram: View {
     let name: String
     let size: CGFloat
     @Environment(\.colorScheme) private var scheme
-    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.circle
+    @AppStorage(Pref.itemIconStyle) private var iconStyle = ItemIconStyle.roundedSquare
 
     /// The same tile as a site's icon (white, hairline edge), with the initial in dark grey, so letters and logos sit
     /// together as one family. (The tile is always light, so the letter is a fixed dark, not the text colour.)

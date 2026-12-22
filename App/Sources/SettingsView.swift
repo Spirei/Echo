@@ -1845,32 +1845,21 @@ private struct ShortcutsSettings: View {
     }
 }
 
-/// The app's own language, chosen here: written to the app's `AppleLanguages` (read at launch), then a relaunch.
+/// The app's language picker, shared with the sidebar's direct language selection.
 private struct LanguagePicker: View {
-    /// "" follows the system.
-    static let choices: [(code: String, name: String)] = [
-        ("", String(localized: "System Default")), ("en", "English"), ("de", "Deutsch"), ("zh-Hant", "繁體中文"),
-        ("zh-HK", "粵語"), ("zh-Hans", "简体中文"), ("ja", "日本語"),
-        ("ko", "한국어"), ("fr", "Français"), ("es", "Español"), ("pl", "Polski"), ("th", "ไทย"),
-    ]
-
-    /// What the app was launched with ("" = the system's choice).
-    private static let atLaunch: String = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"]
-        as? [String])?.first ?? ""
-
-    @State private var chosen = Self.atLaunch
+    @State private var chosen = AppLanguage.selectedCode
 
     var body: some View {
         LabeledContent("Language") {
             HStack(spacing: 8) {
-                if chosen != Self.atLaunch {
-                    Button("Relaunch to Apply") { Self.relaunch() }
+                if chosen != AppLanguage.launchCode {
+                    Button("Relaunch to Apply") { AppLanguage.relaunch() }
                         .buttonStyle(.appPrimarySmall)
                         .transition(.opacity.combined(with: .scale(scale: 0.9)))
                 }
                 Picker("Language", selection: $chosen) {
-                    ForEach(Self.choices.indices, id: \.self) { index in
-                        let choice = Self.choices[index]
+                    ForEach(AppLanguage.choices.indices, id: \.self) { index in
+                        let choice = AppLanguage.choices[index]
                         Text(verbatim: choice.name).tag(choice.code)
                     }
                 }
@@ -1881,23 +1870,10 @@ private struct LanguagePicker: View {
             }
             .animation(.snappy(duration: 0.2), value: chosen)
         }
-        .onChange(of: chosen) { _, code in
-            if code.isEmpty {
-                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
-            } else {
-                UserDefaults.standard.set([code], forKey: "AppleLanguages")
-            }
+        .onChange(of: chosen) { _, code in AppLanguage.select(code) }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            if chosen != AppLanguage.selectedCode { chosen = AppLanguage.selectedCode }
         }
-    }
-
-    /// Opens a fresh copy once this one has quit, so the new language loads.
-    static func relaunch() {
-        let path = Bundle.main.bundlePath
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.2; done; open \"$0\"", path]
-        try? task.run()
-        NSApp.terminate(nil)
     }
 }
 

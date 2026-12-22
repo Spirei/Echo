@@ -119,7 +119,7 @@ final class IconStore {
             guard !Task.isCancelled, generation == epoch, inflight[host]?.id == id, iconsEnabled() else { return }
             guard let (data, response) = result,
                   (response as? HTTPURLResponse)?.statusCode == 200,
-                  let image = Self.thumbnail(data), image.size.width >= 8,
+                  let image = Self.websiteThumbnail(data),
                   placeholderData != Data(SHA256.hash(data: data)) else {
                 missing.insert(host)
                 return
@@ -132,7 +132,7 @@ final class IconStore {
     }
 
     private func placeholderHash(for environment: ServerEnvironment?, session: URLSession) -> Task<Data?, Never> {
-        guard let probe = Self.url(for: "triwarden-no-icon.invalid", environment: environment) else { return Task { nil } }
+        guard let probe = Self.url(for: "echo-no-icon.invalid", environment: environment) else { return Task { nil } }
         let key = probe.host() ?? ""
         if let task = placeholders[key] { return task }
         let task = Task<Data?, Never> {
@@ -260,7 +260,15 @@ final class IconStore {
         guard let sealed = try? Data(contentsOf: fileURL(host)),
               let box = try? AES.GCM.SealedBox(combined: sealed),
               let data = try? AES.GCM.open(box, using: key) else { return nil }
-        return Self.thumbnail(data)
+        return Self.websiteThumbnail(data)
+    }
+
+    /// Do not enlarge a 16 or 32 pixel website favicon into a Retina-sized credential icon.
+    /// Custom user-selected artwork continues to use the general thumbnail decoder.
+    static func websiteThumbnail(_ data: Data) -> NSImage? {
+        guard let image = thumbnail(data), let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              min(bitmap.width, bitmap.height) >= 48 else { return nil }
+        return image
     }
 
     /// The icon decoded at no more than 128 px (it's never drawn larger than ~60 pt), so a site's 512 px favicon
@@ -273,7 +281,20 @@ final class IconStore {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixels,
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        // An ICO can contain a 16px image first and a 256px image later. Pick the largest real
+        // representation before generating the bounded thumbnail. Animated photos still use frame zero.
+        let type = CGImageSourceGetType(source) as String?
+        let sizes = type == "com.microsoft.ico" || type == "com.apple.icns" ? min(64, CGImageSourceGetCount(source)) : 1
+        let index = (0..<sizes).max { lhs, rhs in
+            func resolution(_ index: Int) -> Int {
+                guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
+                      let width = properties[kCGImagePropertyPixelWidth] as? Int,
+                      let height = properties[kCGImagePropertyPixelHeight] as? Int else { return 0 }
+                return min(width, height)
+            }
+            return resolution(lhs) < resolution(rhs)
+        } ?? 0
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else { return nil }
         // Points at 2×, so it stays sharp on Retina.
         return NSImage(cgImage: image, size: NSSize(width: CGFloat(image.width) / 2, height: CGFloat(image.height) / 2))
     }
