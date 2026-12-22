@@ -23,6 +23,7 @@ struct ActionMenuEntry {
 
 struct ActionMenu<Label: View>: View {
     let entries: [ActionMenuEntry]
+    var preferredEdge: NSRectEdge = .minY
     @ViewBuilder var label: () -> Label
     @State private var open = false
     @Environment(\.colorScheme) private var scheme
@@ -31,7 +32,7 @@ struct ActionMenu<Label: View>: View {
         Button { open.toggle() } label: { label() }
             .buttonStyle(.plain)
             .background {
-                BelowPopover(isPresented: $open) {
+                BelowPopover(isPresented: $open, preferredEdge: preferredEdge) {
                     ActionMenuContents(entries: entries, close: { open = false })
                         .environment(\.colorScheme, scheme)
                 }
@@ -123,7 +124,7 @@ struct ActionMenuContents: View {
                     }
                 }
             }
-            .scrollIndicators(.never)
+            .thinScroller()
             // Exactly the rows' height, so the popover wraps them; a menu longer than 520 pt scrolls instead.
             .frame(height: min(estimatedHeight, 520))
             .onChange(of: selected) { _, index in if let index { proxy.scrollTo(index) } }

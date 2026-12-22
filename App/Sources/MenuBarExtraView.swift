@@ -1031,9 +1031,9 @@ private struct AccountMenu: View {
             Group {
                 if let focused {
                     // No lock badge: the locked card below already says it, in words.
-                    AccountAvatar(account: focused, size: 26)
+                    AccountAvatar(account: focused, size: 32)
                 } else {
-                    AccountAvatarStack(accounts: model.accounts, size: 20)
+                    AccountAvatarStack(accounts: model.accounts, size: 24)
                 }
             }
             .frame(minWidth: 36, minHeight: 36)
@@ -1067,7 +1067,13 @@ enum MenuBarGlyph {
     }
 
     static func image(style: Style, pending: Bool = false) -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+        let size: CGFloat = 20
+        let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ in
+            NSGraphicsContext.saveGraphicsState()
+            let transform = NSAffineTransform()
+            transform.scale(by: size / 18)
+            transform.concat()
+            defer { NSGraphicsContext.restoreGraphicsState() }
             NSColor.black.set()
             switch style {
             case .fingerprint:

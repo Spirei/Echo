@@ -33,13 +33,56 @@
 </p>
 
 <p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo 深色主题密码库界面">
+  <img src="docs/images/echo-vault-dark.webp" width="960" alt="Echo 深色渐变主题密码库，带原生窗口控制及右下角新增、同步、锁定按钮">
+  <br><sub>原生 macOS 密码库界面</sub>
 </p>
 
-> 本翻译已于 2026 年 11 月 22 日与[英文 README](README.md)同步；完整功能和技术细节以英文版为准。
+> 详细功能和技术细节请参阅[英文 README](README.md)。以下截图为当前版本的内置演示密码库。
 
 > **状态：**目前仍处于早期版本（0.x）。Echo 已经可以连接真实的 Vaultwarden 和 Bitwarden 账户，
 > 并完成了两者的兼容性测试；在 1.0 发布前，仍建议保留你原来使用的客户端。截图使用内置演示密码库。
+
+## 界面一览
+
+<table>
+  <tr>
+    <td align="center" width="66%"><img src="docs/images/echo-vault-light.webp" alt="Echo 浅色外观密码库"></td>
+    <td align="center" width="34%"><img src="docs/images/echo-vault-narrow.webp" alt="Echo 窄窗口的原生按钮和右下角操作"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>浅色外观</strong><br>可选择页面配色、图标形状与强调色</td>
+    <td align="center"><strong>自适应窄窗口</strong><br>分栏切换，新增、同步、锁定随时可用</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/echo-settings-dark.webp" alt="与密码库配色一致的 Echo 设置窗口"></td>
+    <td align="center"><img src="docs/images/echo-menubar.webp" width="320" alt="菜单栏快捷搜索、验证码与操作"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>设置与外观</strong><br>管理账户、安全、快捷键和浏览器集成</td>
+    <td align="center"><strong>菜单栏快捷访问</strong><br>查找密码、切换账户、复制验证码</td>
+  </tr>
+</table>
+
+顶部提供全局查找与通知，列表支持筛选；右下角可新建项目、同步或锁定密码库。收窄窗口时分栏依次显示，操作按钮始终保留。
+
+<table>
+  <tr>
+    <td><img src="docs/images/echo-palette-dark.webp" alt="命令面板"></td>
+    <td><img src="docs/images/echo-codes-dark.webp" alt="验证码列表及倒计时"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>命令面板</strong> · ⇧⌘Space 随时呼出</td>
+    <td align="center"><strong>验证码</strong> · 一键复制和有效期提示</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/generator.jpg" alt="密码生成器"></td>
+    <td><img src="docs/images/watchtower.jpg" alt="密码库安全监测"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>生成器</strong> · 生成密码、密码短语或用户名</td>
+    <td align="center"><strong>安全监测</strong> · 检查弱密码、重复使用和泄露风险</td>
+  </tr>
+</table>
 
 ## 安装
 

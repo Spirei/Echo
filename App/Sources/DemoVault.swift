@@ -330,6 +330,10 @@ import VaultwardenAPI
 enum DemoShots {
     static func runIfRequested(_ model: AppModel) {
         let args = CommandLine.arguments
+        if args.contains("--selftest-vault-chrome") {
+            Task { @MainActor in await verifyVaultChrome(model) }
+            return
+        }
         guard args.contains("--shoot") else { return }
         let dir = FileManager.default.temporaryDirectory.appending(path: "demo-shots", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -479,6 +483,40 @@ enum DemoShots {
             print(dir.path)
             exit(0)
         }
+    }
+
+    /// Verify the real SwiftUI Window scene, rather than the isolated hosting windows used by the snapshot renderer.
+    private static func verifyVaultChrome(_ model: AppModel) async {
+        let dir = ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.temporaryDirectory.appending(path: "vault-chrome-check", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? await Task.sleep(for: .seconds(3))
+        guard let window = model.mainWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
+            print("VAULT_CHROME failed: no main window")
+            exit(1)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        let buttons: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+        for width in [1120, 380] {
+            window.setContentSize(NSSize(width: width, height: 720))
+            window.center()
+            model.selectedID = "2"
+            model.clipboardClearsAt = Date.now.addingTimeInterval(30)
+            model.clipboardHoldSeconds = 30
+            try? await Task.sleep(for: .seconds(1.2))
+            let visible = buttons.allSatisfy { type in
+                guard let button = window.standardWindowButton(type) else { return false }
+                return button.window === window && !button.isHiddenOrHasHiddenAncestor && button.alphaValue > 0
+                    && button.bounds.width > 0 && button.bounds.height > 0
+            }
+            print("VAULT_CHROME width=\(Int(window.contentView?.bounds.width ?? 0)) nativeButtonsVisible=\(visible)")
+            await capture([window], dir.appending(path: "vault-chrome-\(width).png"))
+            guard visible else { exit(1) }
+        }
+        model.clipboardClearsAt = nil
+        print("VAULT_CHROME passed")
+        exit(0)
     }
 
     /// Composites the given windows (front first) as the window server shows them, with the app active so the traffic

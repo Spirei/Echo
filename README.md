@@ -6,7 +6,8 @@
 
 <p align="center">
   A native Mac password manager for <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> and Bitwarden.<br>
-  Swift and SwiftUI, built for macOS 26.
+  Swift and SwiftUI, built for macOS 26.<br>
+  为 Vaultwarden 与 Bitwarden 打造的原生 Mac 密码管理器。
 </p>
 
 <p align="center">Echo is based on <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
@@ -37,11 +38,27 @@
 </p>
 
 <p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="The vault in dark theme: sidebar, item list, and a login with its password, live one-time code and details">
+  <img src="docs/images/echo-vault-dark.webp" width="960" alt="Echo vault in the dark gradient palette with native window controls and the Add, Sync and Lock controls at the bottom right">
+  <br><sub>Native macOS vault · 原生密码库界面</sub>
 </p>
 
 > **Status:** early releases (0.x). It works with real Vaultwarden and Bitwarden accounts and is tested against both,
 > but keep your usual client around until 1.0. Screenshots show the built-in demo vault, not a real account.
+
+## Interface preview · 界面预览
+
+<table>
+  <tr>
+    <td align="center" width="66%"><img src="docs/images/echo-vault-light.webp" alt="Echo in light appearance with its three-column vault"></td>
+    <td align="center" width="34%"><img src="docs/images/echo-vault-narrow.webp" alt="Echo's narrow-window layout with all three native window buttons and the bottom-right actions"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Light appearance · 浅色外观</strong><br>Choose the appearance, page palette, icon style and accent color.</td>
+    <td align="center"><strong>Adaptive layout · 窄窗口</strong><br>Browse one pane at a time; Add, Sync and Lock remain available.</td>
+  </tr>
+</table>
+
+The Add button opens the menu from the bottom right, while the vault filter and global command search remain within reach at the top. The account panel provides quick switching, sync and settings.
 
 ## Install
 
@@ -131,7 +148,7 @@ items require a connection to the account's server; changes are not queued for l
 
 <table>
   <tr>
-    <td><img src="docs/images/palette.jpg" alt="Command palette"></td>
+    <td><img src="docs/images/echo-palette-dark.webp" alt="Command palette"></td>
     <td><img src="docs/images/palette-site.jpg" alt="The palette over Safari, putting the page's login first to type it in"></td>
   </tr>
   <tr>
@@ -139,7 +156,7 @@ items require a connection to the account's server; changes are not queued for l
     <td align="center"><sub>Over a browser: the page's logins first, ↵ types them in</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/codes.jpg" alt="One-time codes with countdown rings"></td>
+    <td><img src="docs/images/echo-codes-dark.webp" alt="One-time codes with countdown rings"></td>
     <td><img src="docs/images/generator.jpg" alt="Generator"></td>
   </tr>
   <tr>
@@ -148,14 +165,14 @@ items require a connection to the account's server; changes are not queued for l
   </tr>
   <tr>
     <td><img src="docs/images/watchtower.jpg" alt="Watchtower with its score, breached and reused passwords"></td>
-    <td><img src="docs/images/appearance.jpg" alt="The same vault in light and dark mode, split on a diagonal"></td>
+    <td><img src="docs/images/echo-settings-dark.webp" alt="Echo settings using the same gradient palette as the vault"></td>
   </tr>
   <tr>
     <td align="center"><sub>Watchtower</sub></td>
-    <td align="center"><sub>Light and dark mode</sub></td>
+    <td align="center"><sub>Appearance and settings · 外观与设置</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/images/menubar.jpg" width="240" alt="The menu bar panel: the page's login first, favorites with live codes, quick actions and the generator"></td>
+    <td align="center" colspan="2"><img src="docs/images/echo-menubar.webp" width="380" alt="Echo's menu bar panel with search, one-time codes and quick actions"></td>
   </tr>
   <tr>
     <td align="center" colspan="2"><sub>Menu bar</sub></td>

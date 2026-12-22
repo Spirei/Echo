@@ -79,14 +79,13 @@ struct VaultView: View {
 
     private var visibleSidebarWidth: CGFloat { compact || !sidebarVisible ? 0 : sidebarWidth }
 
-    /// The window's controls (Sync, Lock) floating over `content`'s bottom-right corner, under the header's right end
-    /// (an item's actions, or a page's edge). No row of their own: the panels run to the window's bottom, and scrolling
-    /// content keeps room at its end so its last line can scroll clear of them.
+    /// The window's controls float over the content's bottom-right corner. Keep enough scroll space for the last row
+    /// to clear the controls, including the Add button.
     /// `toBottomEdge`: a full-page tool (Codes, Watchtower…) scrolls right to the window's bottom edge, through the
     /// column's 8 pt margin; the list and detail panels keep it.
     private func withFooter(_ content: some View, toBottomEdge: Bool = false) -> some View {
         let sidebarOnly = compact && depth == 0
-        let showsFooter = vaultOpen && (!sidebarOnly || model.clipboardClearsAt != nil)
+        let showsFooter = vaultOpen
         return ZStack(alignment: .bottomTrailing) {
             content
                 .frame(maxHeight: .infinity)
@@ -94,7 +93,7 @@ struct VaultView: View {
                 .padding(.bottom, toBottomEdge ? -8 : 0)
             if showsFooter {
                 AppFooter(showsVaultControls: !sidebarOnly)
-                    // On the compact sidebar, a live clipboard countdown floats above the pinned account bar.
+                    // The compact sidebar keeps Add and the clipboard countdown above the pinned account bar.
                     .padding(.trailing, 10).padding(.bottom, sidebarOnly ? 52 : 1.5)
                     .transition(.opacity)
             }
@@ -356,8 +355,6 @@ struct VaultView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
-        .toolbar(removing: .title)
-        .toolbarVisibility(.hidden, for: .windowToolbar)
         .background {
             Group {
                 Button("") { focusSearch() }.keyboardShortcut("f", modifiers: .command)
@@ -997,7 +994,7 @@ private struct SidebarEntry {
     var expanded: Binding<Bool>?
 }
 
-/// The window's footer, under the panels: Sync Now and Lock at the right end, in the header's pill style.
+/// The window's footer, under the panels. Add stays at the rightmost edge, beside the fixed sync and lock controls.
 private struct AppFooter: View {
     @Environment(AppModel.self) private var model
     var showsVaultControls = true
@@ -1028,10 +1025,16 @@ private struct AppFooter: View {
                     .accessibilityLabel(Text("Lock Vault"))
                 }
                 .padding(.horizontal, 3)
-                .frame(height: 30)
+                .frame(height: 32)
                 .modifier(FloatingChrome())
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
             }
+            NewItemButton()
+                .fixedSize()
+                .layoutPriority(1)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .animation(.spring(duration: 0.35, bounce: 0.2), value: model.clipboardClearsAt)
     }
 }
@@ -1572,11 +1575,10 @@ private struct PaletteTrigger: View {
     }
 }
 
-/// The + for new items of every kind, in the window's header beside the sidebar's toggle: round, like the header's
-/// other controls.
+/// The round Add button at the right edge of the vault footer, with its menu opening upward.
 private struct NewItemButton: View {
     @Environment(AppModel.self) private var model
-    static let size: CGFloat = PaletteTrigger.height
+    static let size: CGFloat = VaultHeaderLayout.controlSize
     @State private var hovering = false
 
     var body: some View {
@@ -1595,10 +1597,11 @@ private struct NewItemButton: View {
             ActionMenuEntry(title: String(localized: "New Send"), symbol: "paperplane", shortcut: "⌥⌘S") { model.composeNewSend() },
             ActionMenuEntry(title: String(localized: "New Folder…"), symbol: "folder.badge.plus", shortcut: "⌥⌘N") { model.promptNewFolder() },
             ActionMenuEntry(title: String(localized: "Import…"), symbol: "square.and.arrow.down", shortcut: "⇧⌘I", enabled: !model.sessions.isEmpty) { model.beginImport() }
-        ]) {
+        ], preferredEdge: .maxY) {
             Image(systemName: "plus").font(.system(size: 14, weight: .medium))
                 .frame(width: Self.size, height: Self.size)
-                .modifier(HeaderChrome(shape: .circle, hovering: hovering))
+                .background(Circle().fill(Color.primary.opacity(hovering ? 0.07 : 0)))
+                .modifier(FloatingChrome())
                 .contentShape(.circle)
                 .animation(.easeOut(duration: 0.12), value: hovering)
         }
@@ -1606,13 +1609,14 @@ private struct NewItemButton: View {
         .onHover { hovering = $0 }
         .help(Text("New Item (⌘N)"))
         .accessibilityLabel(Text("New Item"))
+        .accessibilityIdentifier("vault-new-item")
     }
 }
 
-/// Shows `content` in an AppKit popover attached to the bottom edge of this view. SwiftUI's toolbar popover
-/// does not appear when asked to open downward.
+/// Shows content in an AppKit popover, with the edge chosen for the control's position in the window.
 struct BelowPopover<Content: View>: NSViewRepresentable {
     @Binding var isPresented: Bool
+    var preferredEdge: NSRectEdge = .minY
     @ViewBuilder var content: () -> Content
 
     func makeNSView(context: Context) -> NSView { NSView() }
@@ -1628,7 +1632,7 @@ struct BelowPopover<Content: View>: NSViewRepresentable {
                 context.coordinator.pendingShow = false
                 guard context.coordinator.isPresented.wrappedValue, nsView.window != nil, popover.isShown == false else { return }
                 context.coordinator.host?.view.layoutSubtreeIfNeeded()
-                popover.show(relativeTo: nsView.bounds, of: nsView, preferredEdge: .minY)
+                popover.show(relativeTo: nsView.bounds, of: nsView, preferredEdge: preferredEdge)
             }
         } else if let popover = context.coordinator.popover, popover.isShown {
             popover.performClose(nil)
@@ -3492,7 +3496,7 @@ private struct VaultHeader: View {
             HStack(spacing: VaultHeaderLayout.spacing) {
                 if !compact {
                     // The single live toggle sits over the full window, below the traffic lights when expanded.
-                    // Reserve the same slot here so Add and the other controls retain their alignment.
+                    // Reserve the same slot here so the search and bell retain their alignment.
                     Color.clear
                         .frame(width: VaultHeaderLayout.navigationSize, height: VaultHeaderLayout.navigationSize)
                         .allowsHitTesting(false)
@@ -3511,8 +3515,6 @@ private struct VaultHeader: View {
                     .help(Text("Back (⌘[)"))
                     .accessibilityLabel(Text("Back"))
                 }
-                NewItemButton()
-                    .padding(.leading, layout.plusLeadingPadding)
                 Spacer(minLength: VaultHeaderLayout.searchGroupGap)
                 PaletteTrigger(compactLabel: layout.searchWidth < 240,
                                iconOnly: layout.searchWidth < 100, showShortcut: layout.searchWidth >= 230)
@@ -3531,7 +3533,7 @@ private struct VaultHeader: View {
     }
 }
 
-/// A single toggle that slides between the sidebar's rounded panel and the Add button.
+/// A single toggle that slides between the sidebar's rounded panel and the native window controls.
 private struct SidebarToggleButton: View {
     let expanded: Bool
     let action: () -> Void
@@ -4658,7 +4660,7 @@ private struct ClipboardCountdown: View {
                         .fixedSize()
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { labelWidth = $0 }
                         .padding(.leading, 9).padding(.trailing, 6)
-                        .frame(width: hovering ? labelWidth + 15 : 0, alignment: .trailing)
+                        .frame(maxWidth: hovering ? labelWidth + 15 : 0, alignment: .trailing)
                         .clipped()
                         .opacity(hovering ? 1 : 0)
                     // The same ring as a one-time code's: draining, the seconds inside. Only it redraws with the clock,
@@ -4668,6 +4670,7 @@ private struct ClipboardCountdown: View {
                         CountdownRing(fraction: remaining / total, seconds: Int(remaining.rounded(.up)), size: 20, digits: 0.46)
                     }
                     .padding(3)
+                    .fixedSize()
                 }
                 .foregroundStyle(.secondary)
                 .frame(height: 26)

@@ -14,14 +14,12 @@ struct VaultHeaderLayout {
     static let expandedToggleTopInset: CGFloat = sidebarPanelTopInset + 4
     static let sidebarPanelCornerRadius: CGFloat = 16
     static let sidebarToggleTrailingInset: CGFloat = 14
-    static let expandedAddInset: CGFloat = 14
     static let minimumSidebarWidth: CGFloat = 230
     static let idealSidebarWidth: CGFloat = 250
     static let maximumSidebarWidth: CGFloat = 320
 
     let leadingInset: CGFloat
     let searchWidth: CGFloat
-    let plusLeadingPadding: CGFloat
 
     static func clampedSidebarWidth(_ width: CGFloat) -> CGFloat {
         width.isFinite ? min(maximumSidebarWidth, max(minimumSidebarWidth, width)) : idealSidebarWidth
@@ -32,15 +30,9 @@ struct VaultHeaderLayout {
     }
 
     init(width: CGFloat, sidebarWidth: CGFloat, hasNavigationButton: Bool) {
-        // The toggle stays next to Add even while the sidebar slides. The global search and bell
-        // have their own trailing group, so they never depend on the detail column's width.
+        // Search and the bell share the header with the sidebar toggle, independent of the footer.
         leadingInset = Self.navigationLeadingInset(sidebarWidth: sidebarWidth)
-        // On a wide window the toggle is fully inside the sidebar and Add stays over the list.
-        // When collapsed the two controls share normal toolbar spacing.
-        plusLeadingPadding = sidebarWidth > 0 && hasNavigationButton
-            ? max(0, sidebarWidth + Self.expandedAddInset - leadingInset - Self.navigationSize - Self.spacing)
-            : 0
-        let fixed = 2 * Self.controlSize + 2 * Self.spacing + plusLeadingPadding
+        let fixed = Self.controlSize + 2 * Self.spacing
             + (hasNavigationButton ? Self.navigationSize + Self.spacing : 0)
         let budget = width - leadingInset - Self.edgeInset - fixed - Self.searchGroupGap
         searchWidth = min(Self.searchMaxWidth, max(Self.controlSize, budget))

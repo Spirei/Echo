@@ -2,7 +2,7 @@
   "name": "echo-extension",
   "private": true,
   "type": "module",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",

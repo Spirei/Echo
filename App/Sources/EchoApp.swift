@@ -27,7 +27,7 @@ struct EchoApp: App {
         #if DEBUG
         // Select diagnostic storage before any AppModel stored-property initializer reads accounts.
         SecretsSelfTest.prepareModelIfRequested()
-        if CommandLine.arguments.contains("--snapshot") {
+        if CommandLine.arguments.contains("--snapshot") || CommandLine.arguments.contains("--selftest-vault-chrome") {
             AccountStore.namespace = "EchoSnapshot-" + UUID().uuidString
             AutoFillIdentities.isEnabled = false
         }
@@ -218,7 +218,7 @@ struct EchoApp: App {
                 .tracksWindowVisibility() // the panel stays built while it's closed
         } label: {
             Image(nsImage: MenuBarGlyph.image(style: menuBarIcon, pending: model.sshAgent.pendingCount > 0 || model.sshAgent.unlockRequest != nil))
-                .opacity(model.isUnlocked ? 1 : 0.55)
+                .opacity(model.isUnlocked ? 1 : 0.72)
         }
         .menuBarExtraStyle(.window)
     }
