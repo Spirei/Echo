@@ -11,6 +11,7 @@ struct CodesPane: View {
     @Environment(AppModel.self) private var model
     @State private var copiedID: String?
     @State private var query = ""
+    @AppStorage(Pref.codesLayout) private var layout = CodesLayout.tiles
     @FocusState private var searchFocused: Bool
     /// Which tag is picked: every code, recently copied ones, or one vault.
     @State private var filter: CodesFilter = .all
@@ -115,9 +116,15 @@ struct CodesPane: View {
         .thinScroller()
     }
 
-    private func grid(_ items: [VaultItem]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 12)], spacing: 12) {
-            ForEach(items) { card($0) }
+    @ViewBuilder private func grid(_ items: [VaultItem]) -> some View {
+        if layout == .tiles {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 12)], spacing: 12) {
+                ForEach(items) { card($0) }
+            }
+        } else {
+            LazyVStack(spacing: 8) {
+                ForEach(items) { card($0) }
+            }
         }
     }
 
@@ -174,6 +181,10 @@ struct CodesPane: View {
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 16)
                 }
             }
+            AppSegmented(options: [(CodesLayout.tiles, "Tiles"), (.list, "List")],
+                         selection: $layout, compact: true)
+                .frame(width: 116)
+                .accessibilityLabel(Text("Layout"))
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                 TextField("Filter", text: $query, prompt: Text("Filter codes"))
@@ -212,7 +223,8 @@ struct CodesPane: View {
     private func card(_ item: VaultItem) -> some View {
         Group {
             if let totp = item.totp {
-                CodeCard(item: item, totp: totp, ownRing: totp.period != sharedPeriod?.period, copied: copiedID == item.id) {
+                CodeCard(item: item, totp: totp, ownRing: totp.period != sharedPeriod?.period, copied: copiedID == item.id,
+                         listLayout: layout == .list) {
                     model.guarded(item) { model.copy(totp.code(at: .now), label: String(localized: "Code")) }
                     PaletteRecents.note(item.id) // feeds the Recently Used tag
                     withAnimation(.snappy) { copiedID = item.id }
@@ -236,53 +248,78 @@ private struct CodeCard: View {
     /// A period unlike the page's: its own ring (the header's countdown doesn't apply to it).
     var ownRing = false
     let copied: Bool
+    var listLayout = false
     let copy: () -> Void
     let pin: () -> Void
     @State private var hovering = false
 
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
+
+    private var identity: some View {
+        HStack(spacing: 10) {
+            ItemIcon(item: item, size: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Text(verbatim: item.username ?? item.host ?? "").font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 10) {
+            Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(copied ? Color.primary : .secondary)
+                .contentTransition(.symbolEffect(.replace))
+                .opacity(copied || hovering ? 1 : 0)
+                .accessibilityHidden(true)
+            Button(action: pin) {
+                Image(systemName: item.favorite ? "star.fill" : "star")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(item.favorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 22, height: 22)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .opacity(item.favorite || hovering ? 1 : 0)
+            .help(item.favorite ? Text("Unpin (remove from Favorites)") : Text("Pin to the top (add to Favorites)"))
+            .accessibilityLabel(item.favorite ? Text("Remove from Favorites") : Text("Add to Favorites"))
+        }
+    }
+
     var body: some View {
         Button(action: copy) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
-                    ItemIcon(item: item, size: 30)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(item.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Text(verbatim: item.username ?? item.host ?? "").font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            Group {
+                if listLayout {
+                    HStack(spacing: 16) {
+                        identity
+                        Spacer(minLength: 4)
+                        LiveOTPCode(totp: totp, size: 22)
+                        if ownRing { LiveCountdownRing(totp: totp, size: 28, lively: false) }
+                        actions
                     }
-                    Spacer(minLength: 4)
-                    // Copy state as an icon: appears on hover, turns to a check once copied.
-                    Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(copied ? Color.primary : .secondary)
-                        .contentTransition(.symbolEffect(.replace))
-                        .opacity(copied || hovering ? 1 : 0)
-                        .accessibilityHidden(true)
-                    // Pin: a favorite sits above the rest. Always shown once pinned; on hover otherwise.
-                    Button(action: pin) {
-                        Image(systemName: item.favorite ? "star.fill" : "star")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(item.favorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(width: 22, height: 22)
-                            .contentShape(.rect)
+                } else {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 10) {
+                            identity
+                            Spacer(minLength: 4)
+                            actions
+                        }
+                        LiveOTPCode(totp: totp, size: 28)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .overlay(alignment: .trailing) {
+                                if ownRing { LiveCountdownRing(totp: totp, size: 40, lively: false) }
+                            }
                     }
-                    .buttonStyle(.plain)
-                    .opacity(item.favorite || hovering ? 1 : 0)
-                    .help(item.favorite ? Text("Unpin (remove from Favorites)") : Text("Pin to the top (add to Favorites)"))
-                    .accessibilityLabel(item.favorite ? Text("Remove from Favorites") : Text("Add to Favorites"))
                 }
-                // The code, centred; its middle dot turns orange in the last seconds. A ring only for an odd period,
-                // at the edge, so the code stays centred.
-                LiveOTPCode(totp: totp, size: 28)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .overlay(alignment: .trailing) {
-                        if ownRing { LiveCountdownRing(totp: totp, size: 40, lively: false) }
-                    }
             }
-            .padding(16)
-            .background(Color.panelStrong.opacity(hovering ? 1 : 0.85), in: .rect(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(copied ? Color.brand.opacity(0.6) : Color.panelEdge, lineWidth: copied ? 1.5 : 1))
+            .padding(listLayout ? 12 : 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background((pagePalette.panel(in: themeScheme)).opacity(hovering ? 1 : 0.85), in: .rect(cornerRadius: listLayout ? 12 : 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: listLayout ? 12 : 18, style: .continuous)
+                .strokeBorder(copied ? Color.brand.opacity(0.6) : pagePalette.border(in: themeScheme), lineWidth: copied ? 1.5 : 1))
             .shadow(color: Color(red: 0.12, green: 0.16, blue: 0.35).opacity(hovering ? 0.12 : 0.06), radius: hovering ? 14 : 8, y: 4)
             .contentShape(.rect)
         }

@@ -2,7 +2,7 @@
 """Seed a dev Vaultwarden server with test accounts and items.
 
 Does the client-side crypto itself (like a real Bitwarden client), so it also
-serves as an independent reference implementation for Triwarden's tests.
+serves as an independent reference implementation for Echo's tests.
 
     python3 seed.py https://m1pro.local:18843 --ca data/root.crt
 
@@ -14,6 +14,7 @@ import argparse
 import base64
 import hashlib
 import hmac
+import json
 import os
 import struct
 import sys
@@ -30,7 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDFExpand
 
-PASSWORD = os.environ.get("TRIWARDEN_DEV_PASSWORD", "chiikawa-dev-password")
+PASSWORD = os.environ.get("ECHO_DEV_PASSWORD", "chiikawa-dev-password")
 DEVICE_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, "seed.chiikawarden.test"))
 
 ACCOUNTS = [
@@ -43,7 +44,7 @@ ACCOUNTS = [
 TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # 20-byte demo secret; dev only (GitHub item, momonga's 2FA)
 # Vaultwarden 1.37+ issues the authenticator key itself, so momonga's 2FA secret differs per server. It is saved as
 # <dir>/<port>.totp, which DevServerTests reads too; servers without the file use TOTP_SECRET.
-TOTP_DIR = Path(os.environ.get("TRIWARDEN_DEV_TOTP_DIR") or Path(__file__).resolve().parent / "data" / "totp")
+TOTP_DIR = Path(os.environ.get("ECHO_DEV_TOTP_DIR") or Path(__file__).resolve().parent / "data" / "totp")
 CLOUDFLARE_TOTP = "MFRGGZDFMZTWQ2LKNNWG23TPOBYXE43U"  # a second secret so the two seeded codes differ
 
 # ---------------------------------------------------------------- crypto
@@ -124,7 +125,7 @@ class Server:
         _, keys = rsa_keys(user_key)
         body = {
             "email": email, "name": name, "masterPasswordHash": password_hash(mk),
-            "masterPasswordHint": os.environ.get("TRIWARDEN_DEV_HINT"), "key": enc(user_key, stretch(mk)), "keys": keys,
+            "masterPasswordHint": os.environ.get("ECHO_DEV_HINT"), "key": enc(user_key, stretch(mk)), "keys": keys,
             **{k: v for k, v in kdf.items() if k.startswith("kdf")},
         }
         r = self.post("api/accounts/register", json=body)
@@ -157,7 +158,8 @@ class Server:
         }
         if code:
             form |= {"twoFactorProvider": "0", "twoFactorToken": code, "twoFactorRemember": "0"}
-        r = self.post("identity/connect/token", data=form)
+        # Vaultwarden 1.38 requires a client version on password grants.
+        r = self.post("identity/connect/token", data=form, headers={"Bitwarden-Client-Version": "2026.10.2"})
         if not r.ok and not code and "TwoFactor" in r.text:
             try:
                 return self.login(email, kdf, totp(self.two_factor_secret()))
@@ -312,6 +314,31 @@ class Session:
         self.server.totp_file.write_text(key + "\n")
 
 
+def register_v2_fixture(server: Server):
+    """Public Bitwarden SDK fixture, only for a disposable loopback CI server."""
+    if urlsplit(server.base).hostname != "localhost":
+        raise ValueError("V2 fixture is restricted to localhost")
+    path = Path(__file__).resolve().parents[1] / "Packages/VaultCore/Tests/TriCryptoTests/VaultV2.json"
+    fixture = json.loads(path.read_text())
+    keys = fixture["accountKeys"]
+    pair = keys["publicKeyEncryptionKeyPair"]
+    keys["signatureKeyPair"]["signatureAlgorithm"] = "mldsa44"
+    keys["accountPublicKey"] = pair["publicKey"]
+    keys["userKeyEncryptedAccountPrivateKey"] = pair["wrappedPrivateKey"]
+    email = "v2@chiikawarden.test"
+    kdf = {"kdf": 1, "kdfIterations": 6, "kdfMemory": 32, "kdfParallelism": 4}
+    mk = master_key(email, kdf)
+    step = server.post("identity/accounts/register/send-verification-email",
+                       json={"email": email, "name": "V2"}, headers={"Accept": "application/json"})
+    step.raise_for_status()
+    token = step.json()
+    server.post("identity/accounts/register/finish", json={
+        "email": email, "name": "V2", "emailVerificationToken": token["token"] if isinstance(token, dict) else token,
+        "masterPasswordHash": password_hash(mk), "key": enc(base64.b64decode(fixture["userKey"]), stretch(mk)),
+        "accountKeys": keys, **kdf,
+    }).raise_for_status()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("server", help="e.g. https://m1pro.local:18843")
@@ -319,6 +346,8 @@ def main():
     args = ap.parse_args()
     srv = Server(args.server, args.ca)
 
+    if os.environ.get("ECHO_DEV_V2_PORT"):
+        register_v2_fixture(srv)
     for email, name, kdf in ACCOUNTS:
         created = srv.register(email, name, kdf)
         sess = srv.login(email, kdf)

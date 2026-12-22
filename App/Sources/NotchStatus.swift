@@ -250,14 +250,14 @@ final class NotchStatusController {
         #if DEBUG
         if CommandLine.arguments.contains("--notch-demo") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showDemo() }
-            // Remote checks without pointer access: `notifyutil -p io.github.sinhong2011.triwarden.notch.expand`.
+            // Remote checks without pointer access: `notifyutil -p com.spire.echo.notch.expand`.
             observers.append(DistributedNotificationCenter.default().addObserver(
-                forName: .init("io.github.sinhong2011.triwarden.notch.request"), object: nil, queue: .main) { [weak self] _ in
+                forName: .init("com.spire.echo.notch.request"), object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.showRequestDemo() }
             })
             for (name, open) in [("expand", true), ("collapse", false)] {
                 observers.append(DistributedNotificationCenter.default().addObserver(
-                    forName: .init("io.github.sinhong2011.triwarden.notch." + name), object: nil, queue: .main) { [weak self] _ in
+                    forName: .init("com.spire.echo.notch." + name), object: nil, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated { if open { self?.expand() } else { self?.hovering = false; self?.collapse(after: .zero) } }
                 })
             }

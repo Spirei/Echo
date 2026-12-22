@@ -30,7 +30,7 @@ final class Updater {
         let info = Bundle.main.infoDictionary ?? [:]
         let key = (info["SUPublicEDKey"] as? String) ?? ""
         let official = (info["TWOfficialRelease"] as? String) == "YES"
-        isConfigured = official && !key.trimmingCharacters(in: .whitespaces).isEmpty
+        isConfigured = official && (info["SUFeedURL"] as? String)?.hasPrefix("https://") == true && !key.trimmingCharacters(in: .whitespaces).isEmpty
         let describe = ((info["TWSourceDescribe"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
         sourceDescription = official || describe.isEmpty ? nil : describe
         guard start, isConfigured else { controller = nil; return }

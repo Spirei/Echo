@@ -1,6 +1,6 @@
 ---
-/** A request travels right to Triwarden and you; the answer travels back. Defaults to the SSH agent (ssh asks the
-    agent, Triwarden asks you, the signature goes back); the API keys guide passes its own labels. Animated in guide.ts. */
+/** A request travels right to Echo and you; the answer travels back. Defaults to the SSH agent (ssh asks the
+    agent, Echo asks you, the signature goes back); the API keys guide passes its own labels. Animated in guide.ts. */
 import { m } from "../../paraglide/messages.js";
 interface Props { client?: string; socket?: string; back?: string; caption?: string }
 const { client = m.g_flow_client(), socket = m.g_flow_socket(), back = m.g_flow_sig(), caption = m.g_flow_caption() } = Astro.props;

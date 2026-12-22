@@ -18,7 +18,7 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .locked: "Triwarden is locked. Unlock it first."
+        case .locked: "Echo is locked. Unlock it first."
         case .noPassword: "That item has no password."
         case .noCode: "That item has no one-time code."
         case .notFound: "That item is no longer in your vault."
@@ -81,7 +81,7 @@ private func unlockedItem(_ entity: VaultItemEntity) throws -> (AppModel, VaultI
 
 struct CopyPasswordIntent: AppIntent {
     static let title: LocalizedStringResource = "Copy Password"
-    static let description = IntentDescription("Copies an item's password. It's cleared from the clipboard after the delay set in Triwarden.")
+    static let description = IntentDescription("Copies an item's password. It's cleared from the clipboard after the delay set in Echo.")
 
     @Parameter(title: "Item") var item: VaultItemEntity
 
@@ -127,15 +127,15 @@ struct GeneratePasswordIntent: AppIntent {
 
 struct LockVaultIntent: AppIntent {
     static let title: LocalizedStringResource = "Lock Vault"
-    static let description = IntentDescription("Locks every account in Triwarden.")
+    static let description = IntentDescription("Locks every account in Echo.")
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         AppModel.current?.lock()
-        return .result(dialog: "Triwarden is locked.")
+        return .result(dialog: "Echo is locked.")
     }
 }
 
-struct TriwardenShortcuts: AppShortcutsProvider {
+struct EchoShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: CopyPasswordIntent(), phrases: ["Copy a password with \(.applicationName)",
                                                             "Copy \(\.$item) password with \(.applicationName)"],
@@ -184,7 +184,7 @@ struct VaultChoiceQuery: EntityQuery {
     @MainActor func suggestedEntities() async throws -> [VaultChoiceEntity] { VaultChoiceEntity.choices }
 }
 
-/// Focus › Focus Filters › Triwarden: while a Focus is on, the vault shows just the vault chosen for it (a work
+/// Focus › Focus Filters › Echo: while a Focus is on, the vault shows just the vault chosen for it (a work
 /// organization during Work, your own items at home). When it ends, the vault you had before comes back.
 struct VaultFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Show One Vault"

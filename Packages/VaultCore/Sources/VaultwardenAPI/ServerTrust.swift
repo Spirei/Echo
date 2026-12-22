@@ -4,20 +4,26 @@ import Security
 /// Trusts the system roots plus extra CA certificates, for self-hosted servers behind a private CA.
 public final class ServerTrust: NSObject, URLSessionDelegate, Sendable {
     private let anchors: [SecCertificate]
+    private let allowedHosts: Set<String>?
 
     /// - Parameter pemOrDER: CA certificates as PEM or DER data.
-    public init(certificates pemOrDER: [Data]) {
+    public init(certificates pemOrDER: [Data], allowedHosts: Set<String>? = nil) {
         anchors = pemOrDER.compactMap(ServerTrust.certificate(from:))
+        self.allowedHosts = allowedHosts
     }
 
     public func makeSession() -> URLSession {
-        URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }
 
     public func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge)
         async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-              let trust = challenge.protectionSpace.serverTrust, !anchors.isEmpty
+              let trust = challenge.protectionSpace.serverTrust, !anchors.isEmpty,
+              allowedHosts?.contains(challenge.protectionSpace.host.lowercased()) ?? true
         else { return (.performDefaultHandling, nil) }
 
         SecTrustSetAnchorCertificates(trust, anchors as CFArray)

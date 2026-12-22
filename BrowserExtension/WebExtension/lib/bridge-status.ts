@@ -1,7 +1,7 @@
 import { t } from './i18n';
 import type { Reply } from './protocol';
 
-/** Codes the native bridge returns when Triwarden is unreachable (see BridgeClient.unavailableResponse). */
+/** Codes the native bridge returns when Echo is unreachable (see BridgeClient.unavailableResponse). */
 export const BRIDGE_DOWN_CODES = new Set(['app_not_running', 'connection_disabled']);
 
 /** True when a reply means the extension cannot reach a live bridge (not “no logins for this site”). */

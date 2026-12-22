@@ -2,7 +2,7 @@ import AppKit
 import SecretsAgent
 import SwiftUI
 
-/// Installing tw needs an administrator, which a sandboxed app can't be: Triwarden copies the command and opens
+/// Installing tw needs an administrator, which a sandboxed app can't be: Echo copies the command and opens
 /// Terminal, then watches for the link so the user never has to come back and check.
 struct TerminalHelperSetup: View {
     @Environment(AppModel.self) private var model
@@ -57,7 +57,7 @@ struct TerminalHelperSetup: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(.green)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("tw is installed").font(.system(size: 15, weight: .semibold))
-                    Text("It uses the helper inside this copy of Triwarden.").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("It uses the helper inside this copy of Echo.").font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -130,7 +130,7 @@ struct TerminalHelperSetup: View {
     private func details(_ installation: TerminalHelperInstallation) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if !Self.isPermanentLocation(installation.source) {
-                Label("This copy of Triwarden isn't in Applications. Move it there first, or tw stops working when this copy moves.",
+                Label("This copy of Echo isn't in Applications. Move it there first, or tw stops working when this copy moves.",
                       systemImage: "exclamationmark.circle")
                     .font(.system(size: 11)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
@@ -141,7 +141,7 @@ struct TerminalHelperSetup: View {
             }
             .background(Color.panel, in: .rect(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.panelEdge))
-            Text("Triwarden never edits .zshrc or other shell files. If another tw runs instead, check with command -v tw.")
+            Text("Echo never edits .zshrc or other shell files. If another tw runs instead, check with command -v tw.")
                 .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

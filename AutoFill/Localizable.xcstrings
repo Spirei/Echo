@@ -1,6 +1,94 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Couldn't save the refreshed session on this Mac.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在此 Mac 上保存已刷新的会话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在此 Mac 上儲存已重新整理的工作階段。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在此 Mac 上儲存已重新整理的工作階段。"
+          }
+        }
+      }
+    },
+    "The vault is busy. Try again in a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码库正忙，请稍后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼庫忙碌中，請稍後再試。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼庫忙碌中，請稍後再試。"
+          }
+        }
+      }
+    },
+    "The server hasn't confirmed the passkey. Try saving again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器尚未确认通行密钥，请重试保存。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器尚未確認通行密鑰，請再試一次儲存。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器尚未確認通行密鑰，請再試一次儲存。"
+          }
+        }
+      }
+    },
+    "Retry with the same account, or cancel and start again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用同一账户重试，或取消后重新开始。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請使用相同帳戶重試，或取消後重新開始。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請使用相同帳戶重試，或取消後重新開始。"
+          }
+        }
+      }
+    },
     "Account": {
       "localizations": {
         "es": {
@@ -1869,322 +1957,322 @@
         }
       }
     },
-    "Open Triwarden and log in first.": {
+    "Open Echo and log in first.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra primero Triwarden e inicie sesión."
+            "value": "Abra primero Echo e inicie sesión."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez d’abord Triwarden et connectez-vous."
+            "value": "Ouvrez d’abord Echo et connectez-vous."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "まず Triwarden を開いてログインしてください。"
+            "value": "まず Echo を開いてログインしてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 Triwarden을 열고 로그인하세요."
+            "value": "먼저 Echo을 열고 로그인하세요."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิด Triwarden แล้วเข้าสู่ระบบก่อน"
+            "value": "เปิด Echo แล้วเข้าสู่ระบบก่อน"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先打開 Triwarden 再登入。"
+            "value": "請先打開 Echo 再登入。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先打开 Triwarden 并登录。"
+            "value": "请先打开 Echo 并登录。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先打開 Triwarden 並登入。"
+            "value": "請先打開 Echo 並登入。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Najpierw otwórz Triwarden i zaloguj się."
+            "value": "Najpierw otwórz Echo i zaloguj się."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Triwarden und melde dich zuerst an."
+            "value": "Öffne Echo und melde dich zuerst an."
           }
         }
       }
     },
-    "Open Triwarden and sign in to this account again.": {
+    "Open Echo and sign in to this account again.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra Triwarden e inicie sesión de nuevo en esta cuenta."
+            "value": "Abra Echo e inicie sesión de nuevo en esta cuenta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Triwarden et reconnectez-vous à ce compte."
+            "value": "Ouvrez Echo et reconnectez-vous à ce compte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triwarden を開いて、このアカウントに再度サインインしてください。"
+            "value": "Echo を開いて、このアカウントに再度サインインしてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triwarden을 열고 이 계정에 다시 로그인하세요."
+            "value": "Echo을 열고 이 계정에 다시 로그인하세요."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิด Triwarden แล้วเข้าสู่ระบบบัญชีนี้อีกครั้ง"
+            "value": "เปิด Echo แล้วเข้าสู่ระบบบัญชีนี้อีกครั้ง"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "請打開 Triwarden 再重新登入呢個帳戶。"
+            "value": "請打開 Echo 再重新登入呢個帳戶。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请打开 Triwarden 并重新登录此账户。"
+            "value": "请打开 Echo 并重新登录此账户。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請開啟 Triwarden 並重新登入此帳號。"
+            "value": "請開啟 Echo 並重新登入此帳號。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz Triwarden i ponownie zaloguj się na to konto."
+            "value": "Otwórz Echo i ponownie zaloguj się na to konto."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Triwarden und melde dich erneut bei diesem Konto an."
+            "value": "Öffne Echo und melde dich erneut bei diesem Konto an."
           }
         }
       }
     },
-    "Open Triwarden once to download your vault.": {
+    "Open Echo once to download your vault.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra Triwarden una vez para descargar su caja fuerte."
+            "value": "Abra Echo una vez para descargar su caja fuerte."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Triwarden une fois pour télécharger votre coffre."
+            "value": "Ouvrez Echo une fois pour télécharger votre coffre."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "保管庫をダウンロードするため、一度 Triwarden を開いてください。"
+            "value": "保管庫をダウンロードするため、一度 Echo を開いてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보관함을 받으려면 Triwarden을 한 번 여세요."
+            "value": "보관함을 받으려면 Echo을 한 번 여세요."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิด Triwarden หนึ่งครั้งเพื่อดาวน์โหลดห้องนิรภัย"
+            "value": "เปิด Echo หนึ่งครั้งเพื่อดาวน์โหลดห้องนิรภัย"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先打開 Triwarden 一次，下載返你嘅保險庫。"
+            "value": "請先打開 Echo 一次，下載返你嘅保險庫。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先打开 Triwarden 一次以下载密码库。"
+            "value": "请先打开 Echo 一次以下载密码库。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先打開 Triwarden 一次以下載保險庫。"
+            "value": "請先打開 Echo 一次以下載保險庫。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz raz Triwarden, aby pobrać sejf."
+            "value": "Otwórz raz Echo, aby pobrać sejf."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Triwarden einmal, um deinen Tresor herunterzuladen."
+            "value": "Öffne Echo einmal, um deinen Tresor herunterzuladen."
           }
         }
       }
     },
-    "Open Triwarden once to refresh your vault.": {
+    "Open Echo once to refresh your vault.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra Triwarden una vez para actualizar su caja fuerte."
+            "value": "Abra Echo una vez para actualizar su caja fuerte."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Triwarden une fois pour actualiser votre coffre."
+            "value": "Ouvrez Echo une fois pour actualiser votre coffre."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "保管庫を更新するために Triwarden を一度開いてください。"
+            "value": "保管庫を更新するために Echo を一度開いてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보관함을 새로 고치려면 Triwarden을 한 번 여세요."
+            "value": "보관함을 새로 고치려면 Echo을 한 번 여세요."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิด Triwarden หนึ่งครั้งเพื่อรีเฟรชห้องนิรภัย"
+            "value": "เปิด Echo หนึ่งครั้งเพื่อรีเฟรชห้องนิรภัย"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "請先打開 Triwarden 一次，更新返你嘅保險庫。"
+            "value": "請先打開 Echo 一次，更新返你嘅保險庫。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请打开 Triwarden 一次以刷新密码库。"
+            "value": "请打开 Echo 一次以刷新密码库。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請開啟 Triwarden 一次以更新保險庫。"
+            "value": "請開啟 Echo 一次以更新保險庫。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz raz Triwarden, aby odświeżyć sejf."
+            "value": "Otwórz raz Echo, aby odświeżyć sejf."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Triwarden einmal, um deinen Tresor zu aktualisieren."
+            "value": "Öffne Echo einmal, um deinen Tresor zu aktualisieren."
           }
         }
       }
     },
-    "Passkeys you save with Triwarden appear here.": {
+    "Passkeys you save with Echo appear here.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las claves de acceso que guarde con Triwarden aparecen aquí."
+            "value": "Las claves de acceso que guarde con Echo aparecen aquí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les clés d’accès enregistrées avec Triwarden apparaissent ici."
+            "value": "Les clés d’accès enregistrées avec Echo apparaissent ici."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triwarden で保存したパスキーがここに表示されます。"
+            "value": "Echo で保存したパスキーがここに表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triwarden으로 저장한 패스키가 여기에 나타납니다."
+            "value": "Echo으로 저장한 패스키가 여기에 나타납니다."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "พาสคีย์ที่บันทึกด้วย Triwarden จะแสดงที่นี่"
+            "value": "พาสคีย์ที่บันทึกด้วย Echo จะแสดงที่นี่"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "你用 Triwarden 儲存嘅通行密鑰會顯示喺呢度。"
+            "value": "你用 Echo 儲存嘅通行密鑰會顯示喺呢度。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你用 Triwarden 保存的通行密钥会显示在这里。"
+            "value": "你用 Echo 保存的通行密钥会显示在这里。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你用 Triwarden 儲存的通行密鑰會顯示在這裡。"
+            "value": "你用 Echo 儲存的通行密鑰會顯示在這裡。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutaj pojawiają się klucze dostępu zapisane w Triwarden."
+            "value": "Tutaj pojawiają się klucze dostępu zapisane w Echo."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die mit Triwarden gespeicherten Passkeys erscheinen hier."
+            "value": "Die mit Echo gespeicherten Passkeys erscheinen hier."
           }
         }
       }
@@ -3481,66 +3569,66 @@
         }
       }
     },
-    "This site needs a key type Triwarden can't create.": {
+    "This site needs a key type Echo can't create.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este sitio necesita un tipo de clave que Triwarden no puede crear."
+            "value": "Este sitio necesita un tipo de clave que Echo no puede crear."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce site exige un type de clé que Triwarden ne peut pas créer."
+            "value": "Ce site exige un type de clé que Echo ne peut pas créer."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このサイトには Triwarden で作成できない鍵の種類が必要です。"
+            "value": "このサイトには Echo で作成できない鍵の種類が必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 사이트에는 Triwarden이 만들 수 없는 키 유형이 필요합니다."
+            "value": "이 사이트에는 Echo이 만들 수 없는 키 유형이 필요합니다."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ไซต์นี้ต้องการชนิดคีย์ที่ Triwarden สร้างไม่ได้"
+            "value": "ไซต์นี้ต้องการชนิดคีย์ที่ Echo สร้างไม่ได้"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "呢個網站要一種 Triwarden 建立唔到嘅密鑰類型。"
+            "value": "呢個網站要一種 Echo 建立唔到嘅密鑰類型。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此网站需要 Triwarden 无法创建的密钥类型。"
+            "value": "此网站需要 Echo 无法创建的密钥类型。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此網站需要 Triwarden 無法建立的金鑰類型。"
+            "value": "此網站需要 Echo 無法建立的金鑰類型。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ta witryna wymaga typu klucza, którego Triwarden nie może utworzyć."
+            "value": "Ta witryna wymaga typu klucza, którego Echo nie może utworzyć."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Website benötigt einen Schlüsseltyp, den Triwarden nicht erstellen kann."
+            "value": "Diese Website benötigt einen Schlüsseltyp, den Echo nicht erstellen kann."
           }
         }
       }
@@ -3684,7 +3772,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entsperre Triwarden, bevor du dich mit diesem Passkey anmeldest."
+            "value": "Entsperre Echo, bevor du dich mit diesem Passkey anmeldest."
           }
         },
         "es": {
@@ -6686,67 +6774,67 @@
         }
       }
     },
-    "The server uses a key-derivation setting Triwarden doesn't support (%lld).": {
+    "The server uses a key-derivation setting Echo doesn't support (%lld).": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server verwendet eine Schlüsselableitung, die Triwarden nicht unterstützt (%lld)."
+            "value": "Der Server verwendet eine Schlüsselableitung, die Echo nicht unterstützt (%lld)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor usa un ajuste de derivación de claves que Triwarden no admite (%lld)."
+            "value": "El servidor usa un ajuste de derivación de claves que Echo no admite (%lld)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le serveur utilise un réglage de dérivation de clé que Triwarden ne prend pas en charge (%lld)."
+            "value": "Le serveur utilise un réglage de dérivation de clé que Echo ne prend pas en charge (%lld)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバーはTriwardenが対応していない鍵導出設定を使用しています（%lld）。"
+            "value": "サーバーはEchoが対応していない鍵導出設定を使用しています（%lld）。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "서버가 Triwarden에서 지원하지 않는 키 파생 설정을 사용합니다 (%lld)."
+            "value": "서버가 Echo에서 지원하지 않는 키 파생 설정을 사용합니다 (%lld)."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serwer używa ustawienia wyprowadzania klucza, którego Triwarden nie obsługuje (%lld)."
+            "value": "Serwer używa ustawienia wyprowadzania klucza, którego Echo nie obsługuje (%lld)."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เซิร์ฟเวอร์ใช้การตั้งค่าการสร้างคีย์ที่ Triwarden ไม่รองรับ (%lld)"
+            "value": "เซิร์ฟเวอร์ใช้การตั้งค่าการสร้างคีย์ที่ Echo ไม่รองรับ (%lld)"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器使用 Triwarden 不支援的金鑰衍生設定（%lld）。"
+            "value": "伺服器使用 Echo 不支援的金鑰衍生設定（%lld）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器使用了 Triwarden 不支持的密钥派生设置（%lld）。"
+            "value": "服务器使用了 Echo 不支持的密钥派生设置（%lld）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器使用 Triwarden 不支援的金鑰衍生設定（%lld）。"
+            "value": "伺服器使用 Echo 不支援的金鑰衍生設定（%lld）。"
           }
         }
       }

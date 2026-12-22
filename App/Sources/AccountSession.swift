@@ -23,7 +23,8 @@ final class AccountSession {
 
     private let userKey: SymmetricKeyPair
     private(set) var client: VaultClient?
-    private var rawCiphers: [String: Data] = [:]
+    /// Fingerprints of the currently decrypted items, so a full sync skips re-decrypting unchanged ones.
+    private var cipherFingerprints: [String: VaultDecoder.CipherFingerprint] = [:]
     /// The sync payload as last saved (every secret still encrypted), and the parts of it read often.
     private var payload = Data()
     /// Editing needs only the type and key ownership. Do not retain every encrypted field a second time after decode.
@@ -46,6 +47,11 @@ final class AccountSession {
     /// The full sync in progress, shared by every caller that asks for one meanwhile.
     private let fullSync = SingleFlight()
     private var periodic: Timer?
+    private var liveConnectTask: Task<Void, Never>?
+    private var closed = false
+    private var lastAttempt: Date?
+    private var loginCacheBaseline: Data?
+    private let reconnect = SingleFlight()
     private let makeClient: (ServerEnvironment) -> VaultClient
     private let makeSession: () -> URLSession
     /// Called whenever items change, so the app can merge and republish.
@@ -60,10 +66,24 @@ final class AccountSession {
         self.client = client
         self.makeClient = makeClient
         self.makeSession = makeSession
-        if let cache = AccountStore.loadCache(account.id) { try? load(cache) }
+        if let cache = AccountStore.loadCache(account.id),
+           let vault = try? VaultDecoder.decode(cache, userKey: userKey, accountId: account.id) { apply(vault) }
     }
 
     var environment: ServerEnvironment? { account.environment }
+    var cacheChangedOutsideSession: Bool { AccountStore.loadCache(account.id) != payload }
+
+    func updateNetworkConfiguration(certificatesChanged: Bool) async {
+        guard !closed else { return }
+        let headers = HeaderStore.dictionary
+        await client?.updateNetworkConfiguration(scopedHeaders: headers,
+                                                 session: certificatesChanged ? makeSession() : nil)
+        if certificatesChanged {
+            // An established socket must not keep relying on a certificate that has been removed.
+            liveConnectTask?.cancel()
+            await live?.stop()
+        }
+    }
 
     // MARK: Sync
 
@@ -73,6 +93,14 @@ final class AccountSession {
     }
 
     private func syncMessage(for error: any Error) -> String {
+        if let apiError = error as? APIError {
+            switch apiError {
+            case .invalidServerURL, .http(status: -1, message: _):
+                return apiError.localizedDescription
+            default:
+                break
+            }
+        }
         if case .http(let status, _) = error as? APIError, status == 401 {
             return String(localized: "Sign in again to sync this account. The saved vault is still available.")
         }
@@ -82,54 +110,115 @@ final class AccountSession {
     /// Pulls the whole vault, caches the (still encrypted) payload, rebuilds, then listens for live changes.
     /// While a full sync is already downloading, a new call waits for that one instead of starting a second
     /// download (on a slow connection they would otherwise overlap and repeat the whole vault).
-    func refresh() async throws {
-        guard let client else {
-            lastSyncError = String(localized: "Offline · saved vault")
-            throw WriteError.offline
-        }
+    func refresh(persist: Bool = true) async throws {
+        guard !closed else { throw CancellationError() }
+        if persist { startPeriodicSync() }
         try await fullSync.run { [weak self] in
-            guard let self else { return }
+            guard let self, !closed else { throw CancellationError() }
             isSyncing = true
+            lastAttempt = .now
             defer { isSyncing = false }
             do {
-                // Asked first: a change landing during the sync then shows up as a newer revision next time.
-                let revision = try? await client.revisionDate()
-                let data = try await client.syncData()
-                try Task.checkCancellation()
-                try load(data)
-                AccountStore.saveCache(data, account.id)
-                knownRevision = revision
-                lastSynced = .now
-                lastSyncError = nil
-                await startLiveSync()
+                try await AccountStore.withVaultLock(account.id) {
+                    guard !closed else { throw CancellationError() }
+                    let client = try await connectedClient()
+                    do {
+                        try await download(using: client, persist: persist)
+                    } catch where Self.isSignInExpired(error) && persist {
+                        try await renewConnection(client)
+                        try await download(using: client, persist: persist)
+                    }
+                }
+                if persist { startLiveSync() }
             } catch {
-                lastSyncError = syncMessage(for: error)
+                if !closed { lastSyncError = syncMessage(for: error) }
                 throw error
             }
         }
+    }
+
+    private func connectedClient() async throws -> VaultClient {
+        guard !closed else { throw CancellationError() }
+        let connection: VaultClient
+        if let client { connection = client }
+        else {
+            guard let environment else { throw APIError.invalidServerURL }
+            connection = makeClient(environment)
+            client = connection
+        }
+        if await connection.currentAccessToken == nil {
+            try await renewConnection(connection)
+        }
+        guard !closed else { throw CancellationError() }
+        return connection
+    }
+
+    private func renewConnection(_ connection: VaultClient) async throws {
+        try await reconnect.run { [weak self] in
+            guard let self, !closed else { throw CancellationError() }
+            try await AccountStore.refreshSession(connection, for: account)
+            guard !closed else { throw CancellationError() }
+        }
+    }
+
+    private func download(using connection: VaultClient, persist: Bool) async throws {
+        // Record the revision before downloading so subsequent changes trigger another check.
+        if !persist { loginCacheBaseline = AccountStore.loadCache(account.id) }
+        let revision = try? await connection.revisionDate()
+        let data = try await connection.syncData()
+        try Task.checkCancellation()
+        guard !closed else { throw CancellationError() }
+        try await load(data, persist: persist)
+        knownRevision = revision
+        lastSynced = .now
+        lastSyncError = nil
+    }
+
+    /// A V2 login verifies its vault before the account and refresh token are saved. Commit that verified cache now.
+    func completeVerifiedLogin() async {
+        guard !closed else { return }
+        defer { loginCacheBaseline = nil }
+        do {
+            let committed = try await AccountStore.withVaultLock(account.id) {
+                guard !closed else { throw CancellationError() }
+                guard AccountStore.loadCache(account.id) == loginCacheBaseline else { return false }
+                try AccountStore.saveSessionCache(payload, for: account)
+                return true
+            }
+            if !committed { try await refresh() }
+        } catch { if !closed { lastSyncError = syncMessage(for: error) } }
+        startPeriodicSync()
+        startLiveSync()
     }
 
     /// Brings just these items up to date: each is fetched on its own and put into the cached payload, and only they
     /// are decrypted again. `removed`: items deleted for good, dropped without asking. Falls back to a full sync for
     /// many items, or if anything goes wrong (an item gone or out of reach, say), so the vault never ends up stale.
     func reload(_ ids: Set<String>, removed: Set<String> = []) async throws {
-        guard let client else { throw WriteError.offline }
+        guard !closed else { throw CancellationError() }
+        guard let client else { try await refresh(); return }
         guard !ids.isEmpty || !removed.isEmpty else { return }
         guard ids.count <= 20, !payload.isEmpty else { try await refresh(); return }
         // A full sync already downloading would replace the payload under us; let it land first.
         await fullSync.wait()
         do {
-            let revision = try await client.revisionDate()
-            var changes: [String: Data?] = [:]
-            for id in removed { changes.updateValue(nil, forKey: id) }
-            for id in ids where !removed.contains(id) { changes[id] = try await client.cipherData(id: id) }
-            guard let data = SyncPayload.replacingCiphers(in: payload, with: changes) else { throw WriteError.offline }
-            try load(data, changed: ids.union(removed))
-            AccountStore.saveCache(data, account.id)
-            knownRevision = revision
-            lastSynced = .now
-            lastSyncError = nil
+            try await AccountStore.withVaultLock(account.id) {
+                guard !closed else { throw CancellationError() }
+                // AutoFill may have written a newer cache since we last decoded it. Fetch the whole vault in that case.
+                guard AccountStore.loadCache(account.id) == payload else { throw WriteError.offline }
+                var changes: [String: Data?] = [:]
+                for id in removed { changes.updateValue(nil, forKey: id) }
+                for id in ids where !removed.contains(id) { changes[id] = try await client.cipherData(id: id) }
+                guard !closed else { throw CancellationError() }
+                guard let data = SyncPayload.replacingCiphers(in: payload, with: changes) else { throw WriteError.offline }
+                try await load(data, changed: ids.union(removed), persist: true)
+                // A partial update does not prove the whole vault is at the server's latest revision.
+                // Retain the last full-sync revision so the periodic check catches missed notifications.
+                lastSynced = .now
+                lastSyncError = nil
+            }
         } catch {
+            guard !closed else { throw CancellationError() }
             // The connection failed: a full sync would fail the same way, only after downloading far more.
             if case .http(let status, _) = error as? APIError, status == -1 {
                 lastSyncError = syncMessage(for: error)
@@ -141,42 +230,38 @@ final class AccountSession {
 
     /// A full sync only if the server's revision moved since the last one (switching back to the app, the timer).
     private func syncIfChanged() async throws {
-        guard let client else { return }
+        guard !closed else { return }
+        guard let client, await client.currentAccessToken != nil else { try await refresh(); return }
+        lastAttempt = .now
         // A sync is already downloading: it brings everything this check would.
         if fullSync.isRunning { await fullSync.wait(); return }
         guard let known = knownRevision else { try await refresh(); return }
         let now: String
         do { now = try await client.revisionDate() } catch {
+            if Self.isSignInExpired(error) { try await refresh(); return }
             // The cheap check failed (offline, slow, signed out): don't fall back to downloading the whole vault.
             lastSyncError = syncMessage(for: error)
             throw error
         }
-        guard now == known else { try await refresh(); return }
+        guard !closed else { return }
+        guard now == known, !cacheChangedOutsideSession else { try await refresh(); return }
         lastSynced = .now
         lastSyncError = nil
-        await startLiveSync()
+        startLiveSync()
     }
 
-    /// Reconnects with the stored refresh token, then syncs. Failures keep the cached vault.
+    /// Reconnect and refresh through the same path as manual and scheduled sync.
+    /// Start the timer even if the first request fails.
     func resume() async {
-        guard let environment, let token = AccountStore.refreshToken(account.id) else { return }
-        let client = self.client ?? makeClient(environment)
-        self.client = client
-        do {
-            await client.restore(refreshToken: token)
-            AccountStore.setRefreshToken(try await client.refreshAccessToken(), account.id)
-            try await refresh()
-        } catch {
-            // Offline or session expired: keep the cache.
-            lastSyncError = syncMessage(for: error)
-        }
+        do { try await refresh() } catch { /* refresh records the error and retains the cache */ }
     }
 
     /// Checks for changes soon (several calls in a row make one check).
-    func scheduleSync() { runPending() }
+    func scheduleSync() { if !closed { runPending() } }
 
     /// What live notifications said: one item each, or something that needs a full sync.
     private func received(_ changes: [LiveSync.Change]) {
+        guard !closed else { return }
         for change in changes {
             switch change {
             case .cipher(let id): pendingIDs.insert(id)
@@ -203,61 +288,95 @@ final class AccountSession {
                 if full { await fullSync.wait(); try await refresh() } else if !ids.isEmpty { try await reload(ids) } else { try await syncIfChanged() }
             }
             do { try await work() } catch {
-                // Only an expired sign-in is worth an immediate second try. A network failure would just repeat
-                // the same slow download; the next trigger (timer, switching back to the app) tries again.
-                guard Self.isSignInExpired(error) else { return }
-                // The AutoFill extension may have rotated the refresh token meanwhile; use the stored one.
-                if let stored = AccountStore.refreshToken(account.id) { await client?.restore(refreshToken: stored) }
-                if let token = try? await client?.refreshAccessToken() { AccountStore.setRefreshToken(token, account.id) }
-                do { try await work() } catch {
-                    lastSyncError = syncMessage(for: error)
-                }
+                if !closed { lastSyncError = syncMessage(for: error) }
             }
         }
     }
 
     /// - Parameter changed: after a one-item update, the items that changed; the rest are kept as decrypted already.
-    private func load(_ data: Data, changed: Set<String>? = nil) throws {
-        let unchanged = changed.map { ids in
-            Dictionary(items.lazy.filter { !ids.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        } ?? [:]
-        let vault = try VaultDecoder.decode(data, userKey: userKey, accountId: account.id, unchanged: unchanged)
-        payload = data
-        cipherIndex = Dictionary(vault.sync.ciphers.map {
-            ($0.id, CipherMetadata(type: $0.type, hasFieldData: $0.hasFieldData, organizationId: $0.organizationId, itemKey: $0.key))
-        }, uniquingKeysWith: { a, _ in a })
-        profile = vault.sync.profile
-        items = vault.items
-        folders = vault.folders
-        organizations = vault.organizations
-        sends = vault.sends
-        hiddenCount = vault.hiddenCount
-        keyring = vault.keyring
-        rawCiphers = vault.rawCiphers
-        equivalents = EquivalentDomains(syncData: data)
-        syncedDomainRules = DomainRules(syncData: data)
-        onChange()
+    private func load(_ data: Data, changed: Set<String>? = nil, persist: Bool) async throws {
+        let snapshot = account
+        let vault = try await VaultDecoder.decodeInBackground(data, userKey: userKey, accountId: snapshot.id,
+                                                               previousItems: items, fingerprints: cipherFingerprints, changed: changed)
+        try Task.checkCancellation()
+        guard !closed, account.protectedUserKey == snapshot.protectedUserKey else { throw CancellationError() }
+        if persist { try AccountStore.saveSessionCache(data, for: snapshot) }
+        apply(vault)
     }
 
-    private func startLiveSync() async {
-        guard live == nil, let client, let token = await client.currentAccessToken else { return }
-        let live = LiveSync(environment: client.environment, accessToken: token, session: makeSession()) { [weak self] changes in
-            Task { @MainActor in self?.received(changes) }
-        }
-        self.live = live
-        do { try await live.start() } catch { self.live = nil }
-        if periodic == nil {
-            periodic = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.scheduleSync() }
+    private func apply(_ vault: DecodedVault) {
+        payload = vault.payload
+        // Decoding already verified the field type and decrypted contents. Reuse that result instead of parsing
+        // every sealed V2 envelope again just to decide whether the item can be edited.
+        let writable = Set(vault.items.lazy.filter(\.isSupported).map(\.id))
+        cipherIndex = Dictionary(vault.sync.ciphers.map {
+            ($0.id, CipherMetadata(type: $0.type, hasFieldData: writable.contains($0.id), organizationId: $0.organizationId, itemKey: $0.key))
+        }, uniquingKeysWith: { a, _ in a })
+        cipherFingerprints = vault.fingerprints
+        profile = vault.sync.profile
+        keyring = vault.keyring
+        // A no-op sync should not redraw the vault or republish every AutoFill identity.
+        var changed = false
+        if items != vault.items { items = vault.items; changed = true }
+        if folders != vault.folders { folders = vault.folders; changed = true }
+        if organizations != vault.organizations { organizations = vault.organizations; changed = true }
+        if sends != vault.sends { sends = vault.sends; changed = true }
+        if hiddenCount != vault.hiddenCount { hiddenCount = vault.hiddenCount; changed = true }
+        if equivalents != vault.equivalents { equivalents = vault.equivalents; changed = true }
+        if syncedDomainRules != vault.domainRules { syncedDomainRules = vault.domainRules; changed = true }
+        if changed { onChange() }
+    }
+
+    private func startPeriodicSync() {
+        guard periodic == nil, !closed else { return }
+        let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.closed, !self.isSyncing else { return }
+                let interval: TimeInterval = self.lastSyncError != nil || self.lastSynced == nil ? 60 : 300
+                let last = self.lastAttempt ?? self.lastSynced ?? .distantPast
+                if Date.now.timeIntervalSince(last) >= interval { self.scheduleSync() }
             }
+        }
+        periodic = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    /// WebSocket availability must not delay a successful HTTP sync. Failed or
+    /// disconnected sockets are retried by the next periodic revision check.
+    private func startLiveSync() {
+        guard !closed, liveConnectTask == nil else { return }
+        liveConnectTask = Task { [weak self] in
+            guard let self else { return }
+            defer { liveConnectTask = nil }
+            if let existing = live {
+                if await existing.isConnected { return }
+                await existing.stop()
+                live = nil
+            }
+            guard !Task.isCancelled, !closed, let client, let token = await client.currentAccessToken else { return }
+            guard !closed, !Task.isCancelled else { return }
+            let connection = LiveSync(environment: client.environment, accessToken: token, session: makeSession()) { [weak self] changes in
+                Task { @MainActor in self?.received(changes) }
+            }
+            live = connection
+            do { try await connection.start() }
+            catch {
+                await connection.stop()
+                if live === connection { live = nil }
+            }
+            if closed || Task.isCancelled { await connection.stop() }
         }
     }
 
     /// Stops background work; the session object is then discarded.
     func close() {
+        closed = true
         debounce?.cancel()
         fullSync.cancel()
+        reconnect.cancel()
         periodic?.invalidate()
+        periodic = nil
+        liveConnectTask?.cancel()
         let live = self.live
         self.live = nil
         Task { await live?.stop() }
@@ -321,8 +440,15 @@ final class AccountSession {
 
     func update(_ id: String, edit: CipherEdit) async throws {
         try requireWritableItems([id])
-        guard let client, let raw = rawCiphers[id], let key = itemKey(id) else { throw WriteError.offline }
-        try await client.updateCipher(id: id, CipherEditor.updatedCipher(raw: raw, edit: edit, key: key))
+        guard let client else { throw WriteError.offline }
+        try await AccountStore.withVaultLock(account.id) {
+            guard !closed else { throw CancellationError() }
+            // Edit the current server item so a passkey added by AutoFill (or another device) is retained.
+            let raw = try await client.cipherData(id: id)
+            let cipher = try SyncResponse.Cipher.decode(raw)
+            guard !closed, cipher.id == id, let key = keyring?.key(for: cipher) else { throw WriteError.offline }
+            try await client.updateCipher(id: id, CipherEditor.updatedCipher(raw: raw, edit: edit, key: key))
+        }
         try await reload([id])
     }
 
@@ -355,7 +481,7 @@ final class AccountSession {
                 let csv = VaultExport.csv(collections: vault.collections, items: vault.items)
                 return (csv.data, csv.skipped, vault.items.count - csv.skipped)
             case .kdbx:
-                let name = organizations.first { $0.id == organizationId }?.name ?? "Triwarden"
+                let name = organizations.first { $0.id == organizationId }?.name ?? "Echo"
                 return (try KeePassExport.kdbx(collections: vault.collections, items: vault.items, databaseName: name,
                                                password: filePassword ?? ""), 0, vault.items.count)
             }
@@ -369,7 +495,7 @@ final class AccountSession {
             let csv = VaultExport.csv(folders: vault.folders, items: vault.items)
             return (csv.data, csv.skipped, vault.items.count - csv.skipped)
         case .kdbx:
-            return (try KeePassExport.kdbx(folders: vault.folders, items: vault.items, databaseName: "Triwarden",
+            return (try KeePassExport.kdbx(folders: vault.folders, items: vault.items, databaseName: "Echo",
                                            password: filePassword ?? ""), 0, vault.items.count)
         }
     }
@@ -514,11 +640,16 @@ final class AccountSession {
     /// Moves a personal item into an organization and its collections.
     func share(_ id: String, organizationId: String, collectionIds: [String]) async throws {
         try requireWritableItems([id])
-        guard let client, let raw = rawCiphers[id], let key = itemKey(id), let orgKey = keyring?.orgKeys[organizationId] else {
-            throw WriteError.offline
+        guard let client else { throw WriteError.offline }
+        try await AccountStore.withVaultLock(account.id) {
+            guard !closed else { throw CancellationError() }
+            let raw = try await client.cipherData(id: id)
+            let current = try SyncResponse.Cipher.decode(raw)
+            guard !closed, current.id == id, let key = keyring?.key(for: current),
+                  let orgKey = keyring?.orgKeys[organizationId] else { throw WriteError.offline }
+            let cipher = try CipherEditor.sharedCipher(raw: raw, key: key, organizationKey: orgKey, organizationId: organizationId)
+            try await client.shareCipher(id: id, cipher: cipher, collectionIds: collectionIds)
         }
-        let cipher = try CipherEditor.sharedCipher(raw: raw, key: key, organizationKey: orgKey, organizationId: organizationId)
-        try await client.shareCipher(id: id, cipher: cipher, collectionIds: collectionIds)
         try await reload([id])
     }
 
@@ -552,10 +683,12 @@ final class AccountSession {
         try await refresh()
     }
 
-    /// Changes a Send, keeping its key so the link still works.
+    /// Changes a Send, keeping its key so the link still works. The PUT keeps the current `authType` (a blank
+    /// password must not send none, or 1.38 drops the hash); `remove-password` is the extra request that drops it.
     func updateSend(_ send: SendItem, draft: SendDraft, removePassword: Bool) async throws {
+        guard send.kind != .item else { throw CipherEditor.CompatibilityError.unavailableFields }
         guard let client else { throw WriteError.offline }
-        let sealed = try draft.seal(userKey: userKey, keyMaterial: send.keyMaterial)
+        let sealed = try draft.seal(userKey: userKey, keyMaterial: send.keyMaterial, existingAuthType: send.authType)
         try await client.updateSend(id: send.id, body: sealed.body)
         if removePassword { try await client.removeSendPassword(id: send.id) }
         try await refresh()

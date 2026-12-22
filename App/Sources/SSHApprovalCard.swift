@@ -47,7 +47,7 @@ struct SSHApprovalCard: View {
                     .foregroundStyle(.secondary)
             }
             Text(prompt.confirmedByUnlock && grant != .always
-                 ? "You just unlocked Triwarden for this, so macOS won't ask again."
+                 ? "You just unlocked Echo for this, so macOS won't ask again."
                  : "macOS will ask for Touch ID or your Mac login password. That password stays with macOS.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -212,9 +212,9 @@ enum MenuBarOpener {
         let desc = button?.image?.accessibilityDescription ?? ""
         let tip = button?.toolTip ?? ""
         let title = button?.title ?? ""
-        return desc.localizedCaseInsensitiveContains("Triwarden")
-            || tip.localizedCaseInsensitiveContains("Triwarden")
-            || title.localizedCaseInsensitiveContains("Triwarden")
+        return desc.localizedCaseInsensitiveContains("Echo")
+            || tip.localizedCaseInsensitiveContains("Echo")
+            || title.localizedCaseInsensitiveContains("Echo")
     }
 
     private static func listedItems() -> [NSStatusItem] {

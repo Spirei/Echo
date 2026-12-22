@@ -35,7 +35,7 @@ final class CISmokeTests: XCTestCase {
         // macOS can launch the process with its SwiftUI window ordered behind the test runner.
         // Bring the actual vault window forward through the app's standard Window menu.
         app.menuBars.menuBarItems["Window"].click()
-        app.menuBars.menuBarItems["Window"].menus.menuItems["Triwarden"].firstMatch.click()
+        app.menuBars.menuBarItems["Window"].menus.menuItems["Echo"].firstMatch.click()
         return app
     }
 
@@ -112,8 +112,8 @@ final class CISmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["GitHub"].firstMatch.waitForExistence(timeout: 15))
         // Close any Window-menu tracking left by launchDemo before opening the explicit menu action.
         app.typeKey(.escape, modifierFlags: [])
-        app.menuBars.menuBarItems["Triwarden"].click()
-        app.menuBars.menuBarItems["Triwarden"].menus.menuItems["Settings…"].firstMatch.click()
+        app.menuBars.menuBarItems["Echo"].click()
+        app.menuBars.menuBarItems["Echo"].menus.menuItems["Settings…"].firstMatch.click()
         let secrets = app.outlines.staticTexts["Secrets"].firstMatch
         XCTAssertTrue(secrets.waitForExistence(timeout: 5))
         secrets.click()

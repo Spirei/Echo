@@ -18,7 +18,7 @@ import { AppMark } from './AppMark';
  *
  * The generate dialog mirrors the app's compact Generator popover (Length / Include chips / strength / Use),
  * while staying an in-page overlay with drag-to-move + per-origin place memory. Generation always runs in the
- * Triwarden app (same PasswordGenerator / PassphraseGenerator prefs).
+ * Echo app (same PasswordGenerator / PassphraseGenerator prefs).
  */
 
 type Target = GenerateTarget;

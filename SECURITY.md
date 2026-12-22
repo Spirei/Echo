@@ -1,15 +1,13 @@
 # Security
 
-Triwarden is a client for Vaultwarden and Bitwarden servers. It uses the same end-to-end encryption
+Echo is a client for Vaultwarden and Bitwarden servers. It uses the same end-to-end encryption
 as the official clients. The server only ever sees encrypted vault data, and your master password never
 leaves your Mac.
 
 ## Reporting a vulnerability
 
-Please **don't open a public issue**. Use **Security › Report a vulnerability** on
-[the GitHub repository](https://github.com/sinhong2011/triwarden/security/advisories/new) instead, and
-include steps to reproduce. You should get an answer within a week. Fixes ship as a new release, with credit
-to you unless you'd rather stay anonymous.
+Please **don't open a public issue** for a suspected vulnerability. Report it privately to the Echo maintainer.
+An Echo-specific reporting repository has not been configured yet.
 
 Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 
@@ -23,7 +21,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | User key for Touch ID | `Accounts/<id>/biometric.json` | AES-GCM under a key from ECDH with a **Secure Enclave** P-256 key that requires `biometryCurrentSet`. Enrolling a new finger or removing Touch ID makes it unusable, and you then need the master password. |
 | Organization keys, per-item keys | Memory while unlocked | Arrive RSA-OAEP or AES encrypted in the sync payload. |
 | Vault cache | `Accounts/<id>/vault.json` | The sync payload exactly as the server sent it: every name, username, password, URI, note and field is still an EncString. Item ids, types, dates and folder/collection ids are visible. |
-| Refresh token | Keychain (Keychain Sharing group `…triwarden.shared`) | `AfterFirstUnlockThisDeviceOnly`, never synced to iCloud. Shared with the AutoFill extension so it can save new passkeys. |
+| Refresh token | Keychain (Keychain Sharing group `…com.spire.echo.shared`) | `AfterFirstUnlockThisDeviceOnly`, never synced to iCloud. Shared with the AutoFill extension so it can save new passkeys. |
 | Custom request headers (e.g. Cloudflare Access tokens) | Same Keychain group | Same as above. |
 | Website-icon cache key | Same Keychain group | 256-bit random key. Icons are cached AES-GCM encrypted, under HMAC-SHA256 file names, so the cache doesn't reveal which sites you have. |
 | Attachments | On the server; decrypted copies only while previewed | Each file has its own 512-bit key (encrypted with the item key) and is uploaded as an encrypted buffer. Quick Look gets a decrypted copy in a private (0700) folder in the sandbox's temp directory. It is deleted when the preview closes, on lock and at launch. On APFS, deleting a file doesn't scrub the disk blocks, so don't preview files you need forensically erased. |

@@ -1,8 +1,8 @@
 import AuthenticationServices
 import SwiftUI
 
-/// System AutoFill entry point. Every request needs the vault unlocked: in Triwarden itself (when "Don't ask again
-/// while Triwarden is unlocked" is on), or here with Touch ID / Mac password, PIN or master password. Nothing is
+/// System AutoFill entry point. Every request needs the vault unlocked: in Echo itself (when "Don't ask again
+/// while Echo is unlocked" is on), or here with Touch ID / Mac password, PIN or master password. Nothing is
 /// filled without the user picking it.
 final class CredentialProviderViewController: ASCredentialProviderViewController {
     private let state = AutoFillState()
@@ -112,7 +112,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                                                           code: ASExtensionError.userInteractionRequired.rawValue))
     }
 
-    // A site asked for a passkey and the user chose Triwarden.
+    // A site asked for a passkey and the user chose Echo.
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier],
                                         requestParameters: ASPasskeyCredentialRequestParameters) {
         startRequest()
@@ -123,7 +123,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                     preferredAccountID: AutoFillIdentities.preferredAccountID(for: requestParameters.allowedCredentials))
     }
 
-    // A site is creating a passkey and the user chose to save it in Triwarden.
+    // A site is creating a passkey and the user chose to save it in Echo.
     override func prepareInterface(forPasskeyRegistration registrationRequest: any ASCredentialRequest) {
         startRequest()
         guard let request = registrationRequest as? ASPasskeyCredentialRequest,

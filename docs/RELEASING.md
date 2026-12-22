@@ -1,7 +1,9 @@
 # Releasing
 
-A release is an annotated `vX.Y.Z` tag on `main`. The tag is the only place the version lives: nothing in the
-repository is bumped, so the app, its Safari extension and the Chrome/Firefox zips can't disagree.
+Echo versions are independent of Triwarden. Update `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
+`project.yml` and the standalone browser extension and website versions in `BrowserExtension/WebExtension/package.json` and `site/package.json`.
+The build number must increase for every delivered build. Record each version in `CHANGELOG.md`.
+A published release uses an annotated `echo-vX.Y.Z` tag on Echo's own `main` branch.
 
 1. Pull request titles use [Conventional Commits](https://www.conventionalcommits.org): `feat: …`, `fix: …`,
    `perf: …`, `security: …`, `ui: …` show up in the release notes; `docs:`, `chore:`, `test:`, `ci:`,
@@ -11,21 +13,21 @@ repository is bumped, so the app, its Safari extension and the Chrome/Firefox zi
 2. When `main` is ready and its CI has passed, start the release:
 
    ```bash
-   make tag VERSION=0.11.0 ARGS=--edit  # or scripts/tag-release.sh 0.11.0 [--edit] [--dry-run]
+   make tag VERSION=0.1.0 ARGS=--edit  # or scripts/tag-release.sh 0.1.0 [--edit] [--dry-run]
    ```
 
    `scripts/tag-release.sh` checks the version is newer than the last tag and that CI passed on `main`'s newest
-   commit, writes the notes from the PR titles merged since the last tag (`scripts/release-notes.py`), shows
-   them, and after you confirm pushes an annotated tag on `origin/main` whose message is those notes.
+   commit, verifies the declared project version and retrieves its changelog entry, shows the notes, and after
+   confirmation pushes an annotated Echo tag to the configured Echo repository.
 
-   Use `--edit` for any release with something to tell users. It opens the PR titles in `$EDITOR` under a short
+   Use `--edit` for any release with something to tell users. It opens the changelog entry in `$EDITOR` under a short
    guide (removed before tagging): rewrite them as **Highlights** and **Fixes** in plain sentences, saying what
    someone can now do or will notice, most important first, with the opening words of each point in bold. Leave
    out release, CI and test changes. These notes are what the update window shows, and they head the release
    page.
 3. The tag starts `.github/workflows/release.yml`. It checks the tag is annotated and on `main`, runs the whole
    CI on that commit again unless its push CI already passed, then runs `scripts/release.sh X.Y.Z --publish`:
-   - archive a Release build with `MARKETING_VERSION` = the tag and build number = commit count. The Safari
+   - archive a Release build using the version and build number declared in the tagged `project.yml`. The Safari
      extension is built with the same version (`scripts/build-safari-extension.sh`), and the build stops if its
      `manifest.json` reports any other;
    - Developer ID export, signature check, notarize and staple the app and the DMG (built with
@@ -34,25 +36,25 @@ repository is bumped, so the app, its Safari extension and the Chrome/Firefox zi
    - sign the zip for Sparkle and write `appcast.xml`, with the tag's notes embedded as the release notes the
      update window shows;
    - create the GitHub release with, in the same step, the DMG, the zip, `appcast.xml` and the Homebrew cask
-     (`triwarden.rb`), so `/releases/latest` never lacks them. The page (`scripts/release-page.sh`) is the tag's
+     (`echo.rb`), so `/releases/latest` never lacks them. The page (`scripts/release-page.sh`) is the tag's
      notes, then GitHub's list of every pull request since the last release with authors and a Full Changelog
      link, then how to install or update. Preview it with `scripts/release-page.sh X.Y.Z notes.md`;
-   - push the cask to `Casks/triwarden.rb` in `sinhong2011/homebrew-tap`.
+   - push the cask to `Casks/echo.rb` in the configured Echo Homebrew tap.
    - start the **Site** workflow on `main`, so the website's version, size and download line show the new
      release (a release created by the workflow's token can't trigger it any other way). To redeploy the site
      by hand: **Actions › Site › Run workflow**.
 4. Installed copies with automatic checks on find the update through
-   `https://github.com/sinhong2011/triwarden/releases/latest/download/appcast.xml`. They verify the EdDSA
+   the configured Echo release repository’s appcast. They verify the EdDSA
    signature and the notarization, install, and relaunch. Everyone else gets it from **Check for Updates…**.
 5. Only when the extension itself changed, submit it to the Chrome Web Store and Firefox Add-ons:
-   **Actions › Publish browser extension**, with the release tag (e.g. `v0.11.0`). The zips are built from that
+   **Actions › Publish browser extension**, with the release tag (e.g. `echo-v0.1.0`). The zips are built from that
    tag with its version. Run it with **dry_run** first; after a real submission the zips that were sent
-   (`triwarden-extension-X.Y.Z-chrome.zip`, `-firefox.zip`, `-sources.zip`) are attached to that release as
+   (`echo-extension-X.Y.Z-chrome.zip`, `-firefox.zip`, `-sources.zip`) are attached to that release as
    the record of what each store received. People install from the stores, which the release page links. Each store reviews every upload, so skip this for app-only releases; the store version
    then jumps to the next submitted app version, which both stores accept.
 
-Local builds report version `0.0.0` (`project.yml`, `package.json`): only a release sets the real one.
-`CHANGELOG.md` is the history up to 0.10.0; later notes are on GitHub Releases.
+Local builds and releases report the declared Echo version and build. Run `make version` to inspect them.
+`CHANGELOG.md` records Echo updates and retains the inherited Triwarden history.
 
 ## Release notes
 
@@ -106,7 +108,7 @@ Create an environment named `release` (Settings › Environments) and add the se
 | `ASC_KEY_P8` | An App Store Connect API key (Users and Access › Integrations; role *Admin* — creating Developer ID provisioning profiles needs it), the .p8 contents |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID` | That key's ID and the issuer ID |
 | `SPARKLE_PRIVATE_KEY` | The contents of `sparkle-private-key.txt` from step 1 (then delete that file) |
-| `HOMEBREW_TAP_DEPLOY_KEY` | The private half of a write deploy key on `sinhong2011/homebrew-tap` (see [Homebrew](#homebrew)) |
+| `HOMEBREW_TAP_DEPLOY_KEY` | The private half of a write deploy key on `the configured Echo Homebrew tap` (see [Homebrew](#homebrew)) |
 
 For example:
 
@@ -118,34 +120,12 @@ gh secret set SPARKLE_PRIVATE_KEY --env release < sparkle-private-key.txt
 The API key lets CI create the Developer ID provisioning profiles (App Group, AutoFill, Safari extension) and
 notarize, without an Apple ID or password.
 
-### 3. Licenses (Fork-style: paid, never locked)
-
-Every feature works unregistered and there's no time limit. An unregistered official build asks at launch, no
-more than once a week and never in the first 30 days, whether the user wants to buy a license. Debug builds, and
-any build without `TW_STORE_URL`, never ask.
-
-Every purchased key is an Ed25519-signed payload. Triwarden verifies it on the Mac and makes no activation request.
-Stripe handles checkout; Komori validates the paid Checkout Session, signs one product-scoped key and sends it through
-Resend. Refunds are recorded by Komori, but an already-issued offline key cannot be revoked remotely.
-
-1. Keep the one-time Stripe product at **US$19.99**, quantity one. The live Managed Payments link is set as
-   `TW_STORE_URL` in `project.yml` and `CHECKOUT_URL` in `site/src/config.ts`. Keep both values identical.
-2. Keep Komori’s live `triwarden` product, Stripe price mapping and `triwarden-live` signing identity enabled. The
-   private seed belongs only in Komori’s fulfillment secret. `TW_LICENSE_PUBLIC_KEY` must match that identity.
-3. In Stripe, keep the Komori snapshot webhook enabled for Checkout completion, delayed payment, expiry and refund
-   events. Komori must run its API and fulfillment worker; the worker needs both private and egress networks.
-4. Before release, complete one real checkout. Confirm Stripe reports payment, Komori shows one paid order and issued
-   license, Resend accepts the email, and the emailed key activates in the release build without a network request.
-
-A key is for **one person** on all their Macs. It is not for resale or team sharing — see
-[LICENSE-TERMS.md](LICENSE-TERMS.md).
-
 ## Releasing by hand (fallback)
 
-On your Mac, with an Xcode account for team `FX3VR69P5K` and notary credentials in your keychain:
+On your Mac, with an Xcode account for team `8G65UZY233` and notary credentials in your keychain:
 
 ```bash
-xcrun notarytool store-credentials triwarden-notary --apple-id <you@example.com> --team-id FX3VR69P5K
+xcrun notarytool store-credentials echo-notary --apple-id <you@example.com> --team-id 8G65UZY233
 git checkout v0.3.0
 scripts/release.sh 0.3.0 --publish
 ```
@@ -156,11 +136,11 @@ creates it otherwise. To try a local build without notarizing or publishing:
 
 ## Homebrew
 
-Each release pushes its cask to `Casks/triwarden.rb` in
-[sinhong2011/homebrew-tap](https://github.com/sinhong2011/homebrew-tap), using the `HOMEBREW_TAP_DEPLOY_KEY` secret
+Each release pushes its cask to `Casks/echo.rb` in
+the configured Echo Homebrew tap, using the `HOMEBREW_TAP_DEPLOY_KEY` secret
 in the `release` environment: the private half of a deploy key that can write to that repository only. To replace
 it, make a new key pair, add the public key to the tap under Settings › Deploy keys with write access, and store the
-private key as that secret. Users run `brew install sinhong2011/tap/triwarden`. The cask also links `tw` onto the PATH. Homebrew users can update
+private key as that secret. An installation command becomes available once the Echo tap is configured. The cask also links `tw` onto the PATH. Homebrew users can update
 with `brew upgrade` or in the app; both work.
 
 ## CI and release gates
@@ -176,10 +156,9 @@ they do not replace the broader manual UI, browser interoperability or physical 
 [COMPATIBILITY.md](COMPATIBILITY.md) lists which server behaviour each of these covers, and what to check when a
 server changes its API.
 
-Release automation starts from a pushed `vX.Y.Z` tag. The workflow refuses a tag that is not on `main`. When the
+Release automation starts from a pushed `echo-vX.Y.Z` tag. The workflow refuses a tag that is not on `main`. When the
 tagged commit has no passing push CI (a tag pushed by hand, or a rebuild through **Actions › Release › Run
-workflow**), it runs the same CI against that exact commit before the release environment can be used. Releases
-before v0.11.0 have lightweight tags; rebuilding one writes its notes from the log.
+workflow**), it runs the same CI against that exact commit before the release environment can be used. Echo release tags must be annotated and match the project version.
 
 The Main ruleset requires a pull request and successful `VaultCore tests` and `Build app` checks with an
 up-to-date branch, and prevents branch deletion and force pushes. Site deployment has its own build dependency.

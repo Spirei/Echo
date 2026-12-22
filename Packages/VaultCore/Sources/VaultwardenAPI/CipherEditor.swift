@@ -1,11 +1,12 @@
 import TriCrypto
 import Foundation
+import Security
 
 /// What the user can change on an item. `nil` means "leave as is"; an empty string clears the field.
 public struct CipherEdit: Sendable, Equatable {
     public static func == (a: Self, b: Self) -> Bool {
         a.name == b.name && a.notes == b.notes && a.username == b.username && a.password == b.password && a.totp == b.totp
-            && a.uri == b.uri && a.uris == b.uris && a.favorite == b.favorite && a.folderId == b.folderId && a.properties == b.properties
+            && a.uri == b.uri && a.uris == b.uris && a.websiteEntries == b.websiteEntries && a.favorite == b.favorite && a.folderId == b.folderId && a.properties == b.properties
             && a.customFields == b.customFields && a.passkey == b.passkey
             && a.passkeyCounter?.credentialId == b.passkeyCounter?.credentialId && a.passkeyCounter?.counter == b.passkeyCounter?.counter
             && a.reprompt == b.reprompt
@@ -19,6 +20,7 @@ public struct CipherEdit: Sendable, Equatable {
     public var uri: String?
     /// Replaces every website. Nil leaves them as they are. An empty list clears them.
     public var uris: [String]?
+    public var websiteEntries: [WebsiteEntry]?
     public var favorite: Bool?
     /// `.some(nil)` moves the item out of any folder.
     public var folderId: String??
@@ -38,6 +40,17 @@ public struct CipherEdit: Sendable, Equatable {
                 totp: String? = nil, uri: String? = nil, favorite: Bool? = nil, folderId: String?? = nil) {
         self.name = name; self.notes = notes; self.username = username; self.password = password
         self.totp = totp; self.uri = uri; self.favorite = favorite; self.folderId = folderId
+    }
+}
+
+/// A decrypted website and its Bitwarden URI match detection value (nil uses the account default).
+public struct WebsiteEntry: Sendable, Hashable {
+    public var uri: String
+    public var match: Int?
+
+    public init(uri: String, match: Int? = nil) {
+        self.uri = uri
+        self.match = match
     }
 }
 
@@ -80,13 +93,25 @@ public enum CipherEditor {
     /// The JSON object holding each kind's properties.
     static func propertyObject(for type: Int) -> String? { Kind(rawValue: type)?.propertyObject }
 
-    /// A brand-new personal item.
-    public static func newCipher(kind: Kind, edit: CipherEdit, key: SymmetricKeyPair) throws -> Data {
-        var dict: [String: Any] = ["type": kind.rawValue, "favorite": false, "reprompt": 0]
+    /// A brand-new personal (or organization) item.
+    /// Personal items on V2 accounts (`key.isV2 == true`) use Bitwarden's `SealedCipherBlob` format with a fresh
+    /// per-item cipher key; legacy V1 accounts and organization vaults (`key.isV2 == false`) use field-level encryption.
+    public static func newCipher(kind: Kind, edit: CipherEdit, key: SymmetricKeyPair, now: Date = .now) throws -> Data {
+        var dict: [String: Any] = ["type": kind.rawValue, "favorite": edit.favorite ?? false, "reprompt": edit.reprompt == true ? 1 : 0]
+        if let folder = edit.folderId { dict["folderId"] = folder ?? NSNull() }
+        if key.isV2 {
+            var rawItemKey = Data(count: 64)
+            let rc = rawItemKey.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 64, $0.baseAddress!) }
+            guard rc == errSecSuccess else { throw CryptoError.commonCrypto(rc) }
+            let itemKey = try SymmetricKeyPair(combined: rawItemKey)
+            dict["key"] = try EncString.wrap(rawItemKey, with: key).description
+            dict["data"] = try CipherBlob(kind: kind, edit: edit, now: now).seal(key: itemKey)
+            return try JSONSerialization.data(withJSONObject: dict)
+        }
         if kind == .login { dict["login"] = [String: Any]() }
         if kind == .secureNote { dict["secureNote"] = ["type": 0] }
         if let object = propertyObject(for: kind.rawValue) { dict[object] = [String: Any]() }
-        try apply(edit, to: &dict, key: key, now: .now)
+        try apply(edit, to: &dict, key: key, now: now)
         return try JSONSerialization.data(withJSONObject: dict)
     }
 
@@ -95,13 +120,26 @@ public enum CipherEditor {
         guard var dict = normalize(try JSONSerialization.jsonObject(with: raw)) as? [String: Any] else {
             throw APIError.http(status: -1, message: "Malformed cipher")
         }
-        try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: (dict["name"] as? String)?.isEmpty == false)
+        let sealedData = dict["data"] as? String
+        let isBlob = CipherBlob.isSealedBlob(sealedData)
+        let supportedFields = sealedData?.isEmpty == false ? isBlob : (dict["name"] as? String)?.isEmpty == false
+        try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: supportedFields)
+        // Optimistic concurrency: the server rejects the edit if someone changed it meanwhile.
+        if let revision = dict["revisionDate"] { dict["lastKnownRevisionDate"] = revision }
+        if isBlob, let sealedData {
+            let original = try CipherBlob.unseal(sealedData, key: key)
+            guard original.kind?.rawValue == dict["type"] as? Int else { throw CompatibilityError.unavailableFields }
+            let blob = original.applying(edit, now: now)
+            dict["data"] = try blob.seal(key: key)
+            if let favorite = edit.favorite { dict["favorite"] = favorite }
+            if let reprompt = edit.reprompt { dict["reprompt"] = reprompt ? 1 : 0 }
+            if let folder = edit.folderId { dict["folderId"] = folder ?? NSNull() }
+            return try JSONSerialization.data(withJSONObject: dict)
+        }
         // Bitwarden's server also returns the item's fields as one `data` blob. Sent back, it wins over the fields we
         // changed: the server answers 200 and keeps the old password and passkey (issue #294). We edit the fields
         // themselves, so the stale copy never goes back.
         dict.removeValue(forKey: "data")
-        // Optimistic concurrency: the server rejects the edit if someone changed it meanwhile.
-        if let revision = dict["revisionDate"] { dict["lastKnownRevisionDate"] = revision }
         try apply(edit, to: &dict, key: key, now: now)
         return try JSONSerialization.data(withJSONObject: dict)
     }
@@ -114,7 +152,10 @@ public enum CipherEditor {
         guard let dict = normalize(try JSONSerialization.jsonObject(with: raw)) as? [String: Any] else {
             throw APIError.http(status: -1, message: "Malformed cipher")
         }
-        try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: (dict["name"] as? String)?.isEmpty == false)
+        let sealedData = dict["data"] as? String
+        let isBlob = CipherBlob.isSealedBlob(sealedData)
+        let supportedFields = sealedData?.isEmpty == false ? isBlob : (dict["name"] as? String)?.isEmpty == false
+        try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: supportedFields)
         // Attachments keep their files: each one's own key is unwrapped and wrapped again with the organization key
         // (`attachments2`). Very old attachments have no key of their own (the file is encrypted with the item's key);
         // those would need re-uploading, so the move is refused.
@@ -131,7 +172,12 @@ public enum CipherEditor {
         let fields = ["type", "folderId", "name", "notes", "fields", "login", "card", "identity", "secureNote", "sshKey",
                       "bankAccount", "driversLicense", "passport", "favorite", "reprompt", "passwordHistory"]
         var plain: [String: Any] = [:]
-        for k in fields { if let v = dict[k], !(v is NSNull) { plain[k] = CipherFields.decrypt(v, key: key, field: k) } }
+        if isBlob, let sealedData {
+            let projected = try CipherBlob.unseal(sealedData, key: key).plainDictionary(metadata: dict)
+            for k in fields { if let v = projected[k], !(v is NSNull) { plain[k] = v } }
+        } else {
+            for k in fields { if let v = dict[k], !(v is NSNull) { plain[k] = CipherFields.decrypt(v, key: key, field: k) } }
+        }
         guard var out = try CipherFields.encrypt(plain, key: organizationKey) as? [String: Any] else {
             throw APIError.http(status: -1, message: "encode")
         }
@@ -144,18 +190,30 @@ public enum CipherEditor {
 
     public enum ShareError: Error { case hasAttachments } // only legacy attachments, without their own key
 
+    private static func rawCipherData(_ c: [String: Any]) -> Data? {
+        let type = (c["type"] ?? c["Type"]) as? Int
+        // Unknown schemas are opaque: even changing the casing of a nested key can corrupt them.
+        let named = ((c["name"] ?? c["Name"]) as? String)?.isEmpty == false
+        let sealed = CipherBlob.isSealedBlob((c["data"] ?? c["Data"]) as? String)
+        let raw = (!named && !sealed) || type.flatMap(Kind.init(rawValue:)) == nil ? c : (normalize(c) as? [String: Any] ?? c)
+        return try? JSONSerialization.data(withJSONObject: raw)
+    }
+
+    /// Extracts one cipher's raw JSON from a sync payload on demand, avoiding normalizing every cipher during sync.
+    public static func rawCipher(id: String, fromSync data: Data) -> Data? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let ciphers = (root["ciphers"] ?? root["Ciphers"]) as? [[String: Any]],
+              let c = ciphers.first(where: { (($0["id"] ?? $0["Id"]) as? String) == id }) else { return nil }
+        return rawCipherData(c)
+    }
+
     /// Extracts each cipher's raw JSON from a sync payload, keyed by id.
     public static func rawCiphers(fromSync data: Data) -> [String: Data] {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let ciphers = (root["ciphers"] ?? root["Ciphers"]) as? [[String: Any]] else { return [:] }
         var out: [String: Data] = [:]
         for c in ciphers {
-            let type = (c["type"] ?? c["Type"]) as? Int
-            // Unknown schemas are opaque: even changing the casing of a nested key can corrupt them.
-            let named = ((c["name"] ?? c["Name"]) as? String)?.isEmpty == false
-            let raw = !named || type.flatMap(Kind.init(rawValue:)) == nil ? c : (normalize(c) as? [String: Any] ?? c)
-            if let id = (c["id"] ?? c["Id"]) as? String,
-               let d = try? JSONSerialization.data(withJSONObject: raw) { out[id] = d }
+            if let id = (c["id"] ?? c["Id"]) as? String, let d = rawCipherData(c) { out[id] = d }
         }
         return out
     }
@@ -197,7 +255,13 @@ public enum CipherEditor {
             }
             login["password"] = try enc(password)
         }
-        if let uris = edit.uris {
+        if let entries = edit.websiteEntries {
+            login["uris"] = try entries.compactMap { entry -> [String: Any]? in
+                let uri = entry.uri.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !uri.isEmpty else { return nil }
+                return ["uri": try enc(uri), "match": entry.match.map { $0 as Any } ?? NSNull()]
+            }
+        } else if let uris = edit.uris {
             let existing = login["uris"] as? [[String: Any]] ?? []
             var matchFor: [String: Any] = [:]
             for row in existing {
@@ -234,7 +298,10 @@ public enum CipherEditor {
             ] as [String: Any]]
         }
         if let (id, counter) = edit.passkeyCounter, var creds = login["fido2Credentials"] as? [[String: Any]] {
-            for i in creds.indices where dec(creds[i]["credentialId"]) == id { creds[i]["counter"] = try enc(String(counter)) }
+            for i in creds.indices where dec(creds[i]["credentialId"]) == id {
+                let previous = dec(creds[i]["counter"]).flatMap(Int.init) ?? 0
+                creds[i]["counter"] = try enc(String(max(previous, counter)))
+            }
             login["fido2Credentials"] = creds
         }
         dict["login"] = login

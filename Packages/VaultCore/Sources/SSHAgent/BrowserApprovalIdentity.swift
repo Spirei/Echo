@@ -42,8 +42,8 @@ public enum BrowserApprovalIdentity {
 
     /// The first `.app` bundle walking from `startPID` (the parent of `tw`) that is not `skipBundlePath`.
     ///
-    /// `tw` lives inside Triwarden.app, so a walk that starts at `tw` itself would name the app, not the
-    /// browser. Callers start at the parent, and pass Triwarden's bundle path so a helper in between cannot
+    /// `tw` lives inside Echo.app, so a walk that starts at `tw` itself would name the app, not the
+    /// browser. Callers start at the parent, and pass Echo's bundle path so a helper in between cannot
     /// point back at us.
     public static func parentApp(startPID: Int32, skipBundlePath: String?, lookup: (Int32) -> ProcessNode?) -> (pid: Int32, path: String)? {
         var current = startPID

@@ -5,9 +5,9 @@ public struct SavedToolSelection {
     public let profiles: [SecretsProfile]
 
     public init(profiles: [SecretsProfile]) throws {
-        guard !profiles.isEmpty else { throw SecretsFailure("No saved tools. Open Tools in Triwarden to add a tool.") }
+        guard !profiles.isEmpty else { throw SecretsFailure("No saved tools. Open Tools in Echo to add a tool.") }
         guard profiles.count <= 64, Set(profiles.map(\.name)).count == profiles.count else {
-            throw SecretsFailure("Open Tools in Triwarden to repair the saved tool list.")
+            throw SecretsFailure("Open Tools in Echo to repair the saved tool list.")
         }
         for profile in profiles { try profile.validate() }
         self.profiles = profiles.sorted { lhs, rhs in

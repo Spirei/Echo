@@ -93,6 +93,33 @@ public struct SyncResponse: Decodable, Sendable {
     public let ciphers: [Cipher]
     public let folders: [Folder]?
     public let collections: [Collection]?
+    /// Decoded tolerantly so a malformed Send never breaks the vault.
+    public let sends: [SendResponse]?
+    /// Decoded tolerantly so malformed domain rules never break the vault.
+    public let domains: Domains?
+
+    public struct Domains: Decodable, Sendable, Equatable {
+        public struct Global: Decodable, Sendable, Equatable {
+            public let type: Int?
+            public let domains: [String]?
+            public let excluded: Bool?
+        }
+
+        public let equivalentDomains: [[String]]?
+        public let globalEquivalentDomains: [Global]?
+    }
+
+    enum CodingKeys: String, CodingKey { case profile, ciphers, folders, collections, sends, domains }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        profile = try c.decode(Profile.self, forKey: .profile)
+        ciphers = try c.decode([Cipher].self, forKey: .ciphers)
+        folders = try c.decodeIfPresent([Folder].self, forKey: .folders)
+        collections = try c.decodeIfPresent([Collection].self, forKey: .collections)
+        sends = try? c.decodeIfPresent([SendResponse].self, forKey: .sends)
+        domains = try? c.decodeIfPresent(Domains.self, forKey: .domains)
+    }
 
     public struct Folder: Decodable, Sendable {
         public let id: String
@@ -150,7 +177,13 @@ public struct SyncResponse: Decodable, Sendable {
         public var canImportExport: Bool { type == 0 || type == 1 || permissions?.accessImportExport == true }
     }
 
-    public struct Cipher: Decodable, Sendable, Identifiable {
+    public struct Cipher: Decodable, Sendable, Identifiable, Equatable {
+        /// Decode a single item returned by `/ciphers/{id}/details` using the same spelling rules as sync.
+        public static func decode(_ data: Data) throws(APIError) -> Cipher {
+            do { return try JSONDecoder.vaultwarden.decode(Cipher.self, from: data) }
+            catch { throw .http(status: -1, message: "Unexpected cipher payload") }
+        }
+
         public let id: String
         public let type: Int
         public let organizationId: String?
@@ -159,9 +192,13 @@ public struct SyncResponse: Decodable, Sendable {
         public let folderId: String?
         public let collectionIds: [String]?
         public let name: String
-        /// A null or absent field-level name can signal a sealed blob or a restricted item.
+        /// Sealed V2 cipher blob JSON (`{"format_version":1,"wrapped_cek":…,"envelope":…}`), when present.
+        public let data: String?
+        /// True when `data` holds a supported Bitwarden V2 `SealedCipherBlob`.
+        public var isSealedBlob: Bool { CipherBlob.isSealedBlob(data) }
+        /// A null or absent field-level name can signal an unsupported sealed blob or a restricted item.
         /// Keep it in the raw sync without interpreting any fields as credentials.
-        public var hasFieldData: Bool { !name.isEmpty }
+        public var hasFieldData: Bool { data == nil || data?.isEmpty == true ? !name.isEmpty : isSealedBlob }
         public let notes: String?
         public let login: Login?
         public let card: Card?
@@ -182,7 +219,7 @@ public struct SyncResponse: Decodable, Sendable {
         public var passwordHistory: [PasswordHistoryEntry]? = nil
 
         enum CodingKeys: String, CodingKey {
-            case id, type, organizationId, key, folderId, collectionIds, name, notes, login, card, identity, sshKey
+            case id, type, organizationId, key, folderId, collectionIds, name, data, notes, login, card, identity, sshKey
             case bankAccount, driversLicense, passport
             case fields, attachments, favorite, deletedDate, revisionDate, creationDate, archivedDate, reprompt, passwordHistory
         }
@@ -192,6 +229,8 @@ public struct SyncResponse: Decodable, Sendable {
             id = try c.decode(String.self, forKey: .id)
             type = try c.decode(Int.self, forKey: .type)
             name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+            // Older servers (e.g. Vaultwarden 1.30.5) send `data` as a legacy JSON object rather than a sealed string.
+            data = (try? c.decodeIfPresent(String.self, forKey: .data)) ?? nil
             organizationId = try c.decodeIfPresent(String.self, forKey: .organizationId)
             key = try c.decodeIfPresent(String.self, forKey: .key)
             folderId = try c.decodeIfPresent(String.self, forKey: .folderId)
@@ -204,30 +243,32 @@ public struct SyncResponse: Decodable, Sendable {
             reprompt = try c.decodeIfPresent(Int.self, forKey: .reprompt)
             // Unknown payloads are opaque even if they reuse one of today's property names with a new shape.
             // Keep them in the raw sync data without making the rest of the vault fail to decode.
-            let supported = !name.isEmpty && CipherEditor.Kind(rawValue: type) != nil
-            notes = supported ? try c.decodeIfPresent(String.self, forKey: .notes) : nil
-            login = supported ? try c.decodeIfPresent(Login.self, forKey: .login) : nil
-            card = supported ? try c.decodeIfPresent(Card.self, forKey: .card) : nil
-            identity = supported ? try c.decodeIfPresent(Identity.self, forKey: .identity) : nil
-            sshKey = supported ? try c.decodeIfPresent(SSHKey.self, forKey: .sshKey) : nil
-            document = switch supported ? CipherEditor.Kind(rawValue: type) : nil {
+            let knownType = CipherEditor.Kind(rawValue: type) != nil
+            let legacyFields = data?.isEmpty != false && !name.isEmpty && knownType
+            let supported = (legacyFields || CipherBlob.isSealedBlob(data)) && knownType
+            notes = legacyFields ? try c.decodeIfPresent(String.self, forKey: .notes) : nil
+            login = legacyFields ? try c.decodeIfPresent(Login.self, forKey: .login) : nil
+            card = legacyFields ? try c.decodeIfPresent(Card.self, forKey: .card) : nil
+            identity = legacyFields ? try c.decodeIfPresent(Identity.self, forKey: .identity) : nil
+            sshKey = legacyFields ? try c.decodeIfPresent(SSHKey.self, forKey: .sshKey) : nil
+            document = switch legacyFields ? CipherEditor.Kind(rawValue: type) : nil {
             case .bankAccount: try c.decodeIfPresent(DocumentProperties.self, forKey: .bankAccount)
             case .driversLicense: try c.decodeIfPresent(DocumentProperties.self, forKey: .driversLicense)
             case .passport: try c.decodeIfPresent(DocumentProperties.self, forKey: .passport)
             default: nil
             }
-            fields = supported ? try c.decodeIfPresent([Field].self, forKey: .fields) : nil
+            fields = legacyFields ? try c.decodeIfPresent([Field].self, forKey: .fields) : nil
             attachments = supported ? try c.decodeIfPresent([Attachment].self, forKey: .attachments) : nil
-            passwordHistory = supported ? try c.decodeIfPresent([PasswordHistoryEntry].self, forKey: .passwordHistory) : nil
+            passwordHistory = legacyFields ? try c.decodeIfPresent([PasswordHistoryEntry].self, forKey: .passwordHistory) : nil
         }
     }
 
-    public struct PasswordHistoryEntry: Decodable, Sendable {
+    public struct PasswordHistoryEntry: Decodable, Sendable, Equatable {
         public let password: String?
         public let lastUsedDate: String?
     }
 
-    public struct Login: Decodable, Sendable {
+    public struct Login: Decodable, Sendable, Equatable {
         public let username: String?
         public let password: String?
         public let totp: String?
@@ -237,7 +278,7 @@ public struct SyncResponse: Decodable, Sendable {
         public var passwordRevisionDate: String? = nil
     }
 
-    public struct Card: Decodable, Sendable {
+    public struct Card: Decodable, Sendable, Equatable {
         public let cardholderName: String?
         public let brand: String?
         public let number: String?
@@ -246,7 +287,7 @@ public struct SyncResponse: Decodable, Sendable {
         public let code: String?
     }
 
-    public struct Identity: Decodable, Sendable {
+    public struct Identity: Decodable, Sendable, Equatable {
         public let title: String?
         public let firstName: String?
         public let middleName: String?
@@ -268,7 +309,7 @@ public struct SyncResponse: Decodable, Sendable {
 
     /// File metadata. `fileName` and `key` are EncStrings under the item key; `key` (absent on very old
     /// attachments) is the attachment's own key, which encrypts the file contents.
-    public struct Attachment: Decodable, Sendable {
+    public struct Attachment: Decodable, Sendable, Equatable {
         public let id: String
         public let url: String?
         public let fileName: String?
@@ -299,7 +340,7 @@ public struct SyncResponse: Decodable, Sendable {
     }
 
     /// Custom field. `type`: 0 text, 1 hidden, 2 boolean, 3 linked.
-    public struct Field: Decodable, Sendable {
+    public struct Field: Decodable, Sendable, Equatable {
         public let name: String?
         public let value: String?
         public let type: Int
@@ -307,7 +348,7 @@ public struct SyncResponse: Decodable, Sendable {
 
     /// A document's properties (EncStrings) by API name. Values that aren't strings — a shape a newer server might
     /// send — are skipped here and stay as they are in the raw cipher.
-    public struct DocumentProperties: Decodable, Sendable {
+    public struct DocumentProperties: Decodable, Sendable, Equatable {
         public let values: [String: String]
 
         public init(values: [String: String]) { self.values = values }
@@ -334,14 +375,14 @@ public struct SyncResponse: Decodable, Sendable {
         }
     }
 
-    public struct SSHKey: Decodable, Sendable {
+    public struct SSHKey: Decodable, Sendable, Equatable {
         public let privateKey: String?
         public let publicKey: String?
         public let keyFingerprint: String?
     }
 
     /// A stored passkey; every field but `creationDate` is an EncString.
-    public struct Fido2Credential: Decodable, Sendable {
+    public struct Fido2Credential: Decodable, Sendable, Equatable {
         public let credentialId: String?
         public let keyType: String?
         public let keyAlgorithm: String?
@@ -357,8 +398,9 @@ public struct SyncResponse: Decodable, Sendable {
         public let creationDate: String?
     }
 
-    public struct URI: Decodable, Sendable {
+    public struct URI: Decodable, Sendable, Equatable {
         public let uri: String?
+        public let match: Int?
     }
 }
 
@@ -366,9 +408,27 @@ public struct SyncResponse: Decodable, Sendable {
 public struct ServerConfig: Decodable, Sendable, Equatable {
     public let version: String?
     public let server: Server?
+    let featureStates: FeatureStates?
 
     public struct Server: Decodable, Sendable, Equatable {
         public let name: String?
+    }
+
+    /// One flag from `featureStates`; other keys and non-bool values are ignored.
+    struct FeatureStates: Decodable, Sendable, Equatable {
+        let passwordPreloginFromSdk: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case passwordPreloginFromSdk = "pm-27060-password-prelogin-from-sdk"
+        }
+
+        init(from decoder: any Decoder) throws {
+            guard let c = try? decoder.container(keyedBy: CodingKeys.self) else {
+                passwordPreloginFromSdk = nil
+                return
+            }
+            passwordPreloginFromSdk = try? c.decodeIfPresent(Bool.self, forKey: .passwordPreloginFromSdk)
+        }
     }
 
     /// "Vaultwarden" for self-hosted Vaultwarden, otherwise "Bitwarden".
@@ -418,11 +478,11 @@ extension APIError: LocalizedError {
         case .captchaRequired:
             return String(localized: "Bitwarden asked for a captcha. Log in once at vault.bitwarden.com from this network, then try again.", bundle: .main)
         case .accountVerificationFailed:
-            return String(localized: "Triwarden couldn’t verify this account’s encryption keys. Try signing in again or use the Bitwarden web vault.", bundle: .main)
+            return String(localized: "Echo couldn’t verify this account’s encryption keys. Try signing in again or use the Bitwarden web vault.", bundle: .main)
         case .invalidClientVersion:
-            return String(localized: "This account uses newer encryption. Update Triwarden or use the Bitwarden web vault.", bundle: .main)
+            return String(localized: "This account uses newer encryption. Update Echo or use the Bitwarden web vault.", bundle: .main)
         case .unsupportedKDF(let kdf):
-            return String(localized: "The server uses a key-derivation setting Triwarden doesn't support (\(kdf)).", bundle: .main)
+            return String(localized: "The server uses a key-derivation setting Echo doesn't support (\(kdf)).", bundle: .main)
         case .missingUserKey:
             return String(localized: "The server didn't send this account's encryption key.", bundle: .main)
         case .crypto(let error):

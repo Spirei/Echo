@@ -7,7 +7,7 @@ import Security
 /// Injectable service names let signed-app self-tests use their own disposable record.
 @MainActor
 struct SecretsProfileConfirmation {
-    var service = "io.github.sinhong2011.triwarden.secrets-profile-revision.v1"
+    var service = "com.spire.echo.secrets-profile-revision.v1"
     var accessGroup = Keychain.accessGroup
 
     private var query: [String: Any] {

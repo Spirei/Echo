@@ -7,7 +7,7 @@ struct WebsiteDetailRow: View {
     @State private var openHovered = false
 
     private var url: URL? {
-        URL(string: address.contains("://") ? address : "https://" + address)
+        VaultItem.webURL(address)
     }
 
     var body: some View {
@@ -39,8 +39,7 @@ struct WebsiteDetailRow: View {
     private var actions: some View {
         HStack(spacing: 8) {
             DetailCopyButton(value: address,
-                             label: index == 0 ? String(localized: "Website") : String(localized: "Website \(index + 1)"),
-                             plain: true)
+                             label: index == 0 ? String(localized: "Website") : String(localized: "Website \(index + 1)"))
             Button {
                 if let url { NSWorkspace.shared.open(url) }
             } label: {

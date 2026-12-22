@@ -1,20 +1,20 @@
 {
-  "extName": "Triwarden",
+  "extName": "Echo",
   "locale": "zh-CN",
-  "extDescription": "从 Triwarden 保险库填充并保存登录信息。填充时会在应用中要求 Touch ID。",
+  "extDescription": "从 Echo 保险库填充并保存登录信息。填充时会在应用中要求 Touch ID。",
   "cmdFillLogin": "填充此页面的登录信息或一次性验证码",
 
-  "noAnswer": "Triwarden 没有响应。",
-  "unavailable": "无法使用 Triwarden。",
+  "noAnswer": "Echo 没有响应。",
+  "unavailable": "无法使用 Echo。",
   "dismiss": "关闭",
 
   "bridge": {
-    "appNotRunning": "Triwarden 未在运行 — 请打开 Triwarden 以使用浏览器扩展。",
+    "appNotRunning": "Echo 未在运行 — 请打开 Echo 以使用浏览器扩展。",
     "connectionDisabled": "此连接已在“设置 › 浏览器”或“开发者”中关闭。"
   },
 
   "overlay": {
-    "fillWithTriwarden": "用 Triwarden 填充",
+    "fillWithEcho": "用 Echo 填充",
     "lookingForLogins": "正在查找登录信息…",
     "noLogins": "此网站没有登录信息。",
     "noLoginsShort": "此网站没有登录信息",
@@ -28,7 +28,7 @@
     "hintFill": "填充",
     "hintClose": "关闭",
     "codeValidFor": "验证码还剩 $1 秒有效",
-    "openToUnlock": "打开 Triwarden",
+    "openToUnlock": "打开 Echo",
     "codeCopied": "已复制验证码",
     "youSignInWith": "你上次使用 $1 登录此网站",
     "signInCard": "登录方式"
@@ -43,7 +43,7 @@
 
   "gen": {
     "suggestPassword": "建议一组强密码",
-    "suggestPasswordAria": "用 Triwarden 建议一组强密码",
+    "suggestPasswordAria": "用 Echo 建议一组强密码",
     "suggestedPassword": "建议密码",
     "suggestedPassphrase": "建议密码短语",
     "dragToMove": "拖动以移动",
@@ -81,11 +81,11 @@
     "increase": "增加$1",
     "yourEmails": "你的电子邮件",
     "suggestUsername": "建议用户名",
-    "chooseEmailAria": "用 Triwarden 选择电子邮件",
-    "suggestUsernameAria": "用 Triwarden 建议用户名",
+    "chooseEmailAria": "用 Echo 选择电子邮件",
+    "suggestUsernameAria": "用 Echo 建议用户名",
     "lookingForEmails": "正在查找你的电子邮件…",
-    "updateAppForNames": "请更新 Triwarden 以建议用户名和电子邮件。",
-    "unlockForEmails": "解锁 Triwarden 以查看你的电子邮件。",
+    "updateAppForNames": "请更新 Echo 以建议用户名和电子邮件。",
+    "unlockForEmails": "解锁 Echo 以查看你的电子邮件。",
     "privateAddress": "私密地址",
     "newUsername": "新用户名",
     "privateAddressDetail": "邮件仍会送到你的收件箱",
@@ -99,11 +99,11 @@
     "updateFor": "更新“$1”的密码?",
     "noUsername": "无用户名",
     "rememberSignIn": "记住你使用 $1 登录吗?",
-    "close": "关闭(保留在 Triwarden 中)",
+    "close": "关闭(保留在 Echo 中)",
     "notNow": "以后再说",
     "save": "保存",
     "update": "更新",
-    "saved": "已保存到 Triwarden。",
+    "saved": "已保存到 Echo。",
     "savedTo": "已保存到 $1。",
     "toAccount": "保存到 $1",
     "chooseAccount": "保存到账户",

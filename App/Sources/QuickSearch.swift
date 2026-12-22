@@ -11,7 +11,7 @@ struct Shortcut: Codable, Equatable {
     var key: String
 
     /// ⇧⌘Space by default: free in macOS and most apps (a global ⌘K would take ⌘K from every app). The same key
-    /// opens the palette in Triwarden's own window; there is no separate in-app key.
+    /// opens the palette in Echo's own window; there is no separate in-app key.
     static let paletteDefault = Shortcut(keyCode: UInt32(kVK_Space), modifiers: UInt32(cmdKey | shiftKey), key: "Space")
 
     /// Each key on its own, for keycaps: ⌃ ⌥ ⇧ ⌘ then the key.
@@ -67,7 +67,7 @@ struct Shortcut: Codable, Equatable {
 
 /// What a system-wide shortcut does. Each has its own Carbon hotkey id.
 enum GlobalAction: String, CaseIterable, Identifiable {
-    case palette, fill, showWindow, generate, lock
+    case palette, fill, showWindow, generate, lock, settings
 
     var id: Self { self }
 
@@ -75,9 +75,10 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         switch self {
         case .palette: "Command palette"
         case .fill: "Fill this page or app"
-        case .showWindow: "Show Triwarden"
+        case .showWindow: "Show Echo"
         case .generate: "Copy a new password"
         case .lock: "Lock vault"
+        case .settings: "Open Settings"
         }
     }
 
@@ -88,6 +89,7 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         case .showWindow: "Brings the vault window forward."
         case .generate: "With your generator settings, straight to the clipboard."
         case .lock: "Locks every account."
+        case .settings: "Opens Echo Settings from any app while the vault is unlocked."
         }
     }
 
@@ -95,7 +97,7 @@ enum GlobalAction: String, CaseIterable, Identifiable {
         switch self {
         case .palette: .paletteDefault
         case .fill: Shortcut(keyCode: UInt32(kVK_ANSI_Backslash), modifiers: UInt32(cmdKey | optionKey), key: "\\")
-        case .showWindow, .generate, .lock: nil
+        case .showWindow, .generate, .lock, .settings: nil
         }
     }
 
@@ -194,11 +196,15 @@ final class QuickSearchController {
     private var openingHeight: CGFloat?
     /// Set by show(): the first fit after it centers the card on this area, if the height turned out different.
     private var openingArea: NSRect?
+    private var remembersThisOpening = true
     /// Where the controller last put the top edge's middle. If the panel's differs at close, the user dragged it.
     private var placedAnchor: NSPoint?
     /// Shrink and grow share one ease. `animator().setFrame` only visibly grows a clear panel.
     private var frameTarget: NSRect?
     private var frameTimer: Timer?
+    private var pendingMeasurement: CGSize?
+    private var lastRequestedSize: CGSize?
+    private var measurementScheduled = false
 
     init(model: AppModel) { self.model = model }
 
@@ -220,15 +226,16 @@ final class QuickSearchController {
     func show() {
         // Called from another app: note it (and its page) before we take focus. From our own window there is no
         // detour to return from.
-        let fromOwnWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true
+        let ownWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true ? NSApp.keyWindow : nil
+        let fromOwnWindow = ownWindow != nil
         if fromOwnWindow { model.foreground = nil } else { model.captureForeground() }
         let panel = self.panel ?? makePanel()
         self.panel = panel
         // Follow the app's Appearance setting, not just the system's.
         panel.appearance = AppearanceSetting.current.nsAppearance
-        place(panel)
+        place(panel, parent: ownWindow)
         panel.ignoresMouseEvents = false
-        // Over another app the panel takes the keyboard without activating Triwarden (it's a non-activating panel,
+        // Over another app the panel takes the keyboard without activating Echo (it's a non-activating panel,
         // like Spotlight): activating would be slower and would bring the vault window forward too.
         if fromOwnWindow { NSApp.activate() }
         panel.makeKeyAndOrderFront(nil)
@@ -250,6 +257,7 @@ final class QuickSearchController {
         frameTimer?.invalidate()
         frameTimer = nil
         frameTarget = nil
+        pendingMeasurement = nil
         rememberDraggedPosition(of: panel)
         resignWatch?.cancel(); resignWatch = nil
         fillWatch?.cancel(); fillWatch = nil
@@ -275,17 +283,21 @@ final class QuickSearchController {
         panel.isMovableByWindowBackground = true
         // Not hidesOnDeactivate: that hides it at once. Losing key to another window, the desktop, or another app
         // closes it through close(). The system Fill a password sheet is the exception:
-        // choosing Triwarden… or Passwords… on the master-password field opens that sheet, and the palette stays.
+        // choosing Echo… or Passwords… on the master-password field opens that sheet, and the palette stays.
         panel.hidesOnDeactivate = false
         resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel,
                                                                 queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.notePaletteResignKey() }
         }
         let hosting = NSHostingView(rootView: CommandPalette(close: { [weak self] in self?.close() },
-            sizeChanged: { [weak self] size in self?.resizePanel(to: size) })
+            sizeChanged: { [weak self] size in self?.schedulePanelResize(to: size) })
             .environment(model)
+            .modifier(ReducedMotionPolicy())
             .modifier(LiveAppearance())
             .tracksWindowVisibility()) // the palette stays built while it's hidden, its highlighted row too
+        // This panel owns its frame. Letting NSHostingView also adjust the window's min/max sizes can
+        // invalidate constraints during a layout pass and drive the AppKit constraint-update loop.
+        hosting.sizingOptions = []
         hosting.wantsLayer = true
         hosting.layer?.cornerRadius = 22
         hosting.layer?.masksToBounds = true
@@ -293,15 +305,33 @@ final class QuickSearchController {
         return panel
     }
 
+    /// Geometry callbacks can arrive while NSHostingView is updating its constraints. Apply only the latest
+    /// measurement after that pass has returned, and round to points to avoid subpixel feedback.
+    private func schedulePanelResize(to size: CGSize) {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return }
+        pendingMeasurement = CGSize(width: size.width.rounded(), height: size.height.rounded(.up))
+        guard !measurementScheduled else { return }
+        measurementScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            measurementScheduled = false
+            guard let size = pendingMeasurement else { return }
+            pendingMeasurement = nil
+            resizePanel(to: size)
+        }
+    }
+
     /// Fit the window to the visible card. A fixed transparent canvas also gets dimmed by AppKit sheets.
     private func resizePanel(to size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
         let firstFit = preferredSize == nil
+        let opening = openingArea
         preferredSize = size
         guard let panel, panel.attachedSheet == nil, !holdingForFill else { return }
+        // An easing animation has already been scheduled for this size. Do not re-target it every frame.
+        if lastRequestedSize == size && opening == nil { return }
+        lastRequestedSize = size
         let frame = panel.frame
         // The first fit after opening is the empty query's card: center that one, and remember its height.
-        let opening = openingArea
         if opening != nil { openingArea = nil; openingHeight = size.height }
         guard abs(frame.width - size.width) > 0.5 || abs(frame.height - size.height) > 0.5 else { return }
         // Otherwise keep the top edge (the search field) where it is, so the results grow and shrink below it.
@@ -316,7 +346,7 @@ final class QuickSearchController {
         }
         // The first measurement just replaces the placeholder. Later changes ease in both directions.
         if opening != nil { placedAnchor = NSPoint(x: rect.midX, y: rect.maxY) }
-        let ease = panel.isVisible && !firstFit && opening == nil && Motion.plays && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let ease = panel.isVisible && !firstFit && opening == nil && Motion.plays && !Motion.isReduced
         if ease {
             easeFrame(of: panel, to: rect)
         } else {
@@ -334,7 +364,12 @@ final class QuickSearchController {
         guard frameTimer == nil else { return }
         frameTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
             let done = MainActor.assumeIsolated { () -> Bool in
-                guard let self, let panel = self.panel, let target = self.frameTarget else { return true }
+                guard let self else { return true }
+                guard let panel = self.panel, panel.isVisible, let target = self.frameTarget else {
+                    self.frameTimer = nil
+                    self.frameTarget = nil
+                    return true
+                }
                 let current = panel.frame
                 let dx = target.minX - current.minX
                 let dy = target.minY - current.minY
@@ -357,11 +392,20 @@ final class QuickSearchController {
         }
     }
 
-    /// Where the palette opens: where the user last dragged it (with Remember position on), otherwise centered on
-    /// the screen under the pointer.
-    private func place(_ panel: NSPanel) {
+    /// Center in the vault's window when opened there. Global invocations still follow the pointer or remembered spot.
+    private func place(_ panel: NSPanel, parent: NSWindow?) {
         let size = CGSize(width: preferredSize?.width ?? panel.frame.width,
                           height: openingHeight ?? preferredSize?.height ?? panel.frame.height)
+        remembersThisOpening = parent == nil
+        if let parent {
+            let bounds = parent.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? parent.frame
+            let area = parent.frame.intersection(bounds)
+            let center = area.isEmpty ? parent.frame : area
+            openingArea = center
+            setFrame(of: panel, NSRect(x: center.midX - size.width / 2, y: center.midY - size.height / 2,
+                                       width: size.width, height: size.height), within: bounds)
+            return
+        }
         if UserDefaults.standard.bool(forKey: Pref.rememberPalettePosition), let anchor = Self.savedAnchor,
            let screen = NSScreen.screens.first(where: { NSMouseInRect(NSPoint(x: anchor.x, y: anchor.y - 1), $0.visibleFrame, false) }) {
             openingArea = nil
@@ -383,6 +427,7 @@ final class QuickSearchController {
         rect.origin.y = min(max(rect.origin.y, bounds.minY), max(bounds.minY, bounds.maxY - rect.height))
         frameTimer?.invalidate(); frameTimer = nil; frameTarget = nil
         panel.setFrame(rect, display: false)
+        lastRequestedSize = rect.size
         placedAnchor = NSPoint(x: rect.midX, y: rect.maxY)
     }
 
@@ -395,7 +440,7 @@ final class QuickSearchController {
 
     /// Only a drag counts: a palette that was never moved keeps opening on the screen under the pointer.
     private func rememberDraggedPosition(of panel: NSPanel) {
-        guard UserDefaults.standard.bool(forKey: Pref.rememberPalettePosition), let placedAnchor else { return }
+        guard remembersThisOpening, UserDefaults.standard.bool(forKey: Pref.rememberPalettePosition), let placedAnchor else { return }
         let anchor = NSPoint(x: panel.frame.midX, y: panel.frame.maxY)
         guard hypot(anchor.x - placedAnchor.x, anchor.y - placedAnchor.y) > 2 else { return }
         UserDefaults.standard.set("\(anchor.x),\(anchor.y)", forKey: Pref.palettePosition)

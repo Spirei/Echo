@@ -1,6 +1,6 @@
 # Dev server
 
-A disposable Vaultwarden environment for developing and testing Triwarden. It runs on the
+A disposable Vaultwarden environment for developing and testing Echo. It runs on the
 `m1pro` dev box (OrbStack/Docker) and is driven from your Mac with `dev.sh`.
 
 | Endpoint | What |
@@ -23,7 +23,7 @@ A disposable Vaultwarden environment for developing and testing Triwarden. It ru
 
 ## Test accounts
 
-All use the password `chiikawa-dev-password` (dev only — override with `TRIWARDEN_DEV_PASSWORD`).
+All use the password `chiikawa-dev-password` (dev only — override with `ECHO_DEV_PASSWORD`).
 
 | Account | KDF | Notes |
 |---|---|---|
@@ -36,4 +36,4 @@ independent reference implementation for the Swift crypto.
 
 The dev box answers as `devbox.local` (its mDNS name) and also by IP `192.168.1.50`.
 
-Other machines: set `TRIWARDEN_DEV_REMOTE` (ssh host) and `TRIWARDEN_DEV_HOST` (address clients use).
+Other machines: set `ECHO_DEV_REMOTE` (ssh host) and `ECHO_DEV_HOST` (address clients use).

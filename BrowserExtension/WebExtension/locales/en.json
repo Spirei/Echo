@@ -1,20 +1,20 @@
 {
-  "extName": "Triwarden",
+  "extName": "Echo",
   "locale": "en",
-  "extDescription": "Fill and save logins from your Triwarden vault. Filling asks for Touch ID in the app.",
+  "extDescription": "Fill and save logins from your Echo vault. Filling asks for Touch ID in the app.",
   "cmdFillLogin": "Fill the login or one-time code on this page",
 
-  "noAnswer": "No answer from Triwarden.",
-  "unavailable": "Triwarden isn't available.",
+  "noAnswer": "No answer from Echo.",
+  "unavailable": "Echo isn't available.",
   "dismiss": "Dismiss",
 
   "bridge": {
-    "appNotRunning": "Triwarden isn't running — open Triwarden to use the browser extension.",
+    "appNotRunning": "Echo isn't running — open Echo to use the browser extension.",
     "connectionDisabled": "This connection is turned off in Settings › Browser or Developer."
   },
 
   "overlay": {
-    "fillWithTriwarden": "Fill with Triwarden",
+    "fillWithEcho": "Fill with Echo",
     "lookingForLogins": "Looking for logins…",
     "noLogins": "No logins for this site.",
     "noLoginsShort": "No logins for this site",
@@ -28,7 +28,7 @@
     "hintFill": "fill",
     "hintClose": "close",
     "codeValidFor": "Code valid for $1 more seconds",
-    "openToUnlock": "Open Triwarden",
+    "openToUnlock": "Open Echo",
     "codeCopied": "Code copied",
     "youSignInWith": "You signed in here with $1",
     "signInCard": "Sign-in method"
@@ -43,7 +43,7 @@
 
   "gen": {
     "suggestPassword": "Suggest a strong password",
-    "suggestPasswordAria": "Suggest a strong password with Triwarden",
+    "suggestPasswordAria": "Suggest a strong password with Echo",
     "suggestedPassword": "Suggested password",
     "suggestedPassphrase": "Suggested passphrase",
     "dragToMove": "Drag to move",
@@ -81,11 +81,11 @@
     "increase": "Increase $1",
     "yourEmails": "Your emails",
     "suggestUsername": "Suggest a username",
-    "chooseEmailAria": "Choose an email with Triwarden",
-    "suggestUsernameAria": "Suggest a username with Triwarden",
+    "chooseEmailAria": "Choose an email with Echo",
+    "suggestUsernameAria": "Suggest a username with Echo",
     "lookingForEmails": "Looking for your emails…",
-    "updateAppForNames": "Update Triwarden to suggest usernames and emails.",
-    "unlockForEmails": "Unlock Triwarden to see your emails.",
+    "updateAppForNames": "Update Echo to suggest usernames and emails.",
+    "unlockForEmails": "Unlock Echo to see your emails.",
     "privateAddress": "Private address",
     "newUsername": "New username",
     "privateAddressDetail": "Mail still reaches your inbox",
@@ -99,11 +99,11 @@
     "updateFor": "Update the password for “$1”?",
     "noUsername": "No username",
     "rememberSignIn": "Remember that you sign in with $1?",
-    "close": "Close (keep it in Triwarden)",
+    "close": "Close (keep it in Echo)",
     "notNow": "Not Now",
     "save": "Save",
     "update": "Update",
-    "saved": "Saved to Triwarden.",
+    "saved": "Saved to Echo.",
     "savedTo": "Saved to $1.",
     "toAccount": "Saves to $1",
     "chooseAccount": "Save to account",

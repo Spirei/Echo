@@ -4,7 +4,7 @@ import Vision
 
 /// Reads a two-step login QR code off the screen, for the one-time code field: a copied image is read at once;
 /// otherwise the system's window picker asks which window (or display) shows the code, and only that one is looked at,
-/// once. The picker is the permission, so Triwarden never needs Screen Recording.
+/// once. The picker is the permission, so Echo never needs Screen Recording.
 @MainActor
 enum QRScanner {
     enum Failure: LocalizedError {

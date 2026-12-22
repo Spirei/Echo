@@ -23,11 +23,12 @@ final class AutoFillState {
 
     var mode: Mode = .password
     var domains: [String] = []
+    private var serviceURLs: [URL] = []
     var preselect: String?
     var items: [VaultItem] = []
     var unlocked = false
     /// True only after this request verified the user (password, Touch ID, Mac password, or an account the user
-    /// unlocked in Triwarden itself, with "Don't ask again while Triwarden is unlocked") and opened a vault.
+    /// unlocked in Echo itself, with "Don't ask again while Echo is unlocked") and opened a vault.
     private(set) var verifiedThisRequest = false
     /// Keeps an automatic assertion from briefly exposing an actionable Sign In list or running twice.
     private(set) var asserting = false
@@ -53,6 +54,9 @@ final class AutoFillState {
     var hasAccount = !AccountStore.accounts().isEmpty
 
     var passkeyRequest: PasskeyRequest?
+    /// Reuse the same key on retry when the server may already have accepted the write.
+    private var pendingRegistration: (accountId: String, registration: Passkey.Registration, mayBeSaved: Bool)?
+    private var requestGeneration = UUID()
     /// Accounts opened in this request, for writing a new passkey back.
     private(set) var opened: [String: (key: SymmetricKeyPair, vault: DecodedVault)] = [:]
     var openedAccounts: [SavedAccount] { accounts.filter { opened[$0.id] != nil } }
@@ -65,11 +69,13 @@ final class AutoFillState {
     var fail: (ASExtensionError.Code) -> Void = { _ in }
 
     enum SaveError: LocalizedError {
-        case signedOut, vaultOutOfDate
+        case signedOut, vaultOutOfDate, registrationNotConfirmed, retrySameAccount
         var errorDescription: String? {
             switch self {
-            case .signedOut: String(localized: "Open Triwarden and sign in to this account again.")
-            case .vaultOutOfDate: String(localized: "Open Triwarden once to refresh your vault.")
+            case .signedOut: String(localized: "Open Echo and sign in to this account again.")
+            case .vaultOutOfDate: String(localized: "Open Echo once to refresh your vault.")
+            case .registrationNotConfirmed: String(localized: "The server hasn't confirmed the passkey. Try saving again.")
+            case .retrySameAccount: String(localized: "Retry with the same account, or cancel and start again.")
             }
         }
     }
@@ -92,6 +98,7 @@ final class AutoFillState {
         resetRequest()
         self.mode = mode
         self.preselect = preselect
+        serviceURLs = services.filter { $0.type == .URL }.compactMap { URL(string: $0.identifier) }
         domains = services.compactMap { service in
             switch service.type {
             case .domain: service.identifier.lowercased()
@@ -103,12 +110,15 @@ final class AutoFillState {
     }
 
     private func resetRequest() {
+        requestGeneration = UUID()
+        pendingRegistration = nil
         accounts = AccountStore.accounts()
         hasAccount = !accounts.isEmpty
         selectedAccountID = accounts.first?.id
         passkeyRequest = nil
         preselect = nil
         domains = []
+        serviceURLs = []
         items = []
         opened = [:]
         equivalents = .none
@@ -168,7 +178,7 @@ final class AutoFillState {
         }
     }
 
-    /// Opens the accounts Triwarden has unlocked right now, with no prompt (Settings › AutoFill). False when there
+    /// Opens the accounts Echo has unlocked right now, with no prompt (Settings › AutoFill). False when there
     /// are none, or the setting is off: the request asks as usual.
     @discardableResult
     func openFromApp() -> Bool {
@@ -197,11 +207,9 @@ final class AutoFillState {
             }
         }
         let vaults = opened.values.map(\.vault)
-        equivalents = EquivalentDomains(groups: keys.keys.flatMap { id in
-            AccountStore.loadCache(id).map { EquivalentDomains(syncData: $0).groups } ?? []
-        })
+        equivalents = EquivalentDomains(groups: vaults.flatMap(\.equivalents.groups))
         guard !vaults.isEmpty else {
-            error = String(localized: "Open Triwarden once to download your vault.")
+            error = String(localized: "Open Echo once to download your vault.")
             return
         }
         items = vaults.flatMap(\.items).filter { !$0.isDeleted && !$0.isArchived && $0.kind == .login }
@@ -223,7 +231,7 @@ final class AutoFillState {
         if let preselect, let item = items.first(where: { $0.id == preselect }) {
             if mode == .passkey, let pk = passkeyCandidates.first(where: { $0.item.id == preselect }) {
                 beginSignIn(pk.item, pk.passkey)
-            } else if mode != .passkey {
+            } else if mode != .passkey, matches(item) {
                 fill(item)
             }
         } else if let only = namedPasskey {
@@ -285,6 +293,7 @@ final class AutoFillState {
 
     private func performSignIn(_ item: VaultItem, _ passkey: PasskeyCredential) async {
         guard let request = passkeyRequest else { return }
+        let generation = requestGeneration
         do {
             let a = try Passkey.assert(passkey, clientDataHash: request.clientDataHash)
             if a.counter != passkey.counter {
@@ -293,6 +302,7 @@ final class AutoFillState {
                 edit.passkeyCounter = (passkey.credentialId, a.counter)
                 try? await write(edit, accountId: item.accountId, itemId: item.id)
             }
+            guard requestGeneration == generation else { return }
             completeAssertion(ASPasskeyAssertionCredential(userHandle: a.userHandle, relyingParty: passkey.rpId,
                                                            signature: a.signature, clientDataHash: request.clientDataHash,
                                                            authenticatorData: a.authenticatorData, credentialID: a.credentialID))
@@ -311,59 +321,156 @@ final class AutoFillState {
         PasskeySaveTarget.suggested(userName: passkeyRequest?.userName ?? "", among: registrationTargets(accountId))
     }
 
-    /// Creates the passkey, saves it to the server (new login, or replacing `itemId`'s passkey), then answers the site.
+    /// Creates a credential once per request. Only return an attestation after confirming that its private key is saved.
     func register(accountId: String, itemId: String?) async {
-        guard let request = passkeyRequest else { return }
+        guard verifiedThisRequest, !busy, let request = passkeyRequest else { return }
+        let generation = requestGeneration
         busy = true
-        defer { busy = false }
+        error = nil
+        defer { if requestGeneration == generation { busy = false } }
         do {
-            let reg = try Passkey.register(rpId: request.rpId, rpName: request.rpId, userName: request.userName,
+            let reg: Passkey.Registration
+            if let pendingRegistration {
+                guard pendingRegistration.accountId == accountId || !pendingRegistration.mayBeSaved else { throw SaveError.retrySameAccount }
+                reg = pendingRegistration.registration
+                self.pendingRegistration = (accountId, reg, pendingRegistration.mayBeSaved)
+            } else {
+                reg = try Passkey.register(rpId: request.rpId, rpName: request.rpId, userName: request.userName,
                                            userHandle: request.userHandle, clientDataHash: request.clientDataHash,
                                            algorithms: request.algorithms)
+                pendingRegistration = (accountId, reg, false)
+            }
             var edit = CipherEdit()
             if itemId == nil {
                 edit = CipherEdit(name: request.rpId, username: request.userName, uri: "https://" + request.rpId)
             }
             edit.passkey = reg.credential
             try await write(edit, accountId: accountId, itemId: itemId)
+            guard requestGeneration == generation else { return }
+            pendingRegistration = nil
             completeRegistration(ASPasskeyRegistrationCredential(relyingParty: request.rpId, clientDataHash: request.clientDataHash,
                                                                  credentialID: reg.credentialID, attestationObject: reg.attestationObject))
         } catch Passkey.Failure.unsupportedAlgorithm {
-            error = String(localized: "This site needs a key type Triwarden can't create.")
+            if requestGeneration == generation { error = String(localized: "This site needs a key type Echo can't create.") }
         } catch {
-            self.error = String(localized: "Couldn't save the passkey: \(error.localizedDescription)")
+            if requestGeneration == generation { self.error = String(localized: "Couldn't save the passkey: \(error.localizedDescription)") }
         }
     }
 
-    /// Writes an edit through the account's server, then refreshes the shared cache and QuickType list.
+    /// Read the latest vault under the same account lock the app uses, then patch the current ciphertext.
     private func write(_ edit: CipherEdit, accountId: String, itemId: String?) async throws {
-        guard let (key, vault) = opened[accountId], let account = AccountStore.load(accountId),
+        guard let (key, openedVault) = opened[accountId], let account = AccountStore.load(accountId),
               let environment = account.environment else { throw SaveError.vaultOutOfDate }
-        guard let token = AccountStore.refreshToken(accountId) else { throw SaveError.signedOut }
-        let client = Connection.makeClient(environment)
-        await client.restore(refreshToken: token)
-        AccountStore.setRefreshToken(try await client.refreshAccessToken(), accountId)
-        if let itemId {
-            guard let raw = vault.rawCiphers[itemId], let cache = AccountStore.loadCache(accountId),
-                  let cipher = try SyncResponse.decode(cache).ciphers.first(where: { $0.id == itemId }),
-                  let itemKey = vault.keyring.key(for: cipher) else { throw SaveError.vaultOutOfDate }
-            try await client.updateCipher(id: itemId, CipherEditor.updatedCipher(raw: raw, edit: edit, key: itemKey))
-        } else {
-            _ = try await client.createCipher(CipherEditor.newCipher(kind: .login, edit: edit, key: key))
+        let generation = requestGeneration
+        let excluded = passkeyRequest?.credentialIDs ?? []
+        try await AccountStore.withVaultLock(accountId) {
+            guard requestGeneration == generation else { throw CancellationError() }
+            let client = Connection.makeClient(environment)
+            try await AccountStore.refreshSession(client, for: account)
+            let data = try await client.syncData()
+            let fresh = try await VaultDecoder.decodeInBackground(data, userKey: key, accountId: accountId,
+                                                                   previousItems: openedVault.items, fingerprints: openedVault.fingerprints)
+            guard requestGeneration == generation else { throw CancellationError() }
+            try Task.checkCancellation()
+
+            if let credential = edit.passkey {
+                // A previous POST/PUT may have succeeded even if its response or confirmation was lost.
+                // Finding the exact key makes this retry safe without creating another login or replacing it again.
+                if PasskeySaveTarget.confirmedItem(for: credential, among: fresh.items) != nil {
+                    try await acceptSavedVault(fresh, key: key, account: account, generation: generation)
+                    return
+                }
+                if fresh.items.contains(where: { item in
+                    item.passkeys.contains { passkey in passkey.rawId.map(excluded.contains) == true }
+                }) {
+                    fail(.matchedExcludedCredential)
+                    throw CancellationError()
+                }
+            }
+
+            guard AccountStore.load(accountId)?.protectedUserKey == account.protectedUserKey else { throw SaveError.signedOut }
+            let savedID: String
+            if let itemId {
+                guard let original = openedVault.items.first(where: { $0.id == itemId }),
+                      let current = fresh.items.first(where: { $0.id == itemId }), current.kind == .login,
+                      !current.isDeleted, !current.isArchived,
+                      let raw = fresh.rawCipher(id: itemId),
+                      let cipher = fresh.sync.ciphers.first(where: { $0.id == itemId }),
+                      let itemKey = fresh.keyring.key(for: cipher) else { throw SaveError.vaultOutOfDate }
+                if let credential = edit.passkey {
+                    guard PasskeySaveTarget.canReplace(original: original, current: current),
+                          current.matchesWebsite(host: credential.rpId, equivalents: fresh.equivalents) else {
+                        throw SaveError.vaultOutOfDate
+                    }
+                }
+                if let counter = edit.passkeyCounter {
+                    guard let passkey = current.passkeys.first(where: { $0.credentialId == counter.credentialId }) else {
+                        throw SaveError.vaultOutOfDate
+                    }
+                    if passkey.counter >= counter.counter { return }
+                }
+                let body = try CipherEditor.updatedCipher(raw: raw, edit: edit, key: itemKey)
+                if edit.passkey != nil { pendingRegistration?.mayBeSaved = true }
+                try await client.updateCipher(id: itemId, body)
+                savedID = itemId
+            } else {
+                let body = try CipherEditor.newCipher(kind: .login, edit: edit, key: key)
+                pendingRegistration?.mayBeSaved = true
+                savedID = try await client.createCipher(body)
+            }
+
+            // Read back the specific item instead of downloading the whole vault a second time.
+            let verified: DecodedVault
+            do {
+                let saved = try await client.cipherData(id: savedID)
+                guard let updated = SyncPayload.replacingCiphers(in: fresh.payload, with: [savedID: saved]) else {
+                    throw SaveError.registrationNotConfirmed
+                }
+                let decoded = try await VaultDecoder.decodeInBackground(updated, userKey: key, accountId: accountId,
+                                                                         previousItems: fresh.items, fingerprints: fresh.fingerprints,
+                                                                         changed: [savedID])
+                if let credential = edit.passkey,
+                   PasskeySaveTarget.confirmedItem(for: credential, among: decoded.items)?.id != savedID {
+                    throw SaveError.registrationNotConfirmed
+                }
+                verified = decoded
+            } catch {
+                // Some servers cannot return complete fields from the single-item endpoint. A full sync is the fallback,
+                // never another POST. If both reads fail, the next tap reuses the same credential and checks for it first.
+                try Task.checkCancellation()
+                guard requestGeneration == generation else { throw CancellationError() }
+                let latest = try await client.syncData()
+                verified = try await VaultDecoder.decodeInBackground(latest, userKey: key, accountId: accountId,
+                                                                       previousItems: fresh.items, fingerprints: fresh.fingerprints)
+            }
+            if let credential = edit.passkey,
+               PasskeySaveTarget.confirmedItem(for: credential, among: verified.items)?.id != savedID {
+                throw SaveError.registrationNotConfirmed
+            }
+            try await acceptSavedVault(verified, key: key, account: account, generation: generation)
         }
-        let data = try await client.syncData()
-        AccountStore.saveCache(data, accountId)
-        if let fresh = try? VaultDecoder.decode(data, userKey: key, accountId: accountId) {
-            opened[accountId] = (key, fresh)
-            await AutoFillIdentities.publishAndWait(opened.values.flatMap(\.vault.items), equivalents: equivalents)
-        }
+    }
+
+    private func acceptSavedVault(_ vault: DecodedVault, key: SymmetricKeyPair, account: SavedAccount, generation: UUID) async throws {
+        try AccountStore.saveSessionCache(vault.payload, for: account)
+        guard requestGeneration == generation else { throw CancellationError() }
+        guard let previous = opened[account.id]?.vault else { throw CancellationError() }
+        opened[account.id] = (key, vault)
+        equivalents = EquivalentDomains(groups: opened.values.flatMap { $0.vault.equivalents.groups })
+        await AutoFillIdentities.publishAndWait(previous: previous, current: vault, allOpened: opened.values.flatMap(\.vault.items),
+                                                accountID: account.id, equivalents: equivalents)
     }
 
     /// Sites that share sign-ins (the server's equivalent domains), for matching.
     private var equivalents = EquivalentDomains.none
 
     func matches(_ item: VaultItem) -> Bool {
-        item.hosts.contains { host in domains.contains { equivalents.matches(itemHost: host, site: $0) } }
+        domains.contains { domain in
+            if let url = serviceURLs.first(where: { $0.host()?.lowercased() == domain }) {
+                return item.matchesWebsite(host: domain, url: url, equivalents: equivalents)
+            }
+            return item.matchesWebsite(host: domain, equivalents: equivalents)
+        }
     }
 
     func fill(_ item: VaultItem) {
@@ -400,7 +507,7 @@ struct AutoFillView: View {
                 IconTile(symbol: heading.symbol, size: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(heading.title).font(.system(size: 14, weight: .semibold))
-                    Text(verbatim: state.passkeyRequest?.rpId ?? state.domains.first ?? "Triwarden")
+                    Text(verbatim: state.passkeyRequest?.rpId ?? state.domains.first ?? "Echo")
                         .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
@@ -413,7 +520,7 @@ struct AutoFillView: View {
             Group {
                 if !state.hasAccount {
                     ContentUnavailableView("Not signed in", systemImage: "person.crop.circle.badge.questionmark",
-                                           description: Text("Open Triwarden and log in first."))
+                                           description: Text("Open Echo and log in first."))
                 } else if state.unlocked && state.mode == .registration {
                     RegisterPane(state: state)
                 } else if state.unlocked && state.mode == .passkey && state.asserting {
@@ -430,7 +537,7 @@ struct AutoFillView: View {
         }
         .frame(width: 440, height: 480)
         .background { AutoFillGlass() }
-        .tint(Color(nsColor: .triwardenBrand))
+        .tint(Color(nsColor: .echoBrand))
     }
 }
 
@@ -804,7 +911,7 @@ private struct PasskeyList: View {
             Card(padding: 6) {
                 if candidates.isEmpty {
                     ContentUnavailableView("No passkeys for this site", systemImage: "person.badge.key",
-                                           description: Text("Passkeys you save with Triwarden appear here."))
+                                           description: Text("Passkeys you save with Echo appear here."))
                         .frame(maxHeight: .infinity)
                 } else {
                     ScrollView {

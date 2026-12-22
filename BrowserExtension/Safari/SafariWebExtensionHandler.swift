@@ -7,7 +7,7 @@ import SSHAgent
 /// Safari's native side of the extension: forwards `match` / `fill` / `save` / `generate` / `pending` to the running app over the
 /// App Group socket. Holds no keys and stores nothing.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
-    private static let log = Logger(subsystem: "io.github.sinhong2011.triwarden", category: "bridge")
+    private static let log = Logger(subsystem: "com.spire.echo", category: "bridge")
 
     func beginRequest(with context: NSExtensionContext) {
         let item = context.inputItems.first as? NSExtensionItem
@@ -35,12 +35,12 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         }
     }
 
-    /// Containing `Triwarden.app` for this appex (`…/Triwarden.app/Contents/PlugIns/….appex`).
+    /// Containing `Echo.app` for this appex (`…/Echo.app/Contents/PlugIns/….appex`).
     private static var hostAppURL: URL {
         Bundle.main.bundleURL
             .deletingLastPathComponent() // PlugIns
             .deletingLastPathComponent() // Contents
-            .deletingLastPathComponent() // Triwarden.app
+            .deletingLastPathComponent() // Echo.app
     }
 
     private static func tryOpenHostApp() {

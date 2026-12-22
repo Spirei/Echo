@@ -263,7 +263,7 @@ enum ToolsBrowserSelfTest {
             check(text == (try SavedToolCommands.list(profiles)) + "\n", "signed tw prints display names, paused state and exact stable commands")
             check(!text.contains("must-not-appear") && !text.contains("api-key") && !text.contains("dummy-fixture-only"),
                   "signed tw omits bindings, arguments and dummy key values")
-            let references = root.appendingPathComponent(".env.triwarden")
+            let references = root.appendingPathComponent(".env.echo")
             try Data(EnvReferenceFile(profile: profiles[0]).text.utf8).write(to: references)
             func envProbe() throws -> (Int32, String, String) {
                 let probe = Process(), out = Pipe(), err = Pipe()
@@ -283,7 +283,7 @@ enum ToolsBrowserSelfTest {
             let envChanged = try envProbe()
             check(envChanged.0 != 0 && envChanged.1.isEmpty && envChanged.2.contains("do not match"),
                   "signed tw rejects changed references before IPC or execution")
-            try Data("# triwarden-env: 1\n# tool: \(profiles[0].name)\nAPI_KEY_0=secret-must-not-appear\n".utf8).write(to: references)
+            try Data("# echo-env: 1\n# tool: \(profiles[0].name)\nAPI_KEY_0=secret-must-not-appear\n".utf8).write(to: references)
             let envLiteral = try envProbe()
             check(envLiteral.0 != 0 && envLiteral.1.isEmpty && !envLiteral.2.contains("secret-must-not-appear"),
                   "signed tw rejects literal values without printing them")

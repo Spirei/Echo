@@ -1,5 +1,5 @@
 # dmgbuild settings for the release DMG (scripts/release.sh). Run from the repository root:
-#   dmgbuild -s scripts/dmg-settings.py -D app=path/to/Triwarden.app "Triwarden 1.2.3" out.dmg
+#   dmgbuild -s scripts/dmg-settings.py -D app=path/to/Echo.app "Echo 1.2.3" out.dmg
 # The background and the icon positions come from Design/DMG/generate.py; keep them in step.
 import os
 

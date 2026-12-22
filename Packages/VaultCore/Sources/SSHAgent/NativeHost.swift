@@ -1,19 +1,14 @@
 import Foundation
 
-/// The native-messaging host manifest that lets a browser start `tw` for the Triwarden extension. Chromium browsers
+/// The native-messaging host manifest that lets a browser start `tw` for the Echo extension. Chromium browsers
 /// name the extension origins that may start it (`allowed_origins`); Firefox names add-on ids (`allowed_extensions`).
 public enum NativeHost {
-    public static let name = "io.github.sinhong2011.triwarden"
+    public static let name = "com.spire.echo"
     /// The Firefox add-on id. It must equal `browser_specific_settings.gecko.id` in
     /// BrowserExtension/WebExtension/wxt.config.ts (scripts/test-install-chrome-path.py checks that).
-    public static let firefoxExtensionID = "triwarden@sinhong2011.github.io"
+    public static let firefoxExtensionID = "echo@spire.local"
 
-    /// The Chrome Web Store ID of the extension. The manifest carries the store's public key (wxt.config.ts), so an
-    /// unpacked build has this ID too. scripts/test-install-chrome-path.py checks the two agree.
-    public static let chromeExtensionID = "deiehcliaaoigminkkbnjlgmaoagimdm"
-
-    /// The extension's page on the Chrome Web Store. Chrome, Edge, Brave and the other Chromium browsers install from it.
-    public static let chromeStoreURL = URL(string: "https://chromewebstore.google.com/detail/\(chromeExtensionID)")!
+    public static let chromeExtensionID = "mfgakfklpcokoheggpnolfndincmncjd"
 
     public struct Browser: Identifiable, Hashable, Sendable {
         public enum Family: Sendable { case chromium, firefox }
@@ -30,17 +25,6 @@ public enum NativeHost {
         public init(id: String, title: String, bundleID: String, family: Family, dataFolder: String, hostFolder: String) {
             self.id = id; self.title = title; self.bundleID = bundleID; self.family = family
             self.dataFolder = dataFolder; self.hostFolder = hostFolder
-        }
-    }
-
-    /// The extension's page on Firefox Add-ons (AMO). No language in the address: AMO picks the visitor's.
-    public static let firefoxStoreURL = URL(string: "https://addons.mozilla.org/firefox/addon/triwarden/")!
-
-    /// Where to install the extension for `browser`: Chrome Web Store for Chromium browsers, Firefox Add-ons for Firefox.
-    public static func storeURL(for browser: Browser) -> URL {
-        switch browser.family {
-        case .chromium: chromeStoreURL
-        case .firefox: firefoxStoreURL
         }
     }
 
@@ -268,7 +252,7 @@ public enum NativeHost {
 
     /// The manifest JSON for `browser`, pointing at `tool` (the bundled `tw`). Chromium needs the extension's id.
     public static func manifest(for browser: Browser, tool: String, chromeExtensionID: String? = NativeHost.chromeExtensionID) throws -> Data {
-        var manifest: [String: Any] = ["name": name, "description": "Triwarden", "type": "stdio", "path": tool]
+        var manifest: [String: Any] = ["name": name, "description": "Echo", "type": "stdio", "path": tool]
         switch browser.family {
         case .chromium:
             guard let id = chromeExtensionID, isChromeExtensionID(id) else { throw Failure.badExtensionID }

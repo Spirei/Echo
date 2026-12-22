@@ -3,11 +3,11 @@ import QuartzCore
 import SwiftUI
 import TriCrypto
 
-/// Timing marks for `scripts/bench.sh`: with `TRIWARDEN_BENCH=1` in the environment, `mark` prints
+/// Timing marks for `scripts/bench.sh`: with `ECHO_BENCH=1` in the environment, `mark` prints
 /// `BENCH <name> <ms>` to stderr, the milliseconds counted from when the kernel started the process (so dyld, the
 /// runtime and app init are inside the number). Off otherwise, and cheap: one environment lookup at launch.
 enum Bench {
-    static let on = ProcessInfo.processInfo.environment["TRIWARDEN_BENCH"] != nil
+    static let on = ProcessInfo.processInfo.environment["ECHO_BENCH"] != nil
 
     /// When the kernel started this process.
     private static let processStart: Date = {

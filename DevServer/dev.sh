@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Manage the Triwarden dev environment on the remote dev box.
+# Manage the Echo dev environment on the remote dev box.
 #   ./dev.sh up | seed | test | logs [service] | reset | status
 set -euo pipefail
 cd "$(dirname "$0")"
-REMOTE=${TRIWARDEN_DEV_REMOTE:-m1pro}
-HOST=${TRIWARDEN_DEV_HOST:-devbox.local}
-IP=${TRIWARDEN_DEV_IP:-192.168.1.50}
+REMOTE=${ECHO_DEV_REMOTE:-m1pro}
+HOST=${ECHO_DEV_HOST:-devbox.local}
+IP=${ECHO_DEV_IP:-192.168.1.50}
 DIR=triwarden-dev
 remote() { ssh -q "$REMOTE" "export PATH=/usr/local/bin:/opt/homebrew/bin:\$PATH; cd ~/$DIR && $*"; }
 
@@ -23,7 +23,7 @@ case "${1:-status}" in
     echo "== SSO :18881"; python3 seed.py "http://$IP:18881" ;;
   test)
     cd ../Packages/VaultCore
-    TRIWARDEN_DEV_HOST=$HOST TRIWARDEN_DEV_CA="$OLDPWD/data/root.crt" TRIWARDEN_DEV_TOTP_DIR="$OLDPWD/data/totp" swift test ;;
+    ECHO_DEV_HOST=$HOST ECHO_DEV_CA="$OLDPWD/data/root.crt" ECHO_DEV_TOTP_DIR="$OLDPWD/data/totp" swift test ;;
   logs)  remote "docker compose logs --tail 100 ${2:-}" ;;
   reset) remote "docker compose down && rm -rf data/latest data/legacy && docker compose up -d" ;;
   status) remote "docker compose ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'" ;;

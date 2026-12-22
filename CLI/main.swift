@@ -7,15 +7,15 @@ import LocalAuthentication
 import Security
 #endif
 
-// `tw` — talks to the running Triwarden app. Secrets need the vault unlocked and an approval
+// `tw` — talks to the running Echo app. Secrets need the vault unlocked and an approval
 // (Touch ID or the Mac password) in the app.
 
 let usage = """
 usage: tw <command> [arguments]
 
   run                      choose a saved tool in this terminal
-  run --profile ID         launch an exact saved tool from Tools in Triwarden
-  run --env-file FILE      launch a saved tool from its .env.triwarden references
+  run --profile ID         launch an exact saved tool from Tools in Echo
+  run --env-file FILE      launch a saved tool from its .env.echo references
   tools list               list saved tool names and exact launch commands
   status                    whether the vault is unlocked
   list [query]              items (name, username/site); needs approval
@@ -162,7 +162,7 @@ if first == "install-firefox" {
 // Diagnostic-only: verify that this helper cannot read or overwrite a disposable App-owned record.
 // Never accept a production service name, request a real credential, or print returned data.
 if first == "--selftest-secrets-keychain" {
-    let prefix = "io.github.sinhong2011.triwarden.secrets.selftest."
+    let prefix = "com.spire.echo.secrets.selftest."
     guard args.count == 2, args[1].hasPrefix(prefix), UUID(uuidString: String(args[1].dropFirst(prefix.count))) != nil else {
         fail("Expected an isolated self-test Keychain service.", code: 64)
     }
@@ -172,7 +172,7 @@ if first == "--selftest-secrets-keychain" {
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: args[1],
         kSecAttrAccount as String: "local-profile",
-        kSecAttrAccessGroup as String: "FX3VR69P5K.io.github.sinhong2011.triwarden.shared",
+        kSecAttrAccessGroup as String: "8G65UZY233.com.spire.echo.shared",
         kSecUseDataProtectionKeychain as String: true,
         kSecUseAuthenticationContext as String: context,
         kSecReturnData as String: true,
@@ -212,7 +212,7 @@ if ["--selftest-secrets-run", "--selftest-secrets-run-env", "--selftest-secrets-
     if isTools { runArguments = ["list"] }
     if selectionProbe { runArguments = [] }
     if first == "--selftest-secrets-env" || first == "--selftest-secrets-run-env" {
-        runArguments = ["--env-file", root.appendingPathComponent(".env.triwarden").path]
+        runArguments = ["--env-file", root.appendingPathComponent(".env.echo").path]
     }
 }
 #endif
@@ -250,7 +250,7 @@ if isRun {
             throw SecretsFailure("The tool settings changed during selection. Use tw run to select the tool again.")
         }
         guard profile.enabled, profile.name == name else {
-            throw SecretsFailure("Open Tools in Triwarden to review or resume the requested tool.")
+            throw SecretsFailure("Open Tools in Echo to review or resume the requested tool.")
         }
         #if DEBUG
         // The isolated selection diagnostic stops before identity checks, IPC, or credential access.
@@ -275,7 +275,7 @@ if isRun {
         guard ownPath.lastPathComponent == "tw", ownPath.deletingLastPathComponent().lastPathComponent == "MacOS" else {
             throw SecretsFailure(TerminalHelperInstallation.repairLink)
         }
-        let app = ownPath.deletingLastPathComponent().appendingPathComponent("Triwarden")
+        let app = ownPath.deletingLastPathComponent().appendingPathComponent("Echo")
         // Deliberately ignore TW_SOCKET for credential delivery. Authenticate the App, too.
         let response = try SecretsClient.request(request, socket: store.socketURL, expectedApp: app)
         let values = try response.validatedValues(for: request)

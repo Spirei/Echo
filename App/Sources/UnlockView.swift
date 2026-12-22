@@ -33,7 +33,7 @@ struct UnlockView: View {
     /// attached to with `.focused(_:)` ignores every write, so the request never reached the field.
     @State private var focused = false
     /// The vault door: the Classic lock screen only (Transparent: the blurred desktop and the field, no door).
-    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
+    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.whenUnset.rawValue
     private var showDoor: Bool { LockScreenStyle.showsDoor(style: lockScreen) }
 
     var body: some View {
@@ -175,7 +175,7 @@ struct UnlockView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
+            .adaptiveMaterial(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
             .frame(maxWidth: 460)
             .transition(.opacity)
@@ -295,6 +295,9 @@ struct UnlockReturnHint: View {
 
 /// The master password (or PIN) in a capsule with its unlock arrow: the door's hub and a locked account's pane.
 struct UnlockCapsuleField: View {
+    private var accentPreference = ButtonAccentPreference()
+    private var accent: ButtonAccent.Colors { accentPreference.colors }
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
     var pinMode = false
@@ -312,14 +315,15 @@ struct UnlockCapsuleField: View {
             Button(action: submit) {
                 ZStack {
                     if model.isBusy {
-                        ProgressView().controlSize(.mini).tint(.white)
+                        ProgressView().controlSize(.mini).tint(contrast == .increased ? accent.brightInk : accent.ink)
                     } else {
                         Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
                     }
                 }
-                .foregroundStyle(password.isEmpty ? Color.secondary : Color.white)
+                .foregroundStyle(password.isEmpty ? Color.secondary : contrast == .increased ? accent.brightInk : accent.ink)
                 .frame(width: 26, height: 26)
-                .background(password.isEmpty ? Color.primary.opacity(0.08) : Color.brandButton, in: .circle)
+                .background(password.isEmpty ? Color.primary.opacity(0.08) : contrast == .increased ? accent.brightFill : accent.fill, in: .circle)
+                .overlay(Circle().strokeBorder(!password.isEmpty && accent.needsOutline ? Color.primary.opacity(0.14) : .clear, lineWidth: 0.5))
                 .contentShape(.circle)
             }
             .buttonStyle(.plain)
@@ -644,7 +648,7 @@ struct SSHUnlockBanner: View {
                 .help(Text("Refuse this signature"))
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(.regularMaterial, in: .capsule)
+        .adaptiveMaterial(.regularMaterial, in: .capsule)
         .overlay(Capsule().strokeBorder(.separator, lineWidth: 0.5))
         .accessibilityElement(children: .combine)
     }

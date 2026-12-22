@@ -67,7 +67,7 @@ import TriCrypto
     @Test func invalidClientVersionExplainsNewerEncryptionNeedsUpdatedSupport() {
         let text = (APIError.invalidClientVersion as any Error).localizedDescription
         #expect(text.contains("newer encryption"))
-        #expect(text.contains("Update Triwarden"))
+        #expect(text.contains("Update Echo"))
         #expect(!text.contains("invalid_client_version"))
     }
 }

@@ -180,6 +180,26 @@ import Testing
         #expect(!(next[1]["match"] is Int))
     }
 
+    @Test func explicitWebsiteMatchValuesSurviveEditingAndReordering() throws {
+        var created = CipherEdit(name: "Mail")
+        created.websiteEntries = [
+            WebsiteEntry(uri: "https://mail.google.com", match: 3),
+            WebsiteEntry(uri: "https://accounts.google.com", match: 5)
+        ]
+        let raw = try CipherEditor.newCipher(kind: .login, edit: created, key: userKey)
+        var change = CipherEdit()
+        change.websiteEntries = [
+            WebsiteEntry(uri: "https://accounts.google.com", match: 1),
+            WebsiteEntry(uri: "https://mail.google.com")
+        ]
+        let updated = try #require(JSONSerialization.jsonObject(with: CipherEditor.updatedCipher(raw: raw, edit: change, key: userKey)) as? [String: Any])
+        let rows = try #require((updated["login"] as? [String: Any])?["uris"] as? [[String: Any]])
+        #expect(rows.count == 2)
+        #expect(rows[0]["match"] as? Int == 1)
+        #expect(rows[1]["match"] is NSNull)
+        #expect(try EncString(rows[0]["uri"] as? String ?? "").decryptString(with: userKey) == "https://accounts.google.com")
+    }
+
     @Test func legacyAttachmentsWithoutTheirOwnKeyAreRefused() throws {
         let raw: [String: Any] = ["id": "c1", "type": 2, "name": "x", "attachments": [["id": "a1", "fileName": "f"]]]
         #expect(throws: CipherEditor.ShareError.self) {

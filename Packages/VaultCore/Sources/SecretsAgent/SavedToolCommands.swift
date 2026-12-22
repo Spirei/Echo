@@ -27,12 +27,12 @@ public enum SavedToolCommands {
 
     public static func validateListArguments(_ arguments: [String]) throws {
         guard arguments.isEmpty || arguments == ["list"] else {
-            throw SecretsFailure("usage: tw tools list\nOpen Tools in Triwarden to save or edit a tool.")
+            throw SecretsFailure("usage: tw tools list\nOpen Tools in Echo to save or edit a tool.")
         }
     }
 
     public static func list(_ profiles: [SecretsProfile]) throws -> String {
-        guard !profiles.isEmpty else { return "No saved tools. Open Tools in Triwarden to add a tool." }
+        guard !profiles.isEmpty else { return "No saved tools. Open Tools in Echo to add a tool." }
         // Stable ordering and IDs disambiguate tools that have the same display name.
         return try profiles.sorted { $0.name < $1.name }.map { profile in
             let command = try launch(profile)

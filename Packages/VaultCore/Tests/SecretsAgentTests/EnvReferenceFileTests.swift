@@ -14,7 +14,7 @@ struct EnvReferenceFileTests {
 
     @Test func exportRoundTripsAllBindingsWithoutProgramMetadata() throws {
         let p = tool(), reference = try EnvReferenceFile(profile: tool())
-        #expect(reference.text == "# triwarden-env: 1\n# tool: tool-env\nAPI_KEY=triwarden://vault/account-A/item-1/hidden/api-key\nSECOND_KEY=triwarden://vault/account-B/item-2/password\n")
+        #expect(reference.text == "# echo-env: 1\n# tool: tool-env\nAPI_KEY=echo://vault/account-A/item-1/hidden/api-key\nSECOND_KEY=echo://vault/account-B/item-2/password\n")
         let parsed = try EnvReferenceFile(data: Data(reference.text.utf8))
         #expect(parsed.toolID == p.name)
         try parsed.validate(against: p)

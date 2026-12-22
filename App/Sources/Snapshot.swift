@@ -9,7 +9,7 @@ import TipKit
 import VaultwardenAPI
 import SecretsAgent
 
-/// Debug-only: `Triwarden --snapshot` renders key screens offscreen in light and dark
+/// Debug-only: `Echo --snapshot` renders key screens offscreen in light and dark
 /// to PNGs, so UI can be reviewed without screen-recording permission. Exits when done.
 @MainActor
 enum Snapshot {
@@ -18,8 +18,8 @@ enum Snapshot {
         guard CommandLine.arguments.contains("--selftest-tools-preview") else { return }
         AccountStore.namespace = "SecretsUXPreview-" + UUID().uuidString
         AutoFillIdentities.isEnabled = false
-        // TRIWARDEN_SNAPSHOT_DIR (the group container) lets tools outside the sandbox read the renders.
-        let root = ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory
+        // ECHO_SNAPSHOT_DIR (the group container) lets tools outside the sandbox read the renders.
+        let root = ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory
         let directory = root.appendingPathComponent("tools-workspace-preview-" + UUID().uuidString)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let model = AppModel()
@@ -39,7 +39,7 @@ enum Snapshot {
         if let launch = try? LaunchIdentity.capture(target) {
             for n in 0..<2 {
                 let caller = SecretsCallerIdentity(pid: Int32(1200 + n), uid: 501, startedSeconds: 1, startedMicros: 0, codeHash: Data([1]), path: "/bin/zsh")
-                grants.grant(n == 0 ? .tenMinutes : .untilLock, for: .init(caller: caller, helper: "/Applications/Triwarden.app/Contents/MacOS/tw",
+                grants.grant(n == 0 ? .tenMinutes : .untilLock, for: .init(caller: caller, helper: "/Applications/Echo.app/Contents/MacOS/tw",
                     revision: "synthetic", credentialFingerprint: "synthetic", launch: launch, tool: real[n].name))
             }
         }
@@ -69,7 +69,7 @@ enum Snapshot {
                 ("guide-daily", AnyView(ToolSetupGuide(previewStep: .daily, previewProfiles: real)), CGSize(width: 640, height: 640)),
                 ("env-import", AnyView(EnvKeyImportSheet(previewFile: envImport)), CGSize(width: 600, height: 640)),
                 ("env-export", AnyView(EnvReferenceExport(profile: real[2])), CGSize(width: 520, height: 480)),
-                ("env-saved", AnyView(EnvReferenceExport(profile: real[2], previewSavedURL: URL(fileURLWithPath: "/Users/alex/Projects/storefront/.env.triwarden"))), CGSize(width: 520, height: 480)),
+                ("env-saved", AnyView(EnvReferenceExport(profile: real[2], previewSavedURL: URL(fileURLWithPath: "/Users/alex/Projects/storefront/.env.echo"))), CGSize(width: 520, height: 480)),
                 ("ready-detail", AnyView(ToolLaunchesPane(previewProfiles: [real[2]], previewDetail: true)), CGSize(width: 440, height: 780)),
                 ("repair-key", AnyView(ToolLaunchesPane(previewProfiles: [ToolsPreviewFixture.profiles(4, keys: 1)[3]], previewDetail: true)), CGSize(width: 440, height: 900)),
                 ("repair-paused", AnyView(ToolLaunchesPane(previewProfiles: [real[6]], previewDetail: true)), CGSize(width: 440, height: 900)),
@@ -98,13 +98,13 @@ enum Snapshot {
                 ("notch-capsule", AnyView(NotchPreview(expanded: false, notch: false, real: real)), CGSize(width: 620, height: 380)),
                 ("history-compact", AnyView(AccessPane(previewProfiles: [], previewGrants: [], previewSSHTrusts: [], previewAlways: [], previewHistory: history, previewShowsHistory: true)), CGSize(width: 440, height: 800))
             ]
-            let only = ProcessInfo.processInfo.environment["TRIWARDEN_TOOLS_PREVIEW_ONLY"]
+            let only = ProcessInfo.processInfo.environment["ECHO_TOOLS_PREVIEW_ONLY"]
             for (stage, view, size) in views where only == nil || only == stage || stage.hasPrefix((only ?? "") + "-") {
                 render(view.background { WindowBackdrop() }.environment(model).environment(\.colorScheme, name == "dark" ? .dark : .light),
                        size: size, appearance: appearance, to: directory.appendingPathComponent("tools-workspace-" + stage + "-" + name + ".png"))
             }
         }
-        if ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_STDOUT"] == "1" {
+        if ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_STDOUT"] == "1" {
             try? FileManager.default.removeItem(at: directory)
         } else { print(directory.path) }
         exit(0)
@@ -115,7 +115,7 @@ enum Snapshot {
         guard CommandLine.arguments.contains("--selftest-api-key-preview") else { return }
         AccountStore.namespace = "SecretsUXPreview-" + UUID().uuidString
         AutoFillIdentities.isEnabled = false
-        let dir = (ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory).appendingPathComponent("api-key-preview-" + UUID().uuidString)
+        let dir = (ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory).appendingPathComponent("api-key-preview-" + UUID().uuidString)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let model = AppModel()
         model.showsAPIKeyTools = true
@@ -202,7 +202,7 @@ enum Snapshot {
     /// Reference-only previews: no AppModel, vault, Keychain, live socket or authentication is opened.
     static func runSecretsIfRequested() {
         guard CommandLine.arguments.contains("--selftest-secrets-preview") else { return }
-        let dir = (ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory).appendingPathComponent("secrets-preview-" + UUID().uuidString)
+        let dir = (ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory).appendingPathComponent("secrets-preview-" + UUID().uuidString)
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let cases: [(String, NSAppearance.Name, CGSize, Bool, Bool, Int)] = [
@@ -234,7 +234,7 @@ enum Snapshot {
                 let request = SecretsRunRequest(profile: profile, revision: try profile.revision(), launch: try LaunchIdentity.capture(profile))
                 let prompt = SecretsController.Prompt(request: request,
                     credential: long ? "Development API credential for the local documentation and customer support assistant" : "Anthropic · personal",
-                    account: "alex@example.com · vault.example.com", helper: "/Applications/Triwarden.app/Contents/MacOS/tw",
+                    account: "alex@example.com · vault.example.com", helper: "/Applications/Echo.app/Contents/MacOS/tw",
                     deadline: .now.advanced(by: .seconds(seconds)),
                     caller: name == "unverified-caller" ? nil : SecretsCallerIdentity(pid: 1234, uid: 501, startedSeconds: 1,
                         startedMicros: 0, codeHash: Data([1]), path: "/bin/zsh"),
@@ -257,19 +257,31 @@ enum Snapshot {
     }
 
     /// `make snapshots ONLY=login,send`: render only screens whose file name contains one of these (all when empty).
-    static let only: [String] = (ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_ONLY"] ?? "")
+    static let only: [String] = (ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_ONLY"] ?? "")
         .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
 
     static func wanted(_ url: URL) -> Bool {
         only.isEmpty || only.contains { url.lastPathComponent.contains($0) }
     }
 
+    /// Door, gate and unlock-opening snapshots document Classic. Other lock screens follow the stored choice or the default.
+    private static func withClassicLockScreen(_ body: () -> Void) {
+        let saved = UserDefaults.standard.string(forKey: Pref.lockScreen)
+        UserDefaults.standard.set(LockScreenStyle.classic.rawValue, forKey: Pref.lockScreen)
+        body()
+        if let saved {
+            UserDefaults.standard.set(saved, forKey: Pref.lockScreen)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Pref.lockScreen)
+        }
+    }
+
     static func runIfRequested() {
         let args = CommandLine.arguments
         guard args.contains("--snapshot") else { return }
-        // Sandboxed: write inside our container and print the path. `TRIWARDEN_SNAPSHOT_DIR` sends them elsewhere
+        // Sandboxed: write inside our container and print the path. `ECHO_SNAPSHOT_DIR` sends them elsewhere
         // (a folder the sandbox can already write, e.g. build/snapshots) so other tools can read them.
-        let dir = ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_DIR"].map { URL(filePath: $0) }
+        let dir = ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_DIR"].map { URL(filePath: $0) }
             ?? FileManager.default.temporaryDirectory.appending(path: "snapshots", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
@@ -338,11 +350,13 @@ enum Snapshot {
             ("c4-scramble", .init(time: 13.1, opened: nil, closed: 0.98)),
             ("c5-sealed", .init(time: 13.4, opened: nil, closed: 1.3)),
         ]
-        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            for (frame, moment) in doorFrames {
-                render(desktop(UnlockView().environment(model).environment(\.vaultDoorFrozen, moment).tint(.brand), dark: name == "dark"),
-                       size: CGSize(width: 900, height: 600), appearance: appearance,
-                       to: dir.appending(path: "door-\(frame)-\(name).png"))
+        withClassicLockScreen {
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                for (frame, moment) in doorFrames {
+                    render(desktop(UnlockView().environment(model).environment(\.vaultDoorFrozen, moment).tint(.brand), dark: name == "dark"),
+                           size: CGSize(width: 900, height: 600), appearance: appearance,
+                           to: dir.appending(path: "door-\(frame)-\(name).png"))
+                }
             }
         }
         render(desktop(UnlockView().environment(model).tint(.brand), dark: false),
@@ -353,8 +367,10 @@ enum Snapshot {
         opening.setPreviewAccounts([SavedAccount(id: "a", email: "alex@example.com", serverKind: "selfHosted",
                                                  serverURL: "https://vault.home.arpa", kdf: .pbkdf2(iterations: 600_000), protectedUserKey: "")])
         opening.unlockOpening = true
-        render(desktop(UnlockView().environment(opening).tint(.brand), dark: false),
-               size: CGSize(width: 900, height: 600), appearance: .aqua, to: dir.appending(path: "unlock-opening-light.png"))
+        withClassicLockScreen {
+            render(desktop(UnlockView().environment(opening).tint(.brand), dark: false),
+                   size: CGSize(width: 900, height: 600), appearance: .aqua, to: dir.appending(path: "unlock-opening-light.png"))
+        }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             render(SettingsView().environment(model).tint(.brand), size: CGSize(width: 820, height: 640),
                    appearance: appearance, to: dir.appending(path: "settings-\(name).png"))
@@ -493,40 +509,42 @@ enum Snapshot {
                              appearance: appearance, to: dir.appending(path: "window-\(w)-\(name).png"))
             }
             // The gate over the vault, frozen part-way, and the lock screen it hands over to.
-            let gateModel = AppModel()
-            gateModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
-            gateModel.gate = .opening
-            gateModel.unlockOpenedAt = .now.addingTimeInterval(-1.05)
-            for p in [0.0, 0.3, 0.7] {
-                render(ZStack {
-                    desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                    GatePlates(progress: p).environment(gateModel)
-                }, size: CGSize(width: 1100, height: 700), appearance: appearance,
-                   to: dir.appending(path: "gate-\(Int(p * 100))-\(name).png"))
-            }
-            render(ZStack {
-                desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                UnlockView().environment(gateModel)
-            }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-lockscreen-\(name).png"))
-            // The default (calm) gate: the door holds still in the plates, opening and closing alike, and the lock
-            // screen they hand over to.
-            let calmModel = AppModel()
-            calmModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
-            for (motion, slug) in [(AppModel.GateMotion.opening, "open"), (.closing, "close")] {
-                calmModel.gate = motion
-                for p in [0.0, 0.5] {
+            withClassicLockScreen {
+                let gateModel = AppModel()
+                gateModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
+                gateModel.gate = .opening
+                gateModel.unlockOpenedAt = .now.addingTimeInterval(-1.05)
+                for p in [0.0, 0.3, 0.7] {
                     render(ZStack {
                         desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                        GatePlates(progress: p).environment(calmModel)
+                        GatePlates(progress: p).environment(gateModel)
                     }, size: CGSize(width: 1100, height: 700), appearance: appearance,
-                       to: dir.appending(path: "gate-calm-\(slug)-\(Int(p * 100))-\(name).png"))
+                       to: dir.appending(path: "gate-\(Int(p * 100))-\(name).png"))
                 }
+                render(ZStack {
+                    desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
+                    UnlockView().environment(gateModel)
+                }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-lockscreen-\(name).png"))
+                // The default (calm) gate: the door holds still in the plates, opening and closing alike, and the lock
+                // screen they hand over to.
+                let calmModel = AppModel()
+                calmModel.setPreviewAccounts(multi.accounts.prefix(1).map { $0 })
+                for (motion, slug) in [(AppModel.GateMotion.opening, "open"), (.closing, "close")] {
+                    calmModel.gate = motion
+                    for p in [0.0, 0.5] {
+                        render(ZStack {
+                            desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
+                            GatePlates(progress: p).environment(calmModel)
+                        }, size: CGSize(width: 1100, height: 700), appearance: appearance,
+                           to: dir.appending(path: "gate-calm-\(slug)-\(Int(p * 100))-\(name).png"))
+                    }
+                }
+                calmModel.gate = nil
+                render(ZStack {
+                    desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
+                    UnlockView().environment(calmModel)
+                }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-calm-lockscreen-\(name).png"))
             }
-            calmModel.gate = nil
-            render(ZStack {
-                desktop(VaultView().environment(vault).tint(.brand), dark: name == "dark")
-                UnlockView().environment(calmModel)
-            }, size: CGSize(width: 1100, height: 700), appearance: appearance, to: dir.appending(path: "gate-calm-lockscreen-\(name).png"))
             renderWindow(UnlockView().environment(vault).tint(.brand), size: CGSize(width: 400, height: 640),
                          appearance: appearance, to: dir.appending(path: "unlock-400-\(name).png"))
         }
@@ -678,10 +696,11 @@ enum Snapshot {
                    to: dir.appending(path: "menubar-locked-\(name).png"))
         }
         // The palette's states: ranked and loose matches, an item's actions, the generator, a new login from the query,
-        // a type scope, commands only, and a locked vault.
+        // a type scope, commands only, settings found by name or by another word for them, and a locked vault.
         for (slug, query, actions) in [("query", "git", false), ("fuzzy", "gthb", false), ("actions", "git", true),
                                        ("gen", "gen 24", false), ("create", "acme.com", false), ("scope", "card: ", false),
-                                       ("commands", ">account", false)] {
+                                       ("commands", ">account", false), ("setting-pin", "unlock with pin", false),
+                                       ("setting-quick-open", "quick open", false)] {
             render(desktop(CommandPalette(close: {}, initialQuery: query, initialActions: actions).environment(vault).tint(.brand), dark: true),
                    size: CGSize(width: 760, height: 720), appearance: .darkAqua,
                    to: dir.appending(path: "palette-\(slug)-dark.png"))
@@ -979,30 +998,12 @@ enum Snapshot {
                        to: dir.appending(path: "account-unlock-\(name).png"))
             }
             let saved = UserDefaults.standard.string(forKey: "settingsPane")
-            for pane in ["accounts", "general", "shortcuts", "server", "security", "browser", "developer", "license", "about"] {
+            for pane in ["accounts", "general", "appearance", "shortcuts", "server", "security", "browser", "developer", "about"] {
                 UserDefaults.standard.set(pane, forKey: "settingsPane")
                 render(SettingsView().environment(people).tint(.controlTint),
                        size: CGSize(width: 820, height: 640), appearance: appearance,
                        to: dir.appending(path: "settings-\(pane.replacingOccurrences(of: ":", with: "-"))-\(name).png"))
             }
-            UserDefaults.standard.set(saved, forKey: "settingsPane")
-            render(desktop(LicenseReminderView().environment(model).tint(.brand), dark: name == "dark"),
-                   size: CGSize(width: 460, height: 450), appearance: appearance,
-                   to: dir.appending(path: "license-reminder-\(name).png"))
-            // Registered: the thank-you page.
-            model.license.preview(License.Registration(name: "Alex Chen", email: "alex@example.com", order: "1840221",
-                                                       date: "2026-10-07"), key: "3C30C6C1-6296-4FC0-B465-BD762ACED135")
-            UserDefaults.standard.set("license", forKey: "settingsPane")
-            render(SettingsView().environment(model).tint(.controlTint), size: CGSize(width: 820, height: 640),
-                   appearance: appearance, to: dir.appending(path: "settings-license-registered-\(name).png"))
-            // The celebration, caught mid-burst and as the confetti falls.
-            for moment in [0.35, 0.8] {
-                render(desktop(LicenseSettings(celebrationFrozenAt: moment).environment(model).tint(.controlTint)
-                    .frame(width: 600, height: 420), dark: name == "dark"),
-                       size: CGSize(width: 600, height: 420), appearance: appearance,
-                       to: dir.appending(path: "license-celebrate-\(Int(moment * 100))-\(name).png"))
-            }
-            model.license.preview(nil)
             UserDefaults.standard.set(saved, forKey: "settingsPane")
             // The menu bar panel with two accounts: the account button beside search and lock.
             render(MenuBarContent().environment(people).tint(.brand).background(.regularMaterial),
@@ -1187,7 +1188,7 @@ enum Snapshot {
 
     private static func write(_ png: Data, to url: URL) {
         // Synthetic renders can be streamed directly to a test runner without reading the app container.
-        if ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_STDOUT"] == "1" {
+        if ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_STDOUT"] == "1" {
             print("SNAPSHOT \(url.lastPathComponent) \(png.base64EncodedString())")
         } else {
             try? png.write(to: url)
@@ -1336,7 +1337,7 @@ enum AttachmentSelfTest {
     }
 }
 
-/// Debug-only: `Triwarden --selftest <server> <email> <password>` runs the account lifecycle inside the
+/// Debug-only: `Echo --selftest <server> <email> <password>` runs the account lifecycle inside the
 /// real (signed, sandboxed) app: log in → lock → offline unlock from cache → resume session → wrong password → log out.
 @MainActor
 enum SelfTest {
@@ -1369,7 +1370,7 @@ enum SelfTest {
             check(model.isUnlocked && !model.items.isEmpty, "login + sync (\(model.items.count) items) \(model.errorMessage ?? "")")
             check(AccountStore.load(firstID) != nil && AccountStore.loadCache(firstID) != nil && AccountStore.refreshToken(firstID) != nil,
                   "account, encrypted cache and refresh token persisted")
-            check(Keychain.isShared(service: "io.github.sinhong2011.triwarden.SelfTestAccounts.refresh.\(firstID)"),
+            check(Keychain.isShared(service: "com.spire.echo.SelfTestAccounts.refresh.\(firstID)"),
                   "refresh token in the App Group keychain (AutoFill can save passkeys)")
             for stale in model.items.filter({ ["Sidebar bulk A", "Sidebar bulk late arrival"].contains($0.name) }) { await model.deleteForever(stale) }
             let count = model.items.count
@@ -1935,7 +1936,7 @@ enum SelfTest {
                       && info["SUEnableAutomaticChecks"] as? Bool == false,
                       "updates: Sparkle embedded, appcast feed, installer service, checks opt-in")
 
-                // Auto-type: the bundled helper starts, answers Triwarden over its socket, and reports whether it
+                // Auto-type: the bundled helper starts, answers Echo over its socket, and reports whether it
                 // may type (Accessibility is the user's to grant, so either answer passes).
                 let typing = await AutoType.isAllowed()
                 var me: SecCode?
@@ -2089,7 +2090,7 @@ enum SelfTest {
 
                         // Steps that sign in again (another device, password and KDF changes) use up the server's login
                         // rate limit; they run with `make selftest-security`.
-                        let securityRun = ProcessInfo.processInfo.environment["TRIWARDEN_SELFTEST_SECURITY"] == "1"
+                        let securityRun = ProcessInfo.processInfo.environment["ECHO_SELFTEST_SECURITY"] == "1"
                         if securityRun {
                         // Another device asks to sign in; this Mac approves; that device unwraps the same user key.
                         let asker = VaultClient(environment: .selfHosted(URL(string: server)!), deviceIdentifier: UUID().uuidString.lowercased())
@@ -2350,7 +2351,7 @@ enum SelfTest {
                 // Two-step after single sign-on (momonga has TOTP): the code goes with the SSO exchange, and a
                 // mistyped one can be retried without signing in at the identity provider again.
                 let twoStepEmail = "momonga@chiikawarden.test"
-                let totp = TOTP(ProcessInfo.processInfo.environment["TRIWARDEN_DEV_TOTP_SECRET"] ?? "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP")!
+                let totp = TOTP(ProcessInfo.processInfo.environment["ECHO_DEV_TOTP_SECRET"] ?? "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP")!
                 model.ssoAuthenticator = { url in try await HeadlessIdP.signIn(url, login: twoStepEmail, password: password) }
                 model.beginAddAccount()
                 model.serverKind = .selfHosted

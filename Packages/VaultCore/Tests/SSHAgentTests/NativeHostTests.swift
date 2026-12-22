@@ -14,11 +14,11 @@ struct NativeHostTests {
     private let id = String(repeating: "a", count: 16) + String(repeating: "p", count: 16)
 
     @Test func chromeManifestNamesTheExtensionOrigin() throws {
-        let data = try NativeHost.manifest(for: chrome, tool: "/Applications/Triwarden.app/Contents/MacOS/tw", chromeExtensionID: id)
+        let data = try NativeHost.manifest(for: chrome, tool: "/Applications/Echo.app/Contents/MacOS/tw", chromeExtensionID: id)
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(object["name"] as? String == "io.github.sinhong2011.triwarden")
+        #expect(object["name"] as? String == "com.spire.echo")
         #expect(object["type"] as? String == "stdio")
-        #expect(object["path"] as? String == "/Applications/Triwarden.app/Contents/MacOS/tw")
+        #expect(object["path"] as? String == "/Applications/Echo.app/Contents/MacOS/tw")
         #expect(object["allowed_origins"] as? [String] == ["chrome-extension://\(id)/"])
         #expect(object["allowed_extensions"] == nil)
     }
@@ -49,7 +49,7 @@ struct NativeHostTests {
     @Test func stateFollowsTheManifestOnDisk() throws {
         let support = try temporarySupport()
         defer { try? FileManager.default.removeItem(at: support) }
-        let tool = "/Applications/Triwarden.app/Contents/MacOS/tw"
+        let tool = "/Applications/Echo.app/Contents/MacOS/tw"
 
         #expect(NativeHost.state(of: chrome, tool: tool, support: support) == .notInstalled)
 
@@ -63,14 +63,14 @@ struct NativeHostTests {
         #expect(NativeHost.chromeExtensionID(in: chrome, support: support) == id)
 
         // The app moved: the manifest still points at the old copy.
-        #expect(NativeHost.state(of: chrome, tool: "/Users/me/Triwarden.app/Contents/MacOS/tw", support: support) == .movedApp(tool))
+        #expect(NativeHost.state(of: chrome, tool: "/Users/me/Echo.app/Contents/MacOS/tw", support: support) == .movedApp(tool))
     }
 
     @Test func stateFromWhatTheAppRecorded() {
-        let tool = "/Applications/Triwarden.app/Contents/MacOS/tw"
+        let tool = "/Applications/Echo.app/Contents/MacOS/tw"
         #expect(NativeHost.state(recordedTool: nil, tool: tool) == .notConnected)
         #expect(NativeHost.state(recordedTool: tool, tool: tool) == .connected)
-        #expect(NativeHost.state(recordedTool: "/Old/Triwarden.app/Contents/MacOS/tw", tool: tool) == .movedApp("/Old/Triwarden.app/Contents/MacOS/tw"))
+        #expect(NativeHost.state(recordedTool: "/Old/Echo.app/Contents/MacOS/tw", tool: tool) == .movedApp("/Old/Echo.app/Contents/MacOS/tw"))
     }
 
     @Test func everyBrowserHasABundleIDAndItsOwnHostFolder() {
@@ -88,18 +88,15 @@ struct NativeHostTests {
         #expect(Set(others.map(\.hostFolder)).count == others.count)
     }
 
-    @Test func eachBrowserInstallsFromItsOwnStore() {
-        for browser in NativeHost.browsers where browser.family == .chromium {
-            #expect(NativeHost.storeURL(for: browser) == NativeHost.chromeStoreURL)
-        }
-        #expect(NativeHost.storeURL(for: firefox) == NativeHost.firefoxStoreURL)
-        #expect(NativeHost.chromeStoreURL.absoluteString.hasSuffix("/" + NativeHost.chromeExtensionID))
-        #expect(NativeHost.firefoxStoreURL.host() == "addons.mozilla.org")
+    @Test func echoBrowserIdentities() {
+        #expect(NativeHost.name == "com.spire.echo")
+        #expect(NativeHost.firefoxExtensionID == "echo@spire.local")
+        #expect(NativeHost.chromeExtensionID.count == 32)
     }
 
     @Test func onlyOurOwnManifestFileIsUsed() throws {
         // Only our own file name is ever written or read.
-        #expect(NativeHost.manifestURL(chrome).lastPathComponent == "io.github.sinhong2011.triwarden.json")
+        #expect(NativeHost.manifestURL(chrome).lastPathComponent == "com.spire.echo.json")
         #expect(NativeHost.manifestURL(firefox).path.contains("Mozilla/NativeMessagingHosts"))
     }
 
@@ -249,8 +246,8 @@ struct NativeHostTests {
         let foregroundBrowsers = Set(browsersBlock.matches(of: entryPattern).compactMap { $0.output[1].substring.map(String.init) })
         #expect(!foregroundBrowsers.isEmpty)
 
-        // 2. Parse bundle IDs from App/Triwarden.entitlements.
-        let entitlementsData = try Data(contentsOf: root.appending(path: "App/Triwarden.entitlements"))
+        // 2. Parse bundle IDs from App/Echo.entitlements.
+        let entitlementsData = try Data(contentsOf: root.appending(path: "App/Echo.entitlements"))
         let plist = try #require(PropertyListSerialization.propertyList(from: entitlementsData, format: nil) as? [String: Any])
         let entitlementBrowsers = Set(try #require(plist["com.apple.security.temporary-exception.apple-events"] as? [String]))
 

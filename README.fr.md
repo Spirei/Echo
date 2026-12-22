@@ -60,8 +60,6 @@ Le bouton ci-dessus télécharge directement le dernier DMG signé et notarié. 
 
 **Hors ligne :** vous pouvez déverrouiller et consulter le coffre chiffré enregistré sur ce Mac. La création, la modification, l’importation et la suppression d’éléments nécessitent une connexion au serveur ; les changements ne sont pas mis en attente.
 
-**Versions officielles et licence payante :** pour un usage personnel, toutes les fonctions restent disponibles sans licence payante et sans limite de durée. Après environ 30 jours, une version officielle non enregistrée peut afficher un rappel d’achat au lancement, au plus une fois par semaine ; une licence définitive le supprime et couvre une personne sur tous ses Mac. L’utilisation d’une version officielle avec des comptes professionnels nécessite une licence payante par personne. Consultez les [conditions de licence payante](docs/LICENSE-TERMS.md).
-
 ## Fonctionnalités
 
 **Un coffre natif sur Mac**
@@ -130,8 +128,6 @@ Lors de la connexion par mot de passe et de la synchronisation des comptes V2, T
 Triwarden fournit des libellés VoiceOver, des raccourcis clavier et prend en charge Augmenter le contraste et Réduire les animations. L’app est disponible en English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski et ไทย. Les limites connues sont documentées dans [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Assistance et contribution
-
-Pour les questions d’achat ou de produit, écrivez à [support@triwarden.cc](mailto:support@triwarden.cc). Pour les bugs et demandes de fonctionnalités, ouvrez une [issue GitHub](https://github.com/sinhong2011/triwarden/issues). Issues et pull requests sont les bienvenues ; consultez [docs/RELEASING.md](docs/RELEASING.md) pour le processus de publication.
 
 ## Licence
 

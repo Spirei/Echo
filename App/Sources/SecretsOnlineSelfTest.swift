@@ -31,7 +31,7 @@ enum SecretsOnlineSelfTest {
         let root = group.appendingPathComponent("S" + identifier.prefix(8))
         guard mkdir(root.path, 0o700) == 0 else { return 1 }
         let store = SecretsProfileStore(directory: root.appendingPathComponent("p"))
-        let confirmation = SecretsProfileConfirmation(service: "io.github.sinhong2011.triwarden.secrets.selftest." + identifier)
+        let confirmation = SecretsProfileConfirmation(service: "com.spire.echo.secrets.selftest." + identifier)
         let accounts = group.appendingPathComponent(AccountStore.namespace)
         let keys = ["serverKind", "serverURL", "email", "accountFocus", "vaultFilter"]
         let preferences = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
@@ -64,7 +64,7 @@ enum SecretsOnlineSelfTest {
             // Seed a nondefault UI selection to exercise duration reuse. The real
             // approval button and device-owner authentication are still required.
             if interactive && !envInteractive { controller.selfTestInitialDuration = .untilLock }
-            let port = ProcessInfo.processInfo.environment["TRIWARDEN_SECRETS_TEST_PORT"] ?? "28880"
+            let port = ProcessInfo.processInfo.environment["ECHO_SECRETS_TEST_PORT"] ?? "28880"
             guard let number = UInt16(port), number > 0 else { throw SecretsFailure("Invalid loopback test port.") }
             model.serverKind = .selfHosted
             model.serverURL = "http://127.0.0.1:\(number)"
@@ -74,7 +74,7 @@ enum SecretsOnlineSelfTest {
                 throw SecretsFailure("Disposable dev-account login failed. Check the loopback tunnel and seeded dev account.")
             }
             check(true, "real dev-account login, decryption and online sync")
-            if let interrupted = ProcessInfo.processInfo.environment["TRIWARDEN_SECRETS_CLEANUP_TEST"] {
+            if let interrupted = ProcessInfo.processInfo.environment["ECHO_SECRETS_CLEANUP_TEST"] {
                 try await cleanupInterrupted(interrupted, group: group, model: model, account: account)
                 check(true, "owned interrupted canary and its local confirmation removed")
             }
@@ -91,8 +91,8 @@ enum SecretsOnlineSelfTest {
             created = (itemID, tag, account)
             let marker = root.appendingPathComponent("executed")
             var profile = SecretsProfile(name: "canary", accountID: account, itemID: itemID, field: .hidden("api-key"),
-                variable: "TRIWARDEN_TEST_KEY", executable: "/bin/sh",
-                arguments: ["-c", "test \"${TRIWARDEN_TEST_KEY:-}\" = triwarden-test-only || exit 98; printf received > \"$1\"; exit 37", "canary", marker.path],
+                variable: "ECHO_TEST_KEY", executable: "/bin/sh",
+                arguments: ["-c", "test \"${ECHO_TEST_KEY:-}\" = triwarden-test-only || exit 98; printf received > \"$1\"; exit 37", "canary", marker.path],
                 // Process-spawned helpers inherit the App sandbox; use its disposable App Group directory.
                 // The unsandboxed terminal /tmp case is covered by the real-process package regression.
                 directory: root.path)
@@ -105,7 +105,7 @@ enum SecretsOnlineSelfTest {
                 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 520),
                                       styleMask: [.titled, .closable], backing: .buffered, defer: false)
                 window.isReleasedWhenClosed = false
-                window.title = "Triwarden reference file test"
+                window.title = "Echo reference file test"
                 window.contentView = NSHostingView(rootView: ReferenceExportAcceptanceHost(profile: profile, destination: destination,
                     onCopy: { copied = $0 }, onClose: { closed = true }).environment(model))
                 window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate()
@@ -330,7 +330,7 @@ enum SecretsOnlineSelfTest {
         }
         try await session.refresh()
         guard !session.items.contains(where: { $0.id == profile.itemID }) else { throw SecretsFailure("Cannot confirm canary removal.") }
-        try SecretsProfileConfirmation(service: "io.github.sinhong2011.triwarden.secrets.selftest." + identifier).delete()
+        try SecretsProfileConfirmation(service: "com.spire.echo.secrets.selftest." + identifier).delete()
         try FileManager.default.removeItem(at: root)
     }
 }

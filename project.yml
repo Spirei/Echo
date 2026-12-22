@@ -1,28 +1,29 @@
-name: Triwarden
+name: Echo
 options:
-  bundleIdPrefix: io.github.sinhong2011
+  bundleIdPrefix: com.spire
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.0.0" # plain Xcode builds; `make` stamps the latest tag, a release the vX.Y.Z tag (scripts/release.sh)
+    MARKETING_VERSION: "0.1.0" # Echo version, independent of upstream tags
     # Only scripts/release.sh sets TW_OFFICIAL_RELEASE=YES. Every other build is a source build: Sparkle stays off, so
     # it never offers to replace your own build, and Settings shows TW_SOURCE_DESCRIBE (`git describe`, set by `make`).
     TW_OFFICIAL_RELEASE: "NO"
     TW_SOURCE_DESCRIBE: ""
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "5"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     ENABLE_HARDENED_RUNTIME: YES
-    DEVELOPMENT_TEAM: FX3VR69P5K
+    DEVELOPMENT_TEAM: 8G65UZY233
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "Apple Development"
   configs:
     release:
       # The shipped app favours a smaller native binary. Release benchmarks guard launch and unlock performance.
       SWIFT_OPTIMIZATION_LEVEL: "-Osize"
+      DEAD_CODE_STRIPPING: YES
 packages:
   VaultCore:
     path: Packages/VaultCore
@@ -30,7 +31,7 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.10.0
 targets:
-  Triwarden:
+  Echo:
     type: application
     platform: macOS
     sources:
@@ -41,6 +42,8 @@ targets:
       - path: Design/AppIcon/AppIcon.icon
         buildPhase: resources
       - path: Design/AppIcon/AppIcon.svg
+        buildPhase: resources
+      - path: Design/AppIcon/AppIcon-Fingerprint.png
         buildPhase: resources
       - path: THIRD_PARTY_NOTICES.md # shown in Settings › About › Acknowledgements
         buildPhase: resources
@@ -54,29 +57,29 @@ targets:
       - package: VaultCore
         product: SecretsAgent
       - package: Sparkle # signed, verified in-place updates
-      - target: TriwardenAutoFill
+      - target: EchoAutoFill
         embed: true
-      - target: TriwardenSafari
+      - target: EchoSafari
         embed: true
       - target: tw
         embed: true
         codeSign: false # keep tw's own signature (and its App Group entitlement)
         copy:
           destination: executables
-      - target: TriwardenAutoType
+      - target: EchoAutoType
         embed: true
         codeSign: false # keep the helper's own signature (not sandboxed; it alone holds Accessibility)
         copy:
           destination: wrapper
           subpath: Contents/Library/Helpers
     entitlements:
-      path: App/Triwarden.entitlements
+      path: App/Echo.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true # attachments: add and Save As
-        com.apple.security.application-groups: [FX3VR69P5K.io.github.sinhong2011.triwarden]
-        keychain-access-groups: [$(AppIdentifierPrefix)io.github.sinhong2011.triwarden.shared]
+        com.apple.security.application-groups: [8G65UZY233.com.spire.echo]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.spire.echo.shared]
         com.apple.developer.authentication-services.autofill-credential-provider: true
         # cli, agent, run and autotype sockets live in /tmp/tw-<uid>-<token>/ to stay under
         # the 104-byte macOS sun_path limit. Scope both filesystem and Unix-socket operations
@@ -114,27 +117,21 @@ targets:
       path: App/Info.plist
       properties:
         # Apple requires passkey support in both the host app and credential-provider extension Info.plists.
-        # Without the host declaration, Safari keeps matching named identities behind “More from Triwarden…”.
+        # Without the host declaration, Safari keeps matching named identities behind “More from Echo…”.
         ASCredentialProviderExtensionCapabilities:
           ProvidesPasskeys: true
-        CFBundleDisplayName: Triwarden
-        # The release sets these (release.sh: MARKETING_VERSION = the tag, CURRENT_PROJECT_VERSION = commit count);
+        CFBundleDisplayName: Echo
+        # Both local and release builds use the version and build number above;
         # Sparkle compares CFBundleVersion, so it must grow with every release.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSAppleEventsUsageDescription: Triwarden reads the address of your browser's front tab, so the logins for that site come first. It never changes anything in the browser.
+        NSAppleEventsUsageDescription: Echo reads the address of your browser's front tab, so the logins for that site come first. It never changes anything in the browser.
         LSApplicationCategoryType: public.app-category.productivity
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, de, zh-Hant, zh-HK, zh-Hans, ja, ko, fr, es, pl, th]
         # Updates (Sparkle): appcast attached to the latest GitHub release; every update must carry an EdDSA
         # signature made with the private key matching SUPublicEDKey (set by `make sparkle-keys`).
-        # Fork-style licence (App/Sources/License.swift): Stripe checkout, optional site /pricing/ for Learn More,
-        # and the Ed25519 public key used to verify Komori-issued signed keys locally. Without a store link the app
-        # never asks.
-        TWStoreURL: $(TW_STORE_URL)
-        TWPricingURL: $(TW_PRICING_URL)
-        TWLicensePublicKey: $(TW_LICENSE_PUBLIC_KEY)
-        SUFeedURL: https://github.com/sinhong2011/triwarden/releases/latest/download/appcast.xml
+        SUFeedURL: $(ECHO_UPDATE_FEED)
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
         TWOfficialRelease: $(TW_OFFICIAL_RELEASE)
         TWSourceDescribe: $(TW_SOURCE_DESCRIBE)
@@ -144,9 +141,9 @@ targets:
         SUVerifyUpdateBeforeExtraction: true
         # Self-hosted servers on the LAN (IPs, .local) are often plain HTTP or private-CA.
         NSServices:
-          - NSMenuItem: {default: "Generate Password with Triwarden"}
+          - NSMenuItem: {default: "Generate Password with Echo"}
             NSMessage: generatePassword
-            NSPortName: Triwarden
+            NSPortName: Echo
             NSReturnTypes: [public.utf8-plain-text, NSStringPboardType]
         NSUserActivityTypes:
           - ASCredentialExchangeActivity
@@ -154,27 +151,24 @@ targets:
           NSAllowsLocalNetworking: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ControlAccent # neutral graphite for system controls (menus, pickers, switches); Color.brand stays AccentColor
         ENABLE_PREVIEWS: YES # Xcode canvas: see App/Sources/Previews.swift
-        # Live Stripe Managed Payments link. Komori fulfills signed keys after verified payment.
-        TW_STORE_URL: "https://buy.stripe.com/8x2dRaaSJ1fS4y27r183C00"
-        # Official site /pricing/ absolute URL (Learn More). Empty until SITE_URL is verified in production.
-        TW_PRICING_URL: ""
-        TW_LICENSE_PUBLIC_KEY: "tKfg++yszjBWpgVoyELeDo2CRrKq2RCU+UvNdp5dvIs=" # must match Komori's triwarden-live signing identity
-        SPARKLE_PUBLIC_KEY: "7DshdRJXizUaeQeMuAi1w4A8QeYH+2YJxaOdvtxPfTI=" # sparkle-public-key (written by `make sparkle-keys`; the private key never enters the repo)
+        # Set only when Echo has its own update infrastructure.
+        SPARKLE_PUBLIC_KEY: "" # generated for Echo when its release channel is established
     scheme:
-      testTargets: [TriwardenIconTests, TriwardenUITests]
+      testTargets: [EchoIconTests, EchoUITests]
 
-  TriwardenIconTests:
+  EchoIconTests:
     type: bundle.unit-test
     platform: macOS
     sources:
       - AppTests
       - App/Sources/FolderTree.swift
       - App/Sources/IconStore.swift
+      - App/Sources/WebsiteLogoLibrary.swift
       - App/Sources/BrowserLoginPrefill.swift
       - App/Sources/GeneratorHistory.swift
       - App/Sources/SignInProvider.swift
@@ -191,22 +185,22 @@ targets:
         product: VaultwardenAPI
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.icontests
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo.icontests
         GENERATE_INFOPLIST_FILE: YES
 
-  TriwardenUITests:
+  EchoUITests:
     type: bundle.ui-testing
     platform: macOS
     sources: [UITests]
     dependencies:
-      - target: Triwarden
+      - target: Echo
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: Triwarden
+        TEST_TARGET_NAME: Echo
 
-  TriwardenSafari:
+  EchoSafari:
     type: app-extension
     platform: macOS
     sources:
@@ -221,10 +215,10 @@ targets:
       - package: VaultCore
         product: SSHAgent
     entitlements:
-      path: BrowserExtension/Safari/TriwardenSafari.entitlements
+      path: BrowserExtension/Safari/EchoSafari.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        com.apple.security.application-groups: [FX3VR69P5K.io.github.sinhong2011.triwarden]
+        com.apple.security.application-groups: [8G65UZY233.com.spire.echo]
         # The Safari extension only connects to cli.sock (and unlinks it if stale after a crash).
         com.apple.security.temporary-exception.sbpl:
           - '(allow file-read-metadata (literal "/tmp") (literal "/private/tmp"))'
@@ -234,24 +228,24 @@ targets:
     info:
       path: BrowserExtension/Safari/Info.plist
       properties:
-        CFBundleDisplayName: Triwarden
+        CFBundleDisplayName: Echo
         CFBundleShortVersionString: $(MARKETING_VERSION) # extensions carry the app's version
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSHumanReadableDescription: Fill and save logins from your Triwarden vault.
+        NSHumanReadableDescription: Fill and save logins from your Echo vault.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.safari
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo.safari
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_USER_SCRIPT_SANDBOXING: NO # the web-extension script runs pnpm and writes into the bundle
 
   # Types logins into other apps for the palette. Not sandboxed, so it can hold Accessibility; the app stays
   # sandboxed and asks it over a socket in the App Group container (Helpers/AutoType/main.swift).
-  # Privacy & Security lists this bundle on its own. It needs Triwarden's Icon Composer icon; without one,
+  # Privacy & Security lists this bundle on its own. It needs Echo's Icon Composer icon; without one,
   # System Settings shows the generic placeholder.
-  TriwardenAutoType:
+  EchoAutoType:
     type: application
     platform: macOS
     sources:
@@ -264,19 +258,19 @@ targets:
     entitlements:
       path: Helpers/AutoType/AutoType.entitlements
       properties:
-        com.apple.security.application-groups: [FX3VR69P5K.io.github.sinhong2011.triwarden] # the socket lives there
+        com.apple.security.application-groups: [8G65UZY233.com.spire.echo] # the socket lives there
     info:
       path: Helpers/AutoType/Info.plist
       properties:
-        CFBundleDisplayName: Triwarden Auto-Type
+        CFBundleDisplayName: Echo Auto-Type
         CFBundleIconName: AppIcon
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
     settings:
       base:
-        PRODUCT_NAME: Triwarden Auto-Type
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.autotype
+        PRODUCT_NAME: Echo Auto-Type
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo.autotype
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -294,14 +288,14 @@ targets:
     entitlements:
       path: CLI/tw.entitlements
       properties:
-        com.apple.security.application-groups: [FX3VR69P5K.io.github.sinhong2011.triwarden] # reach the app's socket
+        com.apple.security.application-groups: [8G65UZY233.com.spire.echo] # reach the app's socket
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.tw
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo.tw
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
 
-  TriwardenAutoFill:
+  EchoAutoFill:
     type: app-extension
     platform: macOS
     sources:
@@ -313,17 +307,17 @@ targets:
       - package: VaultCore
         product: VaultwardenAPI
     entitlements:
-      path: AutoFill/TriwardenAutoFill.entitlements
+      path: AutoFill/EchoAutoFill.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        com.apple.security.application-groups: [FX3VR69P5K.io.github.sinhong2011.triwarden]
-        keychain-access-groups: [$(AppIdentifierPrefix)io.github.sinhong2011.triwarden.shared]
+        com.apple.security.application-groups: [8G65UZY233.com.spire.echo]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.spire.echo.shared]
         com.apple.developer.authentication-services.autofill-credential-provider: true
         com.apple.security.network.client: true # saving new passkeys to the server
     info:
       path: AutoFill/Info.plist
       properties:
-        CFBundleDisplayName: Triwarden
+        CFBundleDisplayName: Echo
         CFBundleShortVersionString: $(MARKETING_VERSION) # extensions carry the app's version
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
@@ -342,7 +336,7 @@ targets:
           NSAllowsLocalNetworking: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sinhong2011.triwarden.autofill
+        PRODUCT_BUNDLE_IDENTIFIER: com.spire.echo.autofill
         GENERATE_INFOPLIST_FILE: NO
 
 # Logic tests compile the production cache directly, without launching the app or opening Keychain.
@@ -350,6 +344,6 @@ schemes:
   IconStoreTests:
     build:
       targets:
-        TriwardenIconTests: [test]
+        EchoIconTests: [test]
     test:
-      targets: [TriwardenIconTests]
+      targets: [EchoIconTests]

@@ -3,9 +3,9 @@ import Darwin
 import Foundation
 import TriCrypto
 
-/// Lets the AutoFill extension use an in-memory session PIN while Triwarden is running, without ever
+/// Lets the AutoFill extension use an in-memory session PIN while Echo is running, without ever
 /// writing that PIN to disk. Only starts when at least one account has a session-only PIN, and stops
-/// as soon as the last one is cleared or Triwarden quits.
+/// as soon as the last one is cleared or Echo quits.
 enum SessionPINBridge {
     private struct Request: Codable {
         enum Kind: String, Codable { case hasPIN, unlock }
@@ -224,8 +224,8 @@ enum SessionPINBridge {
 
     // MARK: Peer verification & framing
 
-    /// Only accept the same user's own Triwarden bundle (the AutoFill extension inside Triwarden.app,
-    /// or Triwarden itself during self-tests).
+    /// Only accept the same user's own Echo bundle (the AutoFill extension inside Echo.app,
+    /// or Echo itself during self-tests).
     private static func isTrustedPeer(_ fd: Int32) -> Bool {
         var uid: uid_t = 0
         var gid: gid_t = 0

@@ -60,19 +60,18 @@ struct ForegroundContext: Equatable {
             // on every items mutation, including account switches and lock.
             let items = model.items
             let equivalents = model.equivalentDomains
-            if let cached = model.frontTabMatches, cached.host == host, cached.groups == equivalents.groups {
+            if let cached = model.frontTabMatches, cached.host == host, cached.url == pageURL, cached.groups == equivalents.groups {
                 return cached.indices.map { items[$0] }
             }
-            let matches = equivalents.matcher(for: host)
             var indices: [Int] = []
             for i in items.indices {
                 let item = items[i]
                 guard item.kind == .login, !item.isDeleted, !item.isArchived,
-                      item.hosts.contains(where: matches) else { continue }
+                      item.matchesWebsite(host: host, url: pageURL, equivalents: equivalents) else { continue }
                 indices.append(i)
                 if indices.count == 6 { break }
             }
-            model.frontTabMatches = (host, equivalents.groups, indices)
+            model.frontTabMatches = (host, pageURL, equivalents.groups, indices)
             return indices.map { items[$0] }
         }
         guard !isBrowser, app.count >= 3 else { return [] }
@@ -90,7 +89,7 @@ struct ForegroundContext: Equatable {
 
 extension AppModel {
     /// Remembers the app the user was last in (anything but us), so the palette and the panel know where they
-    /// were called from even after Triwarden comes forward.
+    /// were called from even after Echo comes forward.
     func trackForegroundApps() {
         lastOtherApp = NSWorkspace.shared.frontmostApplication.flatMap { $0 == .current ? nil : $0 }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil,
@@ -100,8 +99,8 @@ extension AppModel {
         }
     }
 
-    /// Notes where the user is (the front app, or the last one before Triwarden). A browser's front tab is
-    /// asked only after the person turns on matching. Call it before Triwarden takes focus.
+    /// Notes where the user is (the front app, or the last one before Echo). A browser's front tab is
+    /// asked only after the person turns on matching. Call it before Echo takes focus.
     func captureForeground() {
         guard !foregroundPinned else { return }
         let front = NSWorkspace.shared.frontmostApplication
@@ -202,7 +201,7 @@ struct FrontTabMatchPrompt: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Match \(appName)'s front tab?")
                     .font(.system(size: 13, weight: .semibold))
-                Text("Triwarden can read the address of \(appName)'s front tab so that site's logins come first. macOS will ask to let Triwarden control the browser. Automation can reach documents and perform actions; Triwarden only asks for the front tab's http or https address. It does not read the page or change the browser.")
+                Text("Echo can read the address of \(appName)'s front tab so that site's logins come first. macOS will ask to let Echo control the browser. Automation can reach documents and perform actions; Echo only asks for the front tab's http or https address. It does not read the page or change the browser.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

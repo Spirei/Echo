@@ -24,11 +24,18 @@ struct SidebarScope {
 }
 
 extension AppModel {
+    func folderAccountIDs(for path: String) -> [String] {
+        let ids = focusedAccountID.map { [$0] } ?? sessions.map(\.id)
+        return ids.filter { id in
+            session(for: id)?.folders.contains { $0.name == path || $0.name.hasPrefix(path + "/") } == true
+        }
+    }
+
     func sidebarActions(for destination: SidebarSelection, name: String? = nil,
                         organization: Grouping? = nil, collection: Grouping? = nil) -> [SidebarContextAction] {
         var ids = organization?.accountId.map { [$0] } ?? focusedAccountID.map { [$0] } ?? sessions.map(\.id)
         if case .folder(let path) = destination {
-            ids = ids.filter { id in self.session(for: id)?.folders.contains { $0.name == path || $0.name.hasPrefix(path + "/") } == true }
+            ids = folderAccountIDs(for: path)
         }
         if case .account(let id) = destination { ids = [id] }
         let scope = SidebarScope(accountIDs: ids, vaultFilter: vaultFilter, destination: destination)

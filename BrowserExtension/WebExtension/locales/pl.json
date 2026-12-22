@@ -1,20 +1,20 @@
 {
-  "extName": "Triwarden",
+  "extName": "Echo",
   "locale": "pl",
-  "extDescription": "Wypełniaj i zapisuj dane logowania z sejfu Triwarden. Wypełnianie wymaga Touch ID w aplikacji.",
+  "extDescription": "Wypełniaj i zapisuj dane logowania z sejfu Echo. Wypełnianie wymaga Touch ID w aplikacji.",
   "cmdFillLogin": "Wypełnij dane logowania lub kod jednorazowy na tej stronie",
 
-  "noAnswer": "Brak odpowiedzi od Triwarden.",
-  "unavailable": "Triwarden jest niedostępny.",
+  "noAnswer": "Brak odpowiedzi od Echo.",
+  "unavailable": "Echo jest niedostępny.",
   "dismiss": "Odrzuć",
 
   "bridge": {
-    "appNotRunning": "Triwarden nie jest uruchomiony — otwórz Triwarden, aby używać rozszerzenia przeglądarki.",
+    "appNotRunning": "Echo nie jest uruchomiony — otwórz Echo, aby używać rozszerzenia przeglądarki.",
     "connectionDisabled": "To połączenie jest wyłączone w Ustawienia › Przeglądarka lub Deweloper."
   },
 
   "overlay": {
-    "fillWithTriwarden": "Wypełnij za pomocą Triwarden",
+    "fillWithEcho": "Wypełnij za pomocą Echo",
     "lookingForLogins": "Szukanie danych logowania…",
     "noLogins": "Brak danych logowania dla tej witryny.",
     "noLoginsShort": "Brak danych logowania dla tej witryny",
@@ -28,7 +28,7 @@
     "hintFill": "wypełnij",
     "hintClose": "zamknij",
     "codeValidFor": "Kod ważny jeszcze przez $1 s",
-    "openToUnlock": "Otwórz Triwarden",
+    "openToUnlock": "Otwórz Echo",
     "codeCopied": "Skopiowano kod",
     "youSignInWith": "Tu logujesz się przez $1",
     "signInCard": "Sposób logowania"
@@ -43,7 +43,7 @@
 
   "gen": {
     "suggestPassword": "Zaproponuj silne hasło",
-    "suggestPasswordAria": "Zaproponuj silne hasło za pomocą Triwarden",
+    "suggestPasswordAria": "Zaproponuj silne hasło za pomocą Echo",
     "suggestedPassword": "Proponowane hasło",
     "suggestedPassphrase": "Proponowana fraza hasła",
     "dragToMove": "Przeciągnij, aby przenieść",
@@ -81,11 +81,11 @@
     "increase": "Zwiększ: $1",
     "yourEmails": "Twoje adresy e-mail",
     "suggestUsername": "Zaproponuj nazwę użytkownika",
-    "chooseEmailAria": "Wybierz adres e-mail za pomocą Triwarden",
-    "suggestUsernameAria": "Zaproponuj nazwę użytkownika za pomocą Triwarden",
+    "chooseEmailAria": "Wybierz adres e-mail za pomocą Echo",
+    "suggestUsernameAria": "Zaproponuj nazwę użytkownika za pomocą Echo",
     "lookingForEmails": "Szukanie Twoich adresów e-mail…",
-    "updateAppForNames": "Uaktualnij Triwarden, aby otrzymywać propozycje nazw użytkownika i adresów e-mail.",
-    "unlockForEmails": "Odblokuj Triwarden, aby zobaczyć swoje adresy e-mail.",
+    "updateAppForNames": "Uaktualnij Echo, aby otrzymywać propozycje nazw użytkownika i adresów e-mail.",
+    "unlockForEmails": "Odblokuj Echo, aby zobaczyć swoje adresy e-mail.",
     "privateAddress": "Prywatny adres",
     "newUsername": "Nowa nazwa użytkownika",
     "privateAddressDetail": "Poczta nadal trafia do Twojej skrzynki",
@@ -99,11 +99,11 @@
     "updateFor": "Uaktualnić hasło dla „$1”?",
     "noUsername": "Brak nazwy użytkownika",
     "rememberSignIn": "Zapamiętać, że logujesz się przez $1?",
-    "close": "Zamknij (zachowaj w Triwarden)",
+    "close": "Zamknij (zachowaj w Echo)",
     "notNow": "Nie teraz",
     "save": "Zapisz",
     "update": "Uaktualnij",
-    "saved": "Zapisano w Triwarden.",
+    "saved": "Zapisano w Echo.",
     "savedTo": "Zapisano w: $1.",
     "toAccount": "Zapisze w: $1",
     "chooseAccount": "Zapisz na koncie",

@@ -1,4 +1,4 @@
-# Triwarden dev environment: two Vaultwarden versions behind Caddy (internal CA) + Mailpit.
+# Echo dev environment: two Vaultwarden versions behind Caddy (internal CA) + Mailpit.
 # Runs on the m1pro dev box; see DevServer/README.md.
 name: triwarden-dev
 

@@ -2,14 +2,14 @@ import AppKit
 import Darwin
 import SSHAgent
 
-/// Typing a login into another app, through the bundled helper (Triwarden Auto-Type): only the helper holds
-/// Accessibility, so Triwarden itself stays sandboxed. The helper starts on first use and quits with us.
+/// Typing a login into another app, through the bundled helper (Echo Auto-Type): only the helper holds
+/// Accessibility, so Echo itself stays sandboxed. The helper starts on first use and quits with us.
 enum AutoType {
     typealias Step = AutoTypeProtocol.Request.Step
 
     enum Outcome { case typed, needsPermission, failed }
 
-    static var helperURL: URL { Bundle.main.bundleURL.appending(path: "Contents/Library/Helpers/Triwarden Auto-Type.app") }
+    static var helperURL: URL { Bundle.main.bundleURL.appending(path: "Contents/Library/Helpers/Echo Auto-Type.app") }
 
     private static var socketPath: String {
         UnixSocketLocation.connectPath(kind: .autotype)

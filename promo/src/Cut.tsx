@@ -341,14 +341,14 @@ const EndCut: React.FC = () => {
           <Dial size={240} rot={rot} style={{ position: "absolute", inset: 0 }} />
         </div>
         <div style={{ height: 40 }} />
-        <Words size={180} align="center" words={[["Triwarden", 3 * BEAT]]} />
+        <Words size={180} align="center" words={[["Echo", 3 * BEAT]]} />
         <div style={{ height: 30 }} />
         <div style={{ opacity: tween(f, 5 * BEAT, 5 * BEAT + 6, 0, 1), transform: `scale(${punch(f, 5 * BEAT, 0.1)})`, font: `600 30px ${sans}`, padding: "20px 36px", borderRadius: 999, background: C.sky, color: C.ink }}>
-          triwarden.cc
+          macOS
         </div>
         <div style={{ height: 22 }} />
         <div style={{ opacity: tween(f, 6 * BEAT, 6 * BEAT + 6, 0, 1), font: `500 24px ${mono}`, color: C.ink3 }}>
-          brew install --cask sinhong2011/tap/triwarden
+          Build from source
         </div>
       </AbsoluteFill>
     </Paper>

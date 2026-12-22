@@ -56,12 +56,15 @@ for _ in {1..60}; do
   sleep 1
 done
 [[ $ready == 1 ]] || { echo 'Disposable server did not become ready' >&2; exit 1; }
-export TRIWARDEN_DEV_HINT="synthetic CI password hint"
+export ECHO_DEV_HINT="synthetic CI password hint"
 # Vaultwarden 1.37+ issues momonga's 2FA key; seed.py saves it here for the tests.
-export TRIWARDEN_DEV_TOTP_DIR="$state/totp"
+export ECHO_DEV_TOTP_DIR="$state/totp"
+if [[ ${CI_VAULTWARDEN_VERSION:-} == 1.38.0 ]]; then
+  export ECHO_DEV_V2_PORT="$port"
+fi
 "$python" DevServer/seed.py "https://localhost:$port" --ca "$state/ca.pem"
 (
   cd Packages/VaultCore
-  TRIWARDEN_DEV_HOST=localhost TRIWARDEN_DEV_PORTS="$port" TRIWARDEN_DEV_CA="$state/ca.pem" \
+  ECHO_DEV_HOST=localhost ECHO_DEV_PORTS="$port" ECHO_DEV_CA="$state/ca.pem" \
     swift test --filter DevServerTests
 ) 2>&1 | tee build/ci-integration/tests.log

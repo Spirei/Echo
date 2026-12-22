@@ -21,7 +21,7 @@ public enum CredentialExchangeExport {
         public let skipped: [Skipped]
     }
 
-    public static let exporterIdentifier = "io.github.sinhong2011.triwarden"
+    public static let exporterIdentifier = "com.spire.echo"
 
     /// - Parameters:
     ///   - groups: folders (`id`, `name`) or an organization's collections.
@@ -52,7 +52,7 @@ public enum CredentialExchangeExport {
                                           collections: collections, items: exported)
         let data = ASExportedCredentialData(accounts: [account], formatVersion: .v1,
                                             exporterRelyingPartyIdentifier: exporterIdentifier,
-                                            exporterDisplayName: "Triwarden", timestamp: now)
+                                            exporterDisplayName: "Echo", timestamp: now)
         return Result(data: data, itemCount: exported.count, skipped: skipped)
     }
 

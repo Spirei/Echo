@@ -57,8 +57,6 @@ Przyciskiem powyżej pobierzesz najnowszy podpisany i poświadczony notarialnie 
 
 **Offline:** możesz odblokować i przeglądać sejf zapisany w postaci zaszyfrowanej na tym Macu. Tworzenie, edycja, import i usuwanie elementów wymagają połączenia z serwerem. Zmiany nie są kolejkowane do późniejszego wysłania.
 
-**Oficjalne wersje i płatna licencja:** do użytku prywatnego wszystkie funkcje są dostępne bez płatnej licencji i bez limitu czasu. Po około 30 dniach niezarejestrowana oficjalna wersja może przy uruchomieniu przypomnieć o zakupie, najwyżej raz w tygodniu. Jednorazowo kupiona licencja usuwa przypomnienie i obejmuje jedną osobę na wszystkich jej Macach. Używanie oficjalnej wersji z kontami firmowymi wymaga płatnej licencji dla każdej osoby. Więcej informacji znajdziesz w [warunkach licencji](docs/LICENSE-TERMS.md). Wersje zbudowane z kodu źródłowego objęte są prawami GPL opisanymi poniżej.
-
 ## Funkcje
 
 **Twój sejf, natywnie na Macu**
@@ -127,8 +125,6 @@ Przy logowaniu hasłem i synchronizacji kont V2 Triwarden weryfikuje podpisy wer
 Triwarden ma etykiety VoiceOver i skróty klawiszowe oraz obsługuje ustawienia macOS „Zwiększ kontrast” i „Ogranicz ruch”. Aplikacja jest dostępna w językach: English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski i ไทย. Znane ograniczenia opisuje [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Wsparcie i współpraca
-
-W sprawach zakupu lub produktu napisz na [support@triwarden.cc](mailto:support@triwarden.cc). Błędy i propozycje funkcji zgłaszaj jako [zgłoszenie na GitHubie](https://github.com/sinhong2011/triwarden/issues). Zgłoszenia i pull requesty są mile widziane. Proces wydawania opisuje [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Licencja
 

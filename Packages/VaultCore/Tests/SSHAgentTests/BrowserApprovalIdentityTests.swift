@@ -44,10 +44,10 @@ struct BrowserApprovalIdentityTests {
         #expect(BrowserApprovalIdentity.displayName(localizedName: nil, knownTitle: nil, fallback: "tw") == "tw")
     }
 
-    @Test func parentAppWalksFromTheHostParentAndSkipsTriwarden() {
-        let triwarden = "/Applications/Triwarden.app"
+    @Test func parentAppWalksFromTheHostParentAndSkipsEcho() {
+        let triwarden = "/Applications/Echo.app"
         let chrome = "/Applications/Google Chrome.app"
-        // pid 20 is `tw` inside Triwarden.app; its parent 10 is Chrome.
+        // pid 20 is `tw` inside Echo.app; its parent 10 is Chrome.
         let nodes: [Int32: ProcessNode] = [
             20: ProcessNode(pid: 20, parent: 10, path: "\(triwarden)/Contents/MacOS/tw"),
             10: ProcessNode(pid: 10, parent: 1, path: "\(chrome)/Contents/MacOS/Google Chrome"),
@@ -56,7 +56,7 @@ struct BrowserApprovalIdentityTests {
         #expect(fromParent?.pid == 10)
         #expect(fromParent?.path == chrome)
 
-        // Starting at `tw` itself would see Triwarden first; skipping that bundle still reaches Chrome.
+        // Starting at `tw` itself would see Echo first; skipping that bundle still reaches Chrome.
         let fromHost = BrowserApprovalIdentity.parentApp(startPID: 20, skipBundlePath: triwarden) { nodes[$0] }
         #expect(fromHost?.pid == 10)
         #expect(fromHost?.path == chrome)
@@ -69,7 +69,7 @@ struct BrowserApprovalIdentityTests {
             11: ProcessNode(pid: 11, parent: 10, path: "\(helper)/Contents/MacOS/Google Chrome Helper"),
             10: ProcessNode(pid: 10, parent: 1, path: "\(chrome)/Contents/MacOS/Google Chrome"),
         ]
-        let found = BrowserApprovalIdentity.parentApp(startPID: 11, skipBundlePath: "/Applications/Triwarden.app") { nodes[$0] }
+        let found = BrowserApprovalIdentity.parentApp(startPID: 11, skipBundlePath: "/Applications/Echo.app") { nodes[$0] }
         #expect(found?.path == chrome)
     }
 
@@ -110,7 +110,7 @@ struct BrowserApprovalIdentityTests {
             isOwnBinary: true,
             reportedBundleID: nil,
             parentBundlePath: {
-                BrowserApprovalIdentity.parentApp(startPID: 11, skipBundlePath: "/Applications/Triwarden.app") { nodes[$0] }?.path
+                BrowserApprovalIdentity.parentApp(startPID: 11, skipBundlePath: "/Applications/Echo.app") { nodes[$0] }?.path
             },
             bundleIDAtPath: { $0 == chrome ? "com.google.Chrome" : nil },
             nameForBundleID: { _ in nil },

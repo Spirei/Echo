@@ -1,4 +1,4 @@
-/* SSH agent guide: the flow diagram's request and signature travelling between ssh, the agent, Triwarden and you. */
+/* SSH agent guide: the flow diagram's request and signature travelling between ssh, the agent, Echo and you. */
 import { gsap, reduce, $ } from "./motion";
 
 const flow = $("[data-flow]");

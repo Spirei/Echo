@@ -10,7 +10,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Triwarden</string>
+	<string>Echo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -47,19 +47,19 @@
 		<true/>
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Triwarden reads the address of your browser's front tab, so the logins for that site come first. It never changes anything in the browser.</string>
+	<string>Echo reads the address of your browser's front tab, so the logins for that site come first. It never changes anything in the browser.</string>
 	<key>NSServices</key>
 	<array>
 		<dict>
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Generate Password with Triwarden</string>
+				<string>Generate Password with Echo</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>generatePassword</string>
 			<key>NSPortName</key>
-			<string>Triwarden</string>
+			<string>Echo</string>
 			<key>NSReturnTypes</key>
 			<array>
 				<string>public.utf8-plain-text</string>
@@ -76,22 +76,16 @@
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://github.com/sinhong2011/triwarden/releases/latest/download/appcast.xml</string>
+	<string>$(ECHO_UPDATE_FEED)</string>
 	<key>SUPublicEDKey</key>
 	<string>$(SPARKLE_PUBLIC_KEY)</string>
 	<key>SUScheduledCheckInterval</key>
 	<integer>86400</integer>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
-	<key>TWLicensePublicKey</key>
-	<string>$(TW_LICENSE_PUBLIC_KEY)</string>
 	<key>TWOfficialRelease</key>
 	<string>$(TW_OFFICIAL_RELEASE)</string>
-	<key>TWPricingURL</key>
-	<string>$(TW_PRICING_URL)</string>
 	<key>TWSourceDescribe</key>
 	<string>$(TW_SOURCE_DESCRIBE)</string>
-	<key>TWStoreURL</key>
-	<string>$(TW_STORE_URL)</string>
 </dict>
 </plist>

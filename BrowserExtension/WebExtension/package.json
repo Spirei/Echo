@@ -1,8 +1,8 @@
 {
-  "name": "triwarden-extension",
+  "name": "echo-extension",
   "private": true,
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",

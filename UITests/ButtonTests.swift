@@ -198,8 +198,8 @@ final class ButtonTests: XCTestCase {
 
     func testItemActionAccessibilityLabels() {
         select("GitHub")
-        for label in ["Reveal", "Archive", "Favorite", "Edit", "Move to Trash"] {
-            XCTAssertTrue(window.toolbars.buttons[label].firstMatch.waitForExistence(timeout: 3),
+        for label in ["Hide password", "Archive", "Favorite", "Edit", "Move to Trash", "Add Files…"] {
+            XCTAssertTrue(window.buttons[label].firstMatch.waitForExistence(timeout: 3),
                           "Missing independently named button: \(label)")
         }
     }
@@ -212,10 +212,11 @@ final class ButtonTests: XCTestCase {
         window.buttons["Cancel"].firstMatch.click()
         XCTAssertFalse(window.staticTexts["Edit Item"].waitForExistence(timeout: 1), "Edit did not close")
 
-        button("Reveal").click()
-        XCTAssertTrue(window.staticTexts["m7Kq#vR2!tLp9wZe$Hu"].waitForExistence(timeout: 2), "Reveal did not show the password")
-        button("Hide").click()
-        XCTAssertFalse(window.staticTexts["m7Kq#vR2!tLp9wZe$Hu"].waitForExistence(timeout: 1), "Hide did not hide the password")
+        XCTAssertTrue(button("Hide password").waitForExistence(timeout: 2), "Password should be visible by default")
+        button("Hide password").click()
+        XCTAssertTrue(button("Show password").waitForExistence(timeout: 1), "Hide did not mask the password")
+        button("Show password").click()
+        XCTAssertTrue(button("Hide password").waitForExistence(timeout: 1), "Show did not reveal the password")
 
         // Trash doesn't ask; the toast's Undo brings the item back.
         button("Move to Trash").click()
@@ -227,18 +228,18 @@ final class ButtonTests: XCTestCase {
 
     func testFavoriteButton() {
         select("GitHub") // a favorite in the demo vault
-        let star = window.toolbars.buttons["Favorite"].firstMatch
+        let star = window.buttons["Favorite"].firstMatch
         XCTAssertTrue(star.waitForExistence(timeout: 3))
         XCTAssertEqual(star.identifier, "star.fill", "GitHub should start as a favorite")
         star.click()
-        XCTAssertTrue(window.toolbars.buttons.matching(identifier: "star").firstMatch.waitForExistence(timeout: 2), "star did not empty")
+        XCTAssertTrue(window.buttons.matching(identifier: "star").firstMatch.waitForExistence(timeout: 2), "star did not empty")
         window.buttons["Favorites"].firstMatch.click() // the list chip
         XCTAssertFalse(window.buttons.matching(NSPredicate(format: "label CONTAINS 'GitHub,'")).firstMatch.waitForExistence(timeout: 1),
                        "GitHub still listed under Favorites")
         window.buttons["All"].firstMatch.click()
         select("GitHub")
-        window.toolbars.buttons["Favorite"].firstMatch.click()
-        XCTAssertTrue(window.toolbars.buttons.matching(identifier: "star.fill").firstMatch.waitForExistence(timeout: 2), "star did not fill again")
+        window.buttons["Favorite"].firstMatch.click()
+        XCTAssertTrue(window.buttons.matching(identifier: "star.fill").firstMatch.waitForExistence(timeout: 2), "star did not fill again")
     }
 
     func testPasswordAndCodeTilesCopy() {
@@ -279,6 +280,7 @@ final class ButtonTests: XCTestCase {
         preview.name = "Item detail — compact copy actions"
         preview.lifetime = .keepAlways
         add(preview)
+        button("Hide password").click()
         username.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).click()
         XCTAssertEqual(clipboard(), "alexchen")
         XCTAssertEqual(username.value as? String, "Copied")

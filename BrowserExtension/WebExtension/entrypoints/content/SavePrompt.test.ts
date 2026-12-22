@@ -19,7 +19,7 @@ vi.mock('../../lib/send', () => ({
     if (!req.query) return { ok: true, rows: waiting, accounts };
     if (failNext) {
       failNext = false;
-      return { ok: false, error: "Couldn't save it. It's still waiting in Triwarden." };
+      return { ok: false, error: "Couldn't save it. It's still waiting in Echo." };
     }
     waiting = waiting.filter((r) => r.id !== req.query);
     return { ok: true, value: 'done' };
@@ -42,7 +42,7 @@ it('shows the waiting login for the site it was typed on; a failed save keeps th
 
   host.querySelector<HTMLButtonElement>('.save-go')!.click();
   await tick();
-  expect(host.querySelector('.save-error')!.textContent).toBe("Couldn't save it. It's still waiting in Triwarden.");
+  expect(host.querySelector('.save-error')!.textContent).toBe("Couldn't save it. It's still waiting in Echo.");
   expect(host.querySelector('.save-go')).not.toBeNull(); // still there to try again
 
   host.querySelector<HTMLButtonElement>('.save-go')!.click();

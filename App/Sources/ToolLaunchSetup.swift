@@ -122,7 +122,7 @@ struct ToolLaunchSetup: View {
                 if recipe != nil {
                     path("Program", value: $executable, directory: false)
                     if executable.isEmpty {
-                        Text("Choose the installed program. Triwarden does not run programs during setup.")
+                        Text("Choose the installed program. Echo does not run programs during setup.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                         Button("Find Installed Program") { findExecutable() }.buttonStyle(.appSecondarySmall)
                     } else {
@@ -153,7 +153,7 @@ struct ToolLaunchSetup: View {
                     }
                     Text("\(item?.name ?? String(localized: "Selected API key")) → \(variable.isEmpty ? String(localized: "Choose a variable name") : variable) → \(title.isEmpty ? String(localized: "Your tool") : title)")
                         .font(.system(size: 12, design: .monospaced)).fixedSize(horizontal: false, vertical: true)
-                    Text("Use the saved launch command to start this tool. Triwarden supplies the selected key after you approve the launch.")
+                    Text("Use the saved launch command to start this tool. Echo supplies the selected key after you approve the launch.")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
                 FormCard(title: "Additional keys for this tool") {

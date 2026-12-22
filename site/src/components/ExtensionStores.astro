@@ -15,9 +15,9 @@ const linkClass =
 <p class:list={["m-0 max-w-[490px] text-[13px] leading-relaxed text-ink-3", Astro.props.class]}>
   {parts.map((part) =>
     part === CHROME ? (
-      <a class={linkClass} href={SITE.chromeStore} rel="noopener">{m.ext_chrome_store()}</a>
+      <a class={linkClass} href={SITE.chromeStore || undefined} aria-disabled={!SITE.chromeStore} rel="noopener">{m.ext_chrome_store()}</a>
     ) : part === FIREFOX ? (
-      <a class={linkClass} href={SITE.firefoxStore} rel="noopener">{m.ext_firefox_store()}</a>
+      <a class={linkClass} href={SITE.firefoxStore || undefined} aria-disabled={!SITE.firefoxStore} rel="noopener">{m.ext_firefox_store()}</a>
     ) : (
       part
     )

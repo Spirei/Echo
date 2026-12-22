@@ -60,8 +60,6 @@ brew install --cask sinhong2011/tap/triwarden
 
 **離線使用：**您可以解鎖並查看已加密儲存在這部 Mac 上的密碼庫。新增、編輯、匯入與刪除項目時必須連線到伺服器；變更不會排隊等待稍後上傳。
 
-**官方版本與付費授權：**個人使用無需付費授權，即可永久使用所有功能。約 30 天後，未註冊的官方版本可能會在啟動時顯示購買提醒，最多每週一次；一次性付費授權可移除提醒，並涵蓋該使用者的所有 Mac。使用官方版本管理工作帳戶時，每位使用者需要一組付費授權。詳情請參閱[付費授權條款](docs/LICENSE-TERMS.md)。
-
 ## 功能
 
 **原生密碼庫體驗**
@@ -130,8 +128,6 @@ make run
 Triwarden 提供 VoiceOver 標籤、鍵盤快速鍵、增加對比與減少動態效果支援。App 支援 English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski 及ไทย；已知限制請參閱 [ACCESSIBILITY.md](ACCESSIBILITY.md)。
 
 ## 支援與貢獻
-
-購買或產品問題請寄信至 [support@triwarden.cc](mailto:support@triwarden.cc)。錯誤回報與功能建議請建立 [GitHub issue](https://github.com/sinhong2011/triwarden/issues)。歡迎提交 issue 與 pull request；發布流程請參閱 [docs/RELEASING.md](docs/RELEASING.md)。
 
 ## 授權條款
 

@@ -1,19 +1,19 @@
 import { defineConfig } from 'wxt';
 
 // One source, three targets: Chrome/Edge/Brave (MV3 service worker), Firefox (MV3 event page) and Safari
-// (bundled into TriwardenSafari.appex by Xcode). The version is the release tag's, passed in as TRIWARDEN_VERSION
-// (scripts/build-safari-extension.sh, Publish browser extension); without it, package.json's 0.0.0 marks a local build.
+// (bundled into EchoSafari.appex by Xcode). The version is the release tag's, passed in as ECHO_VERSION
+// (scripts/build-safari-extension.sh, Publish browser extension); without it, package.json carries the current Echo version.
 // Locales: `locales/*.json` → `_locales/*/messages.json` via `@wxt-dev/i18n` (browser UI language; en source of truth).
 export default defineConfig({
   modules: ['@wxt-dev/module-solid', '@wxt-dev/i18n/module'],
   manifestVersion: 3,
-  // Name the zips after the manifest version (the release tag's), not package.json's placeholder.
+  // Name the zips after the manifest version used for the build.
   zip: {
     artifactTemplate: '{{name}}-{{version}}-{{browser}}{{modeSuffix}}.zip',
     sourcesTemplate: '{{name}}-{{version}}-sources{{modeSuffix}}.zip',
   },
   manifest: ({ browser }) => ({
-    ...(process.env.TRIWARDEN_VERSION && { version: process.env.TRIWARDEN_VERSION }),
+    ...(process.env.ECHO_VERSION && { version: process.env.ECHO_VERSION }),
     default_locale: 'en',
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
@@ -25,16 +25,15 @@ export default defineConfig({
         description: '__MSG_cmdFillLogin__',
       },
     },
-    // Chromium: the Chrome Web Store's public key, so an unpacked build has the store's extension ID (deiehcliaaoigminkkbnjlgmaoagimdm)
-    // and the host manifest can name it ahead of time. It is a public key.
+    // Stable unpacked Echo identity. Keep in sync with NativeHost.chromeExtensionID.
     ...(browser === 'chrome' && {
-      key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA42663IYRdt7SsrqT2NGa1DivTogJyXpX2e4rCu/x9gJbaih2Wbu3NlRs8Ft0yyKr5n7f+XpCASFRjdhqvKQ6KJXVCG1oFfRaVDbVTH2/39bFEn52IElvaRXXY8vUBx6eANvo+EjlSPRJuzBXRwqZg0nJ0KyS1Nvw1yFJmV3m0QsvXhC/VHyMXIIkZrmE8BGzFYpK8RjASWEPpJuGkY+s4hEBRleYIxO/kshvNozCXj6AfISLNBSN8URwIKbEJBuZzZ1VWuObBFkEoiAGYTyYHpP/KGT1l6JOXR9LCk5ZzEXpaLTmg+GQjTee47VJSXfX2TrllLL6JeOnCXPB7Nf+ewIDAQAB',
+      key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw27VD3mzs4dx5frZoDzUDk6GDVz9u3//AR5Ds0Ad2jQpGswd4upN2AQk+1fTDB07dpZyraKajiagXypr9SeZIRZfm4AEowyssUAONPI9JobpzOqxwmLfO8ElTQ1APKgBHHixeoyUl3inFT60flfw/0WrgE7vb1mA8ooNJ4SEw7s/dRzOV8ZDJ2h5dzl34ozKhCzmaPtnaKtNEZVkkWU5ljSGA7QQ6T4T38t4bvoSt+NVEl11pjhFxvMlD3cYB8XxEsi3G5LrEtgc+UP6x8mUTbkHKTvwiv3MR4F7T2o7w8l9tc/1UhcmyZ8FOEEcRpoxRA4vzTZQhkzi+0+a1zpmPwIDAQAB',
     }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
           // Permanent once published on addons.mozilla.org, and the host manifest's allowed_extensions must match it.
-          id: 'triwarden@sinhong2011.github.io',
+          id: 'echo@spire.local',
           // data_collection_permissions only exists from Firefox 140; older versions would reject the manifest.
           strict_min_version: '140.0',
           // The extension itself collects nothing; page URLs only go to the local app.

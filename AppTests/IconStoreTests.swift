@@ -233,6 +233,28 @@ final class IconStoreTests: XCTestCase {
         XCTAssertNil(store.image(for: "a.test"))
     }
 
+    func testCustomIconsPersistAcrossCacheClearAndAreAccountScoped() throws {
+        let cache = try directory(), custom = try directory(), key = SymmetricKey(size: .bits256)
+        let store = IconStore(cacheDir: cache, key: key, customDir: custom, iconsEnabled: { true })
+        let a = IconStore.customKey(account: "a", itemID: "same")
+        let b = IconStore.customKey(account: "b", itemID: "same")
+        let avatar = "account-avatar:a", data = png()
+        try store.setCustom(data, for: a)
+        try store.setCustom(data, for: b)
+        try store.setCustom(data, for: avatar)
+        store.clear()
+        XCTAssertNil(store.image(for: a))
+        XCTAssertEqual(store.customData(for: a), data)
+        store.requestCustom(a)
+        XCTAssertNotNil(store.image(for: a))
+        try store.setCustom(nil, for: a)
+        XCTAssertNil(store.customData(for: a))
+        XCTAssertNil(store.image(for: a))
+        store.forgetCustomIcons(account: "a")
+        XCTAssertNil(store.customData(for: avatar))
+        XCTAssertEqual(store.customData(for: b), data)
+    }
+
     func testThumbnailDownsamplesBeforeCaching() throws {
         let image = try XCTUnwrap(IconStore.thumbnail(png(pixels: 512)))
         let bitmap = try XCTUnwrap(image.cgImage(forProposedRect: nil, context: nil, hints: nil))

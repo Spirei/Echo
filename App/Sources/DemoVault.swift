@@ -2,7 +2,7 @@
 import Foundation
 import TriCrypto
 
-/// Debug-only: a full, lived-in demo vault (200+ items in folders) for screenshots — `Triwarden --demo-full`.
+/// Debug-only: a full, lived-in demo vault (200+ items in folders) for screenshots — `Echo --demo-full`.
 /// Same every run (a fixed seed), and only made-up people: Alex Chen and the Northwind company.
 @MainActor
 enum DemoVault {
@@ -323,7 +323,7 @@ import AppKit
 import SwiftUI
 import VaultwardenAPI
 
-/// Debug-only: `Triwarden --demo-full --shoot [-appearance dark]` steps through the screens worth showing, captures
+/// Debug-only: `Echo --demo-full --shoot [-appearance dark]` steps through the screens worth showing, captures
 /// its own windows (shadow included, as the window server draws them) into the app's temporary folder (it's
 /// sandboxed), prints that folder and quits. An app may capture its own windows without the Screen Recording permission.
 @MainActor
@@ -374,7 +374,7 @@ enum DemoShots {
             model.foreground = ForegroundContext(app: "Safari", bundleID: "com.apple.Safari", pid: 0, host: "github.com")
             model.foregroundPinned = true
 
-            // The menu bar panel itself: a click on Triwarden's menu bar icon opens it, as a person would.
+            // The menu bar panel itself: a click on Echo's menu bar icon opens it, as a person would.
             if let button = NSApp.windows.lazy.compactMap({ $0.contentView.flatMap(Self.statusButton) }).first {
                 let before = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
                 button.performClick(nil)
@@ -483,7 +483,7 @@ enum DemoShots {
 
     /// Composites the given windows (front first) as the window server shows them, with the app active so the traffic
     /// lights and selections show in colour.
-    /// Triwarden's own menu bar button, if its icon is in the menu bar.
+    /// Echo's own menu bar button, if its icon is in the menu bar.
     private static func statusButton(_ view: NSView) -> NSStatusBarButton? {
         if let button = view as? NSStatusBarButton { return button }
         return view.subviews.lazy.compactMap(statusButton).first
@@ -504,7 +504,7 @@ enum DemoShots {
         do {
             let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
             // Streamed for callers that can't read the app's container (as with snapshots).
-            if ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_STDOUT"] == "1", let png {
+            if ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_STDOUT"] == "1", let png {
                 print("SHOT \(url.lastPathComponent) \(png.base64EncodedString())")
                 return
             }

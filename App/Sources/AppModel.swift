@@ -35,7 +35,7 @@ final class AppModel {
     }
 
     enum ServerKind: String, CaseIterable, Identifiable {
-        // Self-hosted first: Triwarden is made for Vaultwarden.
+        // Self-hosted first: Echo is made for Vaultwarden.
         case selfHosted, bitwardenUS, bitwardenEU
         var id: Self { self }
         var label: LocalizedStringResource {
@@ -290,7 +290,7 @@ final class AppModel {
         didSet { frontTabMatches = nil }
     }
     /// Only offsets into the current vault. Never keep a second copy of credentials after lock.
-    @ObservationIgnored var frontTabMatches: (host: String, groups: [Set<String>], indices: [Int])?
+    @ObservationIgnored var frontTabMatches: (host: String, url: URL?, groups: [Set<String>], indices: [Int])?
     /// Items picked together in the list (⌘-click, ⇧-click, ⌘A) for one action on all of them.
     var multiSelection: Set<String> = []
 
@@ -449,7 +449,7 @@ final class AppModel {
             } catch ImportError.empty {
                 credentialExchangeError = String(localized: "There were no credentials to import.")
             } catch ImportError.unsupported {
-                credentialExchangeError = String(localized: "None of the shared credentials could be imported into Triwarden.")
+                credentialExchangeError = String(localized: "None of the shared credentials could be imported into Echo.")
             } catch {
                 credentialExchangeError = String(localized: "Couldn't read the shared credentials: \(error.localizedDescription)")
             }
@@ -477,12 +477,22 @@ final class AppModel {
     }
     var repromptRequest: RepromptRequest?
     /// Items confirmed a moment ago: reveal then copy shouldn't ask twice.
-    private var repromptPassed: [String: Date] = [:]
+    private struct RepromptKey: Hashable {
+        let accountID: String
+        let itemID: String
+
+        init(_ item: VaultItem) {
+            accountID = item.accountId
+            itemID = item.id
+        }
+    }
+    private var repromptPassed: [RepromptKey: Date] = [:]
 
     /// Runs `action` at once, unless the item asks for the master password first (Bitwarden's "master password
     /// re-prompt"): then after it's entered (or Touch ID), and for the next minute without asking again.
     func guarded(_ item: VaultItem, _ action: @escaping () -> Void) {
-        guard item.reprompt, repromptPassed[item.id].map({ Date.now.timeIntervalSince($0) > 60 }) ?? true else {
+        guard (isUnlocked(item.accountId) || (previewUnlocked && isUnlocked)), !lockClosing else { return }
+        guard item.reprompt, !isRepromptPassed(item) else {
             action(); return
         }
         bringToFront()
@@ -490,13 +500,22 @@ final class AppModel {
     }
 
     func passReprompt(_ request: RepromptRequest) {
-        repromptPassed[request.item.id] = .now
+        guard repromptRequest?.id == request.id, isUnlocked(request.item.accountId), !lockClosing else { return }
+        let key = RepromptKey(request.item)
+        let deadline = Date.now.addingTimeInterval(60)
+        repromptPassed[key] = deadline
         repromptRequest = nil
         request.action()
+        // Expiration must invalidate visible secrets even when the detail view is idle.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60))
+            guard let self, repromptPassed[key] == deadline else { return }
+            repromptPassed.removeValue(forKey: key)
+        }
     }
 
     func isRepromptPassed(_ item: VaultItem) -> Bool {
-        !item.reprompt || (repromptPassed[item.id].map { Date.now.timeIntervalSince($0) <= 60 } ?? false)
+        !item.reprompt || (repromptPassed[RepromptKey(item)].map { $0 > .now } ?? false)
     }
 
     func verifyMasterPassword(_ password: String, accountId: String) -> Bool {
@@ -585,8 +604,6 @@ final class AppModel {
     var showingToolGuide = false
     var showingHelperSetup = false
     let updates: Updater
-    /// Fork-style licensing: everything works unregistered; official builds remind now and then.
-    let license = License()
 
     /// The app's live model, for App Intents and the CLI bridge.
     nonisolated(unsafe) static weak var current: AppModel?
@@ -622,7 +639,7 @@ final class AppModel {
             // start in the menu bar only).
             DispatchQueue.main.async { [weak self] in self?.installPalette() }
         }
-        IconStore.shared.makeSession = { [weak self] in self?.makeSession() ?? .shared }
+        IconStore.shared.makeSession = { Connection.makeSession() }
         AccountStore.onSessionPINChange = { [weak self] in
             Task { @MainActor [weak self] in self?.pinRevision += 1 }
         }
@@ -735,10 +752,15 @@ final class AppModel {
     /// Merges every unlocked account into one list.
     private func rebuild() {
         let multi = sessions.count > 1
-        items = sessions.flatMap(\.items).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        folders = sessions.flatMap(\.folders)
-        organizations = sessions.flatMap(\.organizations)
-        sends = sessions.flatMap(\.sends)
+        let mergedItems = multi ? sessions.flatMap(\.items).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            : sessions.first?.items ?? []
+        let mergedFolders = sessions.flatMap(\.folders)
+        let mergedOrganizations = sessions.flatMap(\.organizations)
+        let mergedSends = sessions.flatMap(\.sends)
+        if items != mergedItems { items = mergedItems }
+        if folders != mergedFolders { folders = mergedFolders }
+        if organizations != mergedOrganizations { organizations = mergedOrganizations }
+        if sends != mergedSends { sends = mergedSends }
         if let id = selectedSendID, !sends.contains(where: { $0.id == id }) { selectedSendID = nil }
         skippedOrgItems = sessions.reduce(0) { $0 + $1.hiddenCount }
         if !multi { accountFilter = nil }
@@ -762,10 +784,10 @@ final class AppModel {
     var quickSearchDismissNonce = 0
     /// Where the palette or the menu bar panel was called from (see ForegroundContext).
     var foreground: ForegroundContext? {
-        didSet { if foreground?.host != oldValue?.host { frontTabMatches = nil } }
+        didSet { if foreground?.host != oldValue?.host || foreground?.pageURL != oldValue?.pageURL { frontTabMatches = nil } }
     }
     @ObservationIgnored var frontTabRead: Task<Void, Never>?
-    /// The last app the user was in other than Triwarden.
+    /// The last app the user was in other than Echo.
     @ObservationIgnored var lastOtherApp: NSRunningApplication?
     /// Snapshots: keep the context they set instead of reading the real front app.
     @ObservationIgnored var foregroundPinned = false
@@ -782,6 +804,7 @@ final class AppModel {
         keys.install(.palette) { controller.toggle() }
         keys.install(.fill) { [weak self] in self?.fillForeground() }
         keys.install(.showWindow) { [weak self] in self?.bringToFront() }
+        keys.install(.settings) { [weak self] in self?.showSettings() }
         keys.install(.generate) { [weak self] in
             self?.copy(PasswordGenerator.saved.generate(), label: String(localized: "New password"))
         }
@@ -812,7 +835,7 @@ final class AppModel {
 
     func showHelp() {
         if helpWindow == nil {
-            helpWindow = GlassWindow(model: self, title: String(localized: "Triwarden Help"),
+            helpWindow = GlassWindow(model: self, title: String(localized: "Echo Help"),
                                      size: NSSize(width: 820, height: 560), minSize: NSSize(width: 720, height: 480)) {
                 AnyView(HelpGuideView())
             }
@@ -828,7 +851,7 @@ final class AppModel {
     func refreshHelpScrim() {
         let on = (shortcutsWindow?.isShown == true) || (helpWindow?.isShown == true)
         guard helpScrim != on else { return }
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if Motion.isReduced {
             helpScrim = on
         } else {
             withAnimation(.easeOut(duration: 0.22)) { helpScrim = on }
@@ -836,10 +859,24 @@ final class AppModel {
     }
     /// SwiftUI's `openSettings`, captured by the main window (it only exists inside a scene).
     @ObservationIgnored var openSettingsAction: () -> Void = {}
+    @ObservationIgnored weak var settingsWindow: NSWindow?
 
-    /// Brings the app forward and opens Settings (from the menu bar, the palette, the account menu).
-    func showSettings(_ pane: SettingsView.Pane? = nil) {
-        UserDefaults.standard.set((pane ?? .general).rawValue, forKey: SettingsView.paneKey)
+    var canOpenSettings: Bool { !lockClosing && (isUnlocked || (isSignedOut && accounts.isEmpty)) }
+
+    func closeSettings() {
+        guard let window = settingsWindow else { return }
+        if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
+        window.close()
+    }
+
+    /// Opens Settings from an explicit user action, optionally on an account's details.
+    func showSettings(_ pane: SettingsView.Pane? = nil, account: String? = nil) {
+        guard canOpenSettings else { return }
+        if let account, accounts.contains(where: { $0.id == account }) {
+            UserDefaults.standard.set("account:\(account)", forKey: SettingsView.paneKey)
+        } else {
+            UserDefaults.standard.set((pane ?? .general).rawValue, forKey: SettingsView.paneKey)
+        }
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate()
         openSettingsAction()
@@ -1007,7 +1044,9 @@ final class AppModel {
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.unhide(nil)
         openMainWindowAction()
-        for window in NSApp.windows where window.canBecomeMain {
+        // Settings and auxiliary windows also report canBecomeMain, including closed windows
+        // retained by SwiftUI. Only bring the actual vault window forward.
+        if let window = mainWindow {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.orderFrontRegardless()
             window.makeKeyAndOrderFront(nil)
@@ -1018,7 +1057,7 @@ final class AppModel {
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
     }
 
-    /// The vault window is showing: Triwarden belongs in the Dock again.
+    /// The vault window is showing: Echo belongs in the Dock again.
     func windowDidOpen() {
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
     }
@@ -1059,7 +1098,7 @@ final class AppModel {
     /// How long it was set to wait, for the countdown's ring.
     var clipboardHoldSeconds: Double?
     /// The pasteboard's change count right after our copy: anything newer was copied by someone else, so it stays.
-    @ObservationIgnored private var copiedChange = 0
+    @ObservationIgnored private var copiedChange: Int?
     /// The item just created, for its row to pop as it lands in the list.
     var arrivedID: String?
     private var toastTask: Task<Void, Never>?
@@ -1078,16 +1117,22 @@ final class AppModel {
 
     /// Re-sync when the app comes to the front if the last sync is stale.
     func appDidBecomeActive() {
-        // AutoFill may have just been switched on in System Settings.
-        if isUnlocked { AutoFillIdentities.publish(items, equivalents: equivalentDomains) }
-        for session in sessions where session.lastSynced.map({ Date.now.timeIntervalSince($0) > 60 }) ?? true {
-            session.scheduleSync()
+        // AutoFill can update the account cache while the main window is inactive. Don't overwrite its new identities
+        // with the older in-memory snapshot; sync those accounts first, even when the regular check isn't due yet.
+        var cacheChanged = false
+        for session in sessions {
+            let externalChange = session.cacheChangedOutsideSession
+            cacheChanged = cacheChanged || externalChange
+            if externalChange || session.lastSyncError != nil || (session.lastSynced.map({ Date.now.timeIntervalSince($0) > 60 }) ?? true) {
+                session.scheduleSync()
+            }
         }
+        if isUnlocked && !cacheChanged { AutoFillIdentities.publish(items, equivalents: equivalentDomains) }
         announceInbox()
         revealRecentSaves()
     }
 
-    /// Bringing Triwarden forward soon after a browser login opens the bell on it, so Save is one click away.
+    /// Bringing Echo forward soon after a browser login opens the bell on it, so Save is one click away.
     /// Only once per save, and only while it's fresh: an unrelated visit later just sees the badge.
     private func revealRecentSaves() {
         guard isUnlocked, cli.revealSavesOnActivate else { return }
@@ -1193,8 +1238,14 @@ final class AppModel {
     }
 
     /// Drop the cached client so new headers / certificates take effect on the next request.
-    func resetClient() {
+    func resetClient(certificatesChanged: Bool = false) {
         client = nil
+        Task { [weak self] in
+            guard let self else { return }
+            for session in sessions {
+                await session.updateNetworkConfiguration(certificatesChanged: certificatesChanged)
+            }
+        }
         checkServer()
     }
 
@@ -1211,11 +1262,16 @@ final class AppModel {
     func logOut(_ accountId: String? = nil) {
         secrets?.reset()
         guard let id = accountId ?? unlockTarget?.id else { return }
+        closeSettings()
+        clearOwnedClipboard()
+        repromptPassed = repromptPassed.filter { $0.key.accountID != id }
+        if repromptRequest?.item.accountId == id { repromptRequest = nil }
         sshAgent?.forgetPublicKeys(accountID: id)
         if let session = session(for: id) { session.close() }
         sessions.removeAll { $0.id == id }
         syncAutoFillSessions()
         ItemSort.forgetLetters()
+        IconStore.shared.forgetCustomIcons(account: id)
         AccountStore.erase(id)
         if accountFilter == id { accountFilter = nil }
         unlockTargetID = nil
@@ -1266,10 +1322,10 @@ final class AppModel {
     var serverURLProblem: String? {
         guard serverKind == .selfHosted else { return nil }
         let fields = [serverURL, customWebVault, customAPI, customIdentity, customIcons, customNotifications]
-            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && $0 != "https://" && $0 != "http://" }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty && $0 != "https://" && $0 != "http://" }
         for text in fields {
             guard let url = Self.parseURL(text) else { return String(localized: "“\(text)” isn't a valid URL.") }
-            if url.scheme == "http", WatchtowerReport.isInsecure(url.absoluteString) {
+            if !ServerEnvironment.isAllowedServerURL(url) {
                 return String(localized: "Use https:// for servers on the internet. http:// is only allowed on your local network.")
             }
         }
@@ -1278,17 +1334,7 @@ final class AppModel {
 
     /// Accepts "vault.example.com" (adds https://) and trims trailing slashes, like the official clients.
     static func parseURL(_ text: String) -> URL? {
-        var t = text.trimmingCharacters(in: .whitespaces)
-        while t.hasSuffix("/") { t.removeLast() }
-        guard !t.isEmpty else { return nil }
-        if !t.contains("://") {
-            // A half-typed scheme ("https:/") isn't a host called "https".
-            let lower = t.lowercased()
-            if lower.hasPrefix("http:") || lower.hasPrefix("https:") { return nil }
-            t = "https://" + t
-        }
-        guard let url = URL(string: t), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme), url.host() != nil else { return nil }
-        return url
+        ServerEnvironment.parseServerURL(text)
     }
 
     private var customURLs: CustomURLs? {
@@ -1352,6 +1398,11 @@ final class AppModel {
     /// Copies a secret, hides it from clipboard managers, and clears it after the configured delay if unchanged.
     /// Copies non-secret text (config snippets, public keys) without the clipboard timer.
     func copyPlain(_ value: String) {
+        clearTask?.cancel()
+        clearTask = nil
+        copiedChange = nil
+        clipboardClearsAt = nil
+        clipboardHoldSeconds = nil
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
         flash(String(localized: "Copied"))
@@ -1376,11 +1427,14 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(seconds))
                 guard !Task.isCancelled else { return }
                 if pb.changeCount == change { pb.clearContents() }
+                copiedChange = nil
                 clipboardClearsAt = nil
+                clipboardHoldSeconds = nil
             }
             toast = String(localized: "\(label) copied · clears in \(seconds) s")
         } else {
             clipboardClearsAt = nil
+            clipboardHoldSeconds = nil
             toast = String(localized: "\(label) copied")
         }
         toastAction = nil
@@ -1394,11 +1448,18 @@ final class AppModel {
 
     /// Empties the clipboard before its time (the countdown's button), if what we copied is still there.
     func clearClipboardNow() {
+        clearOwnedClipboard()
+        flash(String(localized: "Clipboard cleared"))
+    }
+
+    /// Locking clears only a secret still owned by Echo, leaving anything copied subsequently untouched.
+    private func clearOwnedClipboard() {
         clearTask?.cancel()
         clearTask = nil
-        if clipboardClearsAt != nil, NSPasteboard.general.changeCount == copiedChange { NSPasteboard.general.clearContents() }
+        if let copiedChange, NSPasteboard.general.changeCount == copiedChange { NSPasteboard.general.clearContents() }
+        copiedChange = nil
         clipboardClearsAt = nil
-        flash(String(localized: "Clipboard cleared"))
+        clipboardHoldSeconds = nil
     }
 
     /// Shows an item's password in big letters, to type it on another device.
@@ -1552,17 +1613,30 @@ final class AppModel {
     private func finishLogin(environment: ServerEnvironment, client: VaultClient, kdf: KDFConfig, salt: String?,
                              protectedUserKey: String,
                              userKey: SymmetricKeyPair, refreshToken: String?) async throws {
+        let savedAddress: String
+        if case .selfHosted(let url) = environment {
+            savedAddress = url.absoluteString
+        } else if case .custom(let urls) = environment, let base = urls.base {
+            savedAddress = base.absoluteString
+        } else {
+            savedAddress = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         UserDefaults.standard.set(serverKind.rawValue, forKey: "serverKind")
-        UserDefaults.standard.set(serverURL, forKey: "serverURL")
+        UserDefaults.standard.set(savedAddress, forKey: "serverURL")
         UserDefaults.standard.set(email, forKey: "email")
         let custom: CustomURLs? = if case .custom(let urls) = environment { urls } else { nil }
-        let id = SavedAccount.makeID(serverKind: serverKind.rawValue, serverURL: serverURL, email: email, customURLs: custom)
-        let account = SavedAccount(id: id, email: email, serverKind: serverKind.rawValue, serverURL: serverURL,
+        // Older versions derived the account ID from the input text. Keep the existing ID and Keychain entries
+        // when signing in again with the same account and normalized address.
+        let id = accounts.first {
+            $0.serverKind == serverKind.rawValue && $0.environment == environment
+            && KDF.normalizedEmail($0.email) == KDF.normalizedEmail(email)
+        }?.id ?? SavedAccount.makeID(serverKind: serverKind.rawValue, serverURL: savedAddress, email: email, customURLs: custom)
+        let account = SavedAccount(id: id, email: email, serverKind: serverKind.rawValue, serverURL: savedAddress,
                                    kdf: kdf, passwordSalt: salt, protectedUserKey: protectedUserKey, customURLs: custom)
         // Verify the first V2 sync before saving any credentials or sharing the session with AutoFill.
         let session = makeAccountSession(account, key: userKey, client: client)
         do {
-            if userKey.isV2 { try await session.refresh() }
+            if userKey.isV2 { try await session.refresh(persist: false) }
             try AccountStore.saveForLogin(account)
         } catch {
             session.close()
@@ -1570,6 +1644,7 @@ final class AppModel {
             throw error
         }
         AccountStore.setRefreshToken(refreshToken, id)
+        if userKey.isV2 { await session.completeVerifiedLogin() }
         publish(session)
         self.client = nil
         if !userKey.isV2 { try await session.refresh() }
@@ -1930,6 +2005,10 @@ final class AppModel {
 
     /// Locks one account; the others stay open.
     func lock(_ accountId: String) {
+        closeSettings()
+        clearOwnedClipboard()
+        repromptPassed = repromptPassed.filter { $0.key.accountID != accountId }
+        if repromptRequest?.item.accountId == accountId { repromptRequest = nil }
         secrets?.reset()
         IconStore.shared.clearMemory()
         ItemSort.forgetLetters()
@@ -2031,14 +2110,15 @@ final class AppModel {
     /// Renames the folder at `path` (the last part of it) in every open account, and its subfolders with it: they
     /// nest by name ("Work/Servers"), so each one under it gets the new name too. Filters on it follow.
     @discardableResult
-    func renameFolder(_ path: String, to newName: String) async -> Bool {
+    func renameFolder(_ path: String, to newName: String, accountIDs: [String]? = nil) async -> Bool {
+        let scope = accountIDs ?? folderContextAccountIDs
         let name = newName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return false }
         let parent = path.split(separator: "/").dropLast().joined(separator: "/")
         let newPath = parent.isEmpty ? name : parent + "/" + name
         guard newPath != path else { return true }
         do {
-            for session in sessions where folderContextAccountIDs?.contains(session.id) ?? true {
+            for session in sessions where scope?.contains(session.id) ?? true {
                 var names: [String: String] = [:]
                 for folder in session.folders where folder.name == path || folder.name.hasPrefix(path + "/") {
                     names[folder.id] = newPath + folder.name.dropFirst(path.count)
@@ -2059,26 +2139,55 @@ final class AppModel {
         do { try await session.deleteFolder(id) } catch { _ = failed(error) }
     }
 
-    /// Moves items into a folder. A folder belongs to one account, so only that account's items move.
+    /// Moves items into a folder using one bulk request per account. A folder belongs to one account, so only that
+    /// account's personal items move.
     func move(itemIDs: [String], toFolderIn folderIds: [String]) async {
-        guard allowMutation(itemIDs) else { return }
+        var seen = Set<String>()
+        let uniqueIDs = itemIDs.filter { seen.insert($0).inserted }
+        guard !uniqueIDs.isEmpty, allowMutation(uniqueIDs) else { return }
         // `--demo` / previews have no server: move the items here, as Trash and Archive do.
         if sessions.isEmpty, previewUnlocked {
             guard let folder = folders.first(where: { folderIds.contains($0.id) }) else { return }
-            for id in itemIDs { optimistic(id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            let movable = items.filter { uniqueIDs.contains($0.id) && $0.organizationId == nil && $0.folderId != folder.id }
+            guard !movable.isEmpty else { return }
+            for item in movable { optimistic(item.id) { $0.folderId = folder.id; $0.folderName = folder.name } }
+            clearMovedSelection(movable.map(\.id))
+            flash(String(localized: "Moved \(movable.count) item(s)"))
             return
         }
-        var moved: [VaultItem] = []
-        for id in itemIDs {
-            guard let item = items.first(where: { $0.id == id }), let session = session(for: item),
-                  let folderId = folderIds.first(where: { fid in session.folders.contains { $0.id == fid } }),
-                  item.folderId != folderId else { continue }
-            do { try await session.update(id, edit: CipherEdit(folderId: .some(folderId))); moved.append(item) } catch { _ = failed(error); return }
+        var batches: [(session: AccountSession, folderId: String, folderName: String, items: [VaultItem])] = []
+        for session in sessions {
+            guard let folder = session.folders.first(where: { folderIds.contains($0.id) }) else { continue }
+            let movable = items.filter {
+                uniqueIDs.contains($0.id) && $0.accountId == session.id && $0.organizationId == nil && $0.folderId != folder.id
+            }
+            if !movable.isEmpty { batches.append((session, folder.id, folder.name, movable)) }
         }
-        if !moved.isEmpty {
+        let moved = batches.flatMap(\.items)
+        guard !moved.isEmpty else { return }
+        for batch in batches {
+            for item in batch.items {
+                optimistic(item.id) { $0.folderId = batch.folderId; $0.folderName = batch.folderName }
+            }
+        }
+        do {
+            for batch in batches {
+                try await batch.session.bulk(.move(folderId: batch.folderId), ids: batch.items.map(\.id))
+            }
+            clearMovedSelection(moved.map(\.id))
             offerUndo(String(localized: "Moved \(moved.count) item(s)"), actionName: String(localized: "Move")) { [weak self] in
                 await self?.moveBack(moved)
             }
+        } catch {
+            revert(); _ = failed(error)
+        }
+    }
+
+    private func clearMovedSelection(_ movedIDs: [String]) {
+        guard !multiSelection.isEmpty else { return }
+        withAnimation(.snappy(duration: 0.2)) {
+            multiSelection.subtract(movedIDs)
+            if multiSelection.count <= 1 { multiSelection = [] }
         }
     }
 
@@ -2245,11 +2354,13 @@ final class AppModel {
 
     /// Opens an existing Send in the composer (the same link). Drops any prefill, which belongs to a new Send.
     func editSend(_ send: SendItem) {
+        guard send.kind != .item else { return }
         newSendPrefill = nil
         editingSend = send
     }
 
     func updateSend(_ send: SendItem, draft: SendDraft, removePassword: Bool) async -> Bool {
+        guard send.kind != .item else { return false }
         guard let session = session(for: send.accountId) else { return offline() }
         do {
             try await session.updateSend(send, draft: draft, removePassword: removePassword)
@@ -2528,6 +2639,7 @@ final class AppModel {
         optimisticRemove(item.id)
         do {
             try await session.deleteForever(item.id)
+            try? IconStore.shared.setCustom(nil, for: IconStore.customKey(account: item.accountId, itemID: item.id))
             flash(String(localized: "Deleted permanently"))
         } catch { revert(); _ = failed(error) }
     }
@@ -2730,6 +2842,10 @@ final class AppModel {
     /// Locks every account. `animated` (a lock the user asked for): the keys go at once, but the vault's contents stay
     /// on screen a moment longer, so the door can close over them before they're cleared.
     func lock(animated: Bool = false) {
+        closeSettings()
+        clearOwnedClipboard()
+        repromptPassed = [:]
+        repromptRequest = nil
         IconStore.shared.clearMemory()
         let transition = beginGateTransition()
         accountDoor = nil
@@ -2787,7 +2903,7 @@ final class AppModel {
     }
 
     /// The gate's plates sliding apart and together on unlock and lock: off with Reduce Motion (the lock screen fades).
-    static var gateAnimates: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var gateAnimates: Bool { !Motion.isReduced }
 
     /// The vault door's open/close sequences before and after the gate: opt-in, Settings › Security › Full vault-door
     /// animation (and never with Reduce Motion).

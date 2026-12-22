@@ -74,8 +74,16 @@ public enum VaultExport {
         for cipher in sync.ciphers where cipher.organizationId == nil && cipher.deletedDate == nil {
             try CipherEditor.requireSupportedType(cipher.type, hasFieldData: cipher.hasFieldData)
             guard let data = raw[cipher.id], let key = keyring.key(for: cipher),
-                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let plain = CipherFields.decrypt(dict, key: key) as? [String: Any] else { continue }
+                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            let plain: [String: Any]
+            if let sealed = cipher.data, !sealed.isEmpty {
+                guard let blob = try? CipherBlob.unseal(sealed, key: key), blob.kind?.rawValue == cipher.type else {
+                    throw CipherEditor.CompatibilityError.unavailableFields
+                }
+                plain = blob.plainDictionary(metadata: dict)
+            } else if let decrypted = CipherFields.decrypt(dict, key: key) as? [String: Any] {
+                plain = decrypted
+            } else { continue }
             items.append(exportItem(plain))
         }
         return (folders, items)
@@ -97,8 +105,16 @@ public enum VaultExport {
         for cipher in sync.ciphers where cipher.organizationId == organizationId && cipher.deletedDate == nil {
             try CipherEditor.requireSupportedType(cipher.type, hasFieldData: cipher.hasFieldData)
             guard let data = raw[cipher.id], let key = keyring.key(for: cipher),
-                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let plain = CipherFields.decrypt(dict, key: key) as? [String: Any] else { continue }
+                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            let plain: [String: Any]
+            if let sealed = cipher.data, !sealed.isEmpty {
+                guard let blob = try? CipherBlob.unseal(sealed, key: key), blob.kind?.rawValue == cipher.type else {
+                    throw CipherEditor.CompatibilityError.unavailableFields
+                }
+                plain = blob.plainDictionary(metadata: dict)
+            } else if let decrypted = CipherFields.decrypt(dict, key: key) as? [String: Any] {
+                plain = decrypted
+            } else { continue }
             var item = exportItem(plain)
             item["organizationId"] = organizationId
             item["folderId"] = NSNull()
@@ -313,6 +329,12 @@ public enum VaultImport {
                 var key = accountKey
                 if let wrapped = item["key"] as? String, let raw = try? EncString(wrapped).decrypt(with: accountKey),
                    let itemKey = try? SymmetricKeyPair(combined: raw) { key = itemKey }
+                if let sealed = item["data"] as? String, !sealed.isEmpty {
+                    guard let blob = try? CipherBlob.unseal(sealed, key: key), blob.kind?.rawValue == item["type"] as? Int else {
+                        return item // Preserve the record for the unsupported-item report below.
+                    }
+                    return blob.plainDictionary(metadata: item)
+                }
                 return CipherFields.decrypt(item, key: key)
             }
             format = .bitwardenAccountEncrypted
@@ -340,7 +362,8 @@ public enum VaultImport {
 
     /// The parts of an export item a new cipher takes (ids, dates and collections are the server's).
     static func importable(_ raw: [String: Any]) -> [String: Any]? {
-        guard let type = raw["type"] as? Int, let kind = CipherEditor.Kind(rawValue: type) else { return nil }
+        guard (raw["data"] as? String)?.isEmpty != false,
+              let type = raw["type"] as? Int, let kind = CipherEditor.Kind(rawValue: type) else { return nil }
         var item: [String: Any] = ["type": type, "favorite": raw["favorite"] as? Bool ?? false, "reprompt": raw["reprompt"] as? Int ?? 0]
         let name = (raw["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "--"
         item["name"] = name

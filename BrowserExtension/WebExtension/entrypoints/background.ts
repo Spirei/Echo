@@ -1,4 +1,4 @@
-// Relays page requests to the Triwarden app (Safari: the extension's native handler; Chrome and Firefox: the
+// Relays page requests to the Echo app (Safari: the extension's native handler; Chrome and Firefox: the
 // bundled `tw` native-messaging host). The app decides everything: what matches, Touch ID, saving.
 import { browser, type Browser } from 'wxt/browser';
 import { replyErrorMessage } from '../lib/bridge-status';
@@ -6,7 +6,7 @@ import { t } from '../lib/i18n';
 import { COMMANDS, type Reply } from '../lib/protocol';
 import { arrive, idpSite, isProvider, providerFromUrl, stage, take, visit, type Attempt } from '../lib/sign-in-with';
 
-const HOST = 'io.github.sinhong2011.triwarden';
+const HOST = 'com.spire.echo';
 
 /**
  * Tabs with a login waiting to be saved → the address of the frame that typed it. The page's save card asks the app
@@ -110,7 +110,7 @@ function handleSignIn(message: { signIn?: string; provider?: unknown; email?: un
 }
 
 export default defineBackground(() => {
-  // Right-click menu, like the password managers': Triwarden > Autofill login / Copy username / Copy password / Copy
+  // Right-click menu, like the password managers': Echo > Autofill login / Copy username / Copy password / Copy
   // verification code > one entry per login of the page's site. Chrome has no "menu is about to show" event, so the
   // entries are built ahead for the active tab (when it changes or finishes loading) from a names-only `match`: no
   // Touch ID until an entry is picked. Safari has no context menus API.

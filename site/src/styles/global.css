@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Triwarden — brand tokens. Tail sky #80C5EF is a fill only; text and icons stay navy ink. No coloured glows. */
+/* Echo — brand tokens. Tail sky #80C5EF is a fill only; text and icons stay navy ink. No coloured glows. */
 @theme {
   --color-paper: #F3F6F9;
   --color-paper-2: #E9F0F6;

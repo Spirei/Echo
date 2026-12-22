@@ -3,9 +3,11 @@ import Foundation
 
 /// Reference metadata only. The saved tool and normal app approval remain the authority for delivery.
 public struct EnvReferenceFile: Sendable {
-    public static let defaultName = ".env.triwarden"
+    public static let defaultName = ".env.echo"
     private static let maximumSize = 256 * 1024
-    private static let prefix = "triwarden://vault/"
+    private static let prefix = "echo://vault/"
+    // Keep reading files exported by the original application and earlier Echo builds.
+    private static let legacyPrefix = "triwarden://vault/"
     private static let componentCharacters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
     public let toolID: String
     public let bindings: [SecretsBinding]
@@ -17,7 +19,7 @@ public struct EnvReferenceFile: Sendable {
     }
 
     public var text: String {
-        (["# triwarden-env: 1", "# tool: " + toolID] + bindings.map { binding in
+        (["# echo-env: 1", "# tool: " + toolID] + bindings.map { binding in
             let base = Self.prefix + Self.encode(binding.accountID) + "/" + Self.encode(binding.itemID)
             let field: String
             switch binding.field {
@@ -35,8 +37,8 @@ public struct EnvReferenceFile: Sendable {
         for (offset, raw) in text.components(separatedBy: "\n").enumerated() {
             let number = offset + 1, line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             if line.isEmpty { continue }
-            if line.hasPrefix("# triwarden-env:") {
-                guard !version, line == "# triwarden-env: 1" else { throw Self.invalidLine(number) }
+            if line.hasPrefix("# echo-env:") || line.hasPrefix("# triwarden-env:") {
+                guard !version, line == "# echo-env: 1" || line == "# triwarden-env: 1" else { throw Self.invalidLine(number) }
                 version = true
             } else if line.hasPrefix("# tool:") {
                 let value = String(line.dropFirst("# tool:".count)).trimmingCharacters(in: .whitespaces)
@@ -75,7 +77,7 @@ public struct EnvReferenceFile: Sendable {
         guard url.isFileURL else { throw invalidFile }
         // NONBLOCK prevents a pipe from hanging before fstat can reject it. The open descriptor pins the file.
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { throw SecretsFailure("Cannot open the reference file. Select a regular .env.triwarden file that you can read.") }
+        guard fd >= 0 else { throw SecretsFailure("Cannot open the reference file. Select a readable reference file.") }
         defer { close(fd) }
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
@@ -116,9 +118,13 @@ public struct EnvReferenceFile: Sendable {
               let decoded = value.removingPercentEncoding, SecretsProfile.safeText(decoded) else { return nil }
         return decoded
     }
+    static func hasReferencePrefix(_ value: String) -> Bool {
+        value.hasPrefix(prefix) || value.hasPrefix(legacyPrefix)
+    }
+
     private static func reference(_ value: String, variable: String) -> SecretsBinding? {
-        guard value.hasPrefix(prefix) else { return nil }
-        let parts = String(value.dropFirst(prefix.count)).components(separatedBy: "/")
+        guard let matchedPrefix = [prefix, legacyPrefix].first(where: { value.hasPrefix($0) }) else { return nil }
+        let parts = String(value.dropFirst(matchedPrefix.count)).components(separatedBy: "/")
         guard parts.count == 3 || parts.count == 4,
               let account = decode(parts[0]), !account.isEmpty,
               let item = decode(parts[1]), !item.isEmpty else { return nil }

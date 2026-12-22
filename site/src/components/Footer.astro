@@ -18,23 +18,21 @@ const links = [
   [m.foot_download(), dmg],
   [m.ext_chrome_store(), SITE.chromeStore],
   [m.ext_firefox_store(), SITE.firefoxStore],
-  [m.foot_pricing(), localeHref(locale, "pricing/")],
   [guideName(m.ak_kicker()), localeHref(locale, "guides/api-keys/")],
   [guideName(m.g_kicker()), localeHref(locale, "guides/ssh-agent/")],
   [m.foot_source(), SITE.repo],
   [m.foot_security(), localeHref(locale, SITE.securityPath)],
-  [m.foot_terms(), localeHref(locale, "license-terms/")],
   [m.foot_privacy(), localeHref(locale, "privacy/")],
   [SITE.supportEmail, SITE.support],
 ];
 ---
 <footer class="flex flex-wrap items-center justify-between gap-x-[30px] gap-y-4 border-t border-line px-(--gutter) pt-[30px] pb-10 text-[13.5px] text-ink-3">
   <a class="flex items-center gap-2 font-semibold text-ink no-underline" href={page ? home : "#top"}>
-    <img class="rounded-[5px]" src={versioned("assets/icon.svg")} alt="" width="20" height="20" /> Triwarden
+    <img class="rounded-[5px]" src={versioned("assets/icon.svg")} alt="" width="20" height="20" /> Echo
   </a>
   <nav class="flex flex-wrap gap-5" aria-label={m.foot_nav()}>
-    {links.map(([label, href], i) => (
-      <a class="text-ink-2 no-underline hover:text-ink" href={href} data-dmg={i === 0 ? "" : undefined}>{label}</a>
+    {links.filter(([, href]) => Boolean(href)).map(([label, href]) => (
+      <a class="text-ink-2 no-underline hover:text-ink" href={href} data-dmg={href === dmg ? "" : undefined}>{label}</a>
     ))}
   </nav>
   <span class="basis-full">{m.foot_disclaimer()} · © 2026 · GPL‑3.0</span>

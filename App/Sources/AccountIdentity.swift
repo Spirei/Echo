@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// How an account tells itself apart when several share the screen: one or two letters, unique among the accounts on
-/// this Mac (sinhong2011 → "S2", sinhong516+test01 → "ST"), on a soft tint of its own. The letters carry the identity
-/// and the tint only helps, so ten accounts read as clearly as two. Accounts are round; items keep their square tiles.
+/// this Mac (alex2026 → "A2", alex+test01 → "AT"), on a soft tint of its own. The letters carry the identity
+/// and the tint only helps, so ten accounts read as clearly as two. Accounts and items use matching rounded tiles.
 enum AccountIdentity {
     /// Soft hues for the tints (fills only; letters stay neutral).
     static let palette: [Color] = [.indigo, .orange, .green, .pink, .teal, .purple, .brown, .mint, .red, .yellow]
@@ -26,12 +26,9 @@ enum AccountIdentity {
         palette[(accounts.firstIndex { $0.id == account.id } ?? 0) % palette.count]
     }
 
-    /// The letters chosen for the account, else the automatic ones.
+    /// Automatically distinguish accounts when no uploaded avatar is displayed.
     static func initials(_ account: SavedAccount, among accounts: [SavedAccount]) -> String {
-        if let label = account.badgeLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
-            return String(label.prefix(maxLabelLength))
-        }
-        return automaticInitials(account, among: accounts)
+        automaticInitials(account, among: accounts)
     }
 
     /// One or two letters, unique among the accounts on this Mac (ignoring any chosen labels).
@@ -81,7 +78,7 @@ enum AccountIdentity {
     }
 }
 
-/// An account's round avatar: its letters on its tint; optionally a lock while it's locked.
+/// An account's rounded avatar: its letters on its tint; optionally a lock while it's locked.
 struct AccountAvatar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -94,14 +91,25 @@ struct AccountAvatar: View {
         let account = model.accounts.first { $0.id == self.account.id } ?? self.account
         let tint = AccountIdentity.tint(account, among: model.accounts)
         let letters = AccountIdentity.initials(account, among: model.accounts)
+        let id = "account-avatar:" + account.id
+        let store = IconStore.shared
+        let image = store.image(for: id)
         Text(verbatim: letters)
             .font(.system(size: size * (letters.count > 2 ? 0.3 : letters.count > 1 ? 0.36 : 0.44), weight: .semibold, design: .rounded))
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.horizontal, letters.count > 2 ? size * 0.1 : 0)
             .foregroundStyle(Color.primary.opacity(0.85))
             .frame(width: size, height: size)
-            .background(Circle().fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))
-            .overlay(Circle().strokeBorder(tint.opacity(scheme == .dark ? 0.55 : 0.4), lineWidth: max(1, size / 32)))
+            .background(RoundedRectangle(cornerRadius: size * 0.29).fill(tint.opacity(scheme == .dark ? 0.36 : 0.24)))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.29).strokeBorder(tint.opacity(scheme == .dark ? 0.55 : 0.4), lineWidth: max(1, size / 32)))
+            .overlay {
+                if let image {
+                    Image(nsImage: image).resizable().scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous))
+                }
+            }
+            .task(id: image != nil) { store.requestCustom(id) }
             .overlay(alignment: .bottomTrailing) {
                 if showsLock, !model.isUnlocked(account.id) {
                     Image(systemName: "lock.fill")
@@ -123,16 +131,16 @@ struct AccountAvatarStack: View {
     let accounts: [SavedAccount]
     var size: CGFloat = 24
 
-    /// How many circles the stack draws (avatars + optional "+N"), capped the same way as `body`.
-    private static func circleCount(forAccountCount count: Int) -> Int {
+    /// How many tiles the stack draws (avatars + optional "+N"), capped the same way as `body`.
+    private static func tileCount(forAccountCount count: Int) -> Int {
         guard count > 0 else { return 0 }
-        // >3 accounts → 2 avatars + "+N"; otherwise one circle per account (max 3).
+        // >3 accounts → 2 avatars + "+N"; otherwise one tile per account (max 3).
         return count > 3 ? 3 : count
     }
 
     /// Layout width for a stack of `count` accounts at `size` (overlap −0.26×size, plus the ring gap).
     static func width(forAccountCount count: Int, size: CGFloat) -> CGFloat {
-        let n = CGFloat(circleCount(forAccountCount: count))
+        let n = CGFloat(tileCount(forAccountCount: count))
         guard n > 0 else { return 0 }
         let overlap = size * 0.26
         let rings: CGFloat = 3 // `.padding(-1.5)` halo on each end
@@ -146,7 +154,7 @@ struct AccountAvatarStack: View {
             // The first on top, so every one keeps its letters readable.
             ForEach(Array(shown.enumerated()), id: \.element.id) { i, account in
                 AccountAvatar(account: account, size: size)
-                    .background(Circle().fill(Color.windowBase).padding(-1.5)) // a gap where they overlap
+                    .background(RoundedRectangle(cornerRadius: size * 0.29 + 1.5).fill(Color.windowBase).padding(-1.5)) // a gap where they overlap
                     .zIndex(Double(shown.count - i))
             }
             if extra > 0 {
@@ -154,8 +162,8 @@ struct AccountAvatarStack: View {
                     .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Color.primary.opacity(scheme == .dark ? 0.16 : 0.08)))
-                    .background(Circle().fill(Color.windowBase).padding(-1.5))
+                    .background(RoundedRectangle(cornerRadius: size * 0.29).fill(Color.primary.opacity(scheme == .dark ? 0.16 : 0.08)))
+                    .background(RoundedRectangle(cornerRadius: size * 0.29 + 1.5).fill(Color.windowBase).padding(-1.5))
             }
         }
         .accessibilityHidden(true)

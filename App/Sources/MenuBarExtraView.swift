@@ -6,6 +6,8 @@ import SwiftUI
 /// quick actions into the app, a fresh password, the SSH agent, and sync / Watchtower at a glance. Same cards, capsules and type as the main window.
 struct MenuBarContent: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @State private var query = ""
     @FocusState private var searching: Bool
     /// Footer state text: measured so it can slide in on hover without reflowing the row, and kept for trouble.
@@ -53,7 +55,9 @@ struct MenuBarContent: View {
         .padding(10)
         .frame(width: 380)
         // Light: a soft grey wash over the system's near-white glass, so the white cards have something to stand on.
-        .background(Color.menuWash)
+        .background(reduceTransparency
+            ? (scheme == .dark ? Color(red: 0.13, green: 0.135, blue: 0.155) : Color(red: 0.94, green: 0.943, blue: 0.96))
+            : Color.menuWash)
         .background { MenuBarPanelProbe().allowsHitTesting(false) }
         .onAppear { model.captureForeground() }
         .animation(.snappy(duration: 0.22), value: query.isEmpty)
@@ -151,9 +155,10 @@ struct MenuBarContent: View {
             if model.secrets.activeGrantCount > 0 || !model.sshAgent.activeTrusts.isEmpty {
                 FooterButton(symbol: "checkmark.shield", help: "Show Active Access") { model.revealAccessStatus() }
             }
-            FooterButton(symbol: "macwindow", help: "Open Triwarden") { model.bringToFront() }
+            FooterButton(symbol: "macwindow", help: "Open Echo") { model.bringToFront() }
             FooterButton(symbol: "gearshape", help: "Settings…") { model.showSettings() }
-            FooterButton(symbol: "power", help: "Quit Triwarden") { NSApp.terminate(nil) }
+                .disabled(!model.canOpenSettings)
+            FooterButton(symbol: "power", help: "Quit Echo") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
         .padding(.horizontal, 6)
@@ -259,6 +264,7 @@ private struct CircleButton: View {
 }
 
 private struct FooterButton: View {
+    @Environment(\.reduceMotion) private var reduceMotion
     let symbol: String
     let help: LocalizedStringKey
     var spinning = false
@@ -267,7 +273,7 @@ private struct FooterButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 12, weight: .medium))
-                .symbolEffect(.rotate, isActive: spinning)
+                .symbolEffect(.rotate, isActive: spinning && Motion.plays && !reduceMotion)
                 .frame(width: 28, height: 28)
         }
         .buttonStyle(.hover)
@@ -798,7 +804,7 @@ private struct SSHRow: View {
 }
 
 /// Vault locked: show whose vault this is, and unlock here (master password, PIN or Touch ID).
-/// Stays in the menu bar on success — the main window is only a secondary path (footer Open Triwarden).
+/// Stays in the menu bar on success — the main window is only a secondary path (footer Open Echo).
 private struct LockedCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -902,7 +908,7 @@ private struct LockedCard: View {
                         .frame(width: 44, height: 44)
                         .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
                     Text("Vault locked").font(.system(size: 14, weight: .semibold))
-                    Button("Open Triwarden") { model.bringToFront() }
+                    Button("Open Echo") { model.bringToFront() }
                         .buttonStyle(.appPrimarySmall)
                 }
                 .frame(maxWidth: .infinity)
@@ -981,7 +987,7 @@ private struct SignedOutCard: View {
                     .frame(width: 44, height: 44)
                     .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
                 Text("Not signed in").font(.system(size: 14, weight: .semibold))
-                Text("Sign in to Triwarden to search your vault")
+                Text("Sign in to Echo to search your vault")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("Log in…") { model.bringToFront() }
@@ -1047,47 +1053,81 @@ private struct AccountMenu: View {
     }
 }
 
-/// Menu bar glyph: a compact vault dial. A fine bezel and three rings share their opening at six o'clock, below the
-/// keyhole. It remains legible at menu-bar size without the visual noise of the full application icon. A template image.
-/// `pending` adds a filled mark at the top trailing while an SSH signature is waiting.
+/// Compact templates derived from Echo’s two app icons, with a pending SSH indicator.
 enum MenuBarGlyph {
-    static func image(pending: Bool) -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            let c = NSPoint(x: rect.midX, y: rect.midY)
-            NSColor.black.set()
-            let rim = NSBezierPath(ovalIn: NSRect(x: c.x - 7.75, y: c.y - 7.75, width: 15.5, height: 15.5))
-            rim.lineWidth = 1.1
-            rim.stroke()
-            // AppKit measures angles from the right, counter-clockwise: -90° is six o'clock. The rings and keyhole
-            // therefore all resolve on one vertical axis, like the application icon's dial just before it opens.
-            let width: CGFloat = 1.1, gap: CGFloat = 1.65, notch: CGFloat = -90
-            for r: CGFloat in [5.6, 4.0, 2.45] {
-                let half = asin((gap + width) / 2 / r) * 180 / .pi
-                let ring = NSBezierPath()
-                ring.appendArc(withCenter: c, radius: r, startAngle: notch + half, endAngle: notch + 360 - half)
-                ring.lineWidth = width
-                ring.lineCapStyle = .round
-                ring.stroke()
+    enum Style: String, CaseIterable {
+        case fingerprint, key
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .fingerprint: "Fingerprint"
+            case .key: "Star key"
             }
-            // The keyhole: a round head and a slot widening downwards.
-            NSBezierPath(ovalIn: NSRect(x: c.x - 1.05, y: c.y + 0.45 - 1.05, width: 2.1, height: 2.1)).fill()
-            let slot = NSBezierPath()
-            slot.move(to: NSPoint(x: c.x - 0.425, y: c.y + 0.45))
-            slot.line(to: NSPoint(x: c.x + 0.425, y: c.y + 0.45))
-            slot.line(to: NSPoint(x: c.x + 0.675, y: c.y - 1.7))
-            slot.line(to: NSPoint(x: c.x - 0.675, y: c.y - 1.7))
-            slot.close()
-            slot.fill()
+        }
+    }
+
+    static func image(style: Style, pending: Bool = false) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            NSColor.black.set()
+            switch style {
+            case .fingerprint:
+                func ridge(_ start: NSPoint, draw: (NSBezierPath) -> Void) {
+                    let path = NSBezierPath()
+                    path.lineWidth = 1.25
+                    path.lineCapStyle = .round
+                    path.lineJoinStyle = .round
+                    path.move(to: start)
+                    draw(path)
+                    path.stroke()
+                }
+                ridge(NSPoint(x: 1.9, y: 8.6)) {
+                    $0.curve(to: NSPoint(x: 9.1, y: 1.5),
+                             controlPoint1: NSPoint(x: 3.2, y: 4.5), controlPoint2: NSPoint(x: 5.7, y: 1.5))
+                    $0.curve(to: NSPoint(x: 16.0, y: 10.9),
+                             controlPoint1: NSPoint(x: 14.1, y: 1.5), controlPoint2: NSPoint(x: 17.2, y: 5.9))
+                }
+                ridge(NSPoint(x: 2.0, y: 11.8)) {
+                    $0.curve(to: NSPoint(x: 9.0, y: 4.5),
+                             controlPoint1: NSPoint(x: 5.2, y: 10.4), controlPoint2: NSPoint(x: 4.6, y: 4.5))
+                    $0.curve(to: NSPoint(x: 13.4, y: 14.4),
+                             controlPoint1: NSPoint(x: 13.9, y: 4.5), controlPoint2: NSPoint(x: 15.0, y: 10.1))
+                }
+                ridge(NSPoint(x: 4.0, y: 14.5)) {
+                    $0.curve(to: NSPoint(x: 8.9, y: 7.6),
+                             controlPoint1: NSPoint(x: 8.3, y: 12.5), controlPoint2: NSPoint(x: 6.0, y: 7.6))
+                    $0.curve(to: NSPoint(x: 10.4, y: 16.3),
+                             controlPoint1: NSPoint(x: 12.3, y: 7.6), controlPoint2: NSPoint(x: 12.9, y: 12.2))
+                }
+                ridge(NSPoint(x: 6.9, y: 16.5)) {
+                    $0.curve(to: NSPoint(x: 8.9, y: 10.9),
+                             controlPoint1: NSPoint(x: 8.5, y: 14.9), controlPoint2: NSPoint(x: 8.9, y: 12.5))
+                }
+            case .key:
+                func stroke(_ from: NSPoint, _ to: NSPoint, width: CGFloat = 2.4) {
+                    let path = NSBezierPath()
+                    path.lineCapStyle = .round
+                    path.lineWidth = width
+                    path.move(to: from)
+                    path.line(to: to)
+                    path.stroke()
+                }
+                stroke(NSPoint(x: 9, y: 2), NSPoint(x: 9, y: 16))
+                stroke(NSPoint(x: 3.5, y: 5), NSPoint(x: 14.5, y: 11.4))
+                stroke(NSPoint(x: 3.5, y: 11.4), NSPoint(x: 14.5, y: 5))
+                stroke(NSPoint(x: 9, y: 13.2), NSPoint(x: 11.6, y: 13.2), width: 1.7)
+                stroke(NSPoint(x: 9, y: 15.5), NSPoint(x: 11.6, y: 15.5), width: 1.7)
+            }
             if pending {
-                NSBezierPath(ovalIn: NSRect(x: rect.maxX - 5, y: rect.maxY - 5, width: 4.5, height: 4.5)).fill()
+                NSBezierPath(ovalIn: NSRect(x: 14.8, y: 0.6, width: 2.9, height: 2.9)).fill()
             }
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = pending ? String(localized: "Triwarden, SSH signature waiting") : "Triwarden"
+        image.accessibilityDescription = pending ? String(localized: "Echo, SSH signature waiting") : "Echo"
         return image
     }
 }
+
 
 extension Color {
     /// The menu bar panel's cards. Its glass is near-white in light mode (the window's cards sit on a coloured

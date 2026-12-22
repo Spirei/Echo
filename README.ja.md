@@ -59,8 +59,6 @@ brew install --cask sinhong2011/tap/triwarden
 
 **オフライン：**この Mac に暗号化して保存された保管庫は、オフラインでもロック解除して閲覧できます。項目の作成、編集、インポート、削除にはサーバー接続が必要で、変更が後から送信されることはありません。
 
-**公式ビルドと有料ライセンス：**個人利用では、有料ライセンスがなくてもすべての機能を期限なく使用できます。未登録の公式ビルドは、約30日後から起動時に購入のお知らせを表示することがあります（多くても週に1回）。買い切りライセンスを登録するとお知らせは表示されなくなり、1ライセンスでその人が使うすべての Mac をカバーします。公式ビルドで仕事用アカウントを管理する場合は、利用者ごとに有料ライセンスが必要です。[有料ライセンス規約](docs/LICENSE-TERMS.md)をご覧ください。
-
 ## 機能
 
 **Mac ネイティブの保管庫**
@@ -129,8 +127,6 @@ V2 アカウントでのパスワードによるサインイン時と同期時�
 Triwarden は VoiceOver ラベル、キーボード操作、コントラストを上げる、視差効果を減らす設定に対応しています。English、Deutsch、繁體中文、粵語、简体中文、日本語、한국어、Français、Español、Polski、ไทยを利用できます。既知の制限は [ACCESSIBILITY.md](ACCESSIBILITY.md) に記載しています。
 
 ## サポートとコントリビューション
-
-購入や製品に関する質問は [support@triwarden.cc](mailto:support@triwarden.cc) までご連絡ください。不具合や機能提案は [GitHub issue](https://github.com/sinhong2011/triwarden/issues) へお願いします。Issue と Pull Request を歓迎します。リリース手順は [docs/RELEASING.md](docs/RELEASING.md) をご覧ください。
 
 ## ライセンス
 

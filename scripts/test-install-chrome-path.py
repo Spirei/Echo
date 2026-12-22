@@ -22,7 +22,7 @@ binary = Path(os.environ.get("TW_BINARY") or root / "build/Build/Products/Debug/
 if not binary.exists():
     raise SystemExit(f"{binary} is missing; build it first with `make build` (or `xcodebuild -scheme tw build`)")
 real = binary.resolve()
-host = "io.github.sinhong2011.triwarden"
+host = "com.spire.echo"
 extension_id = "a" * 32
 
 

@@ -1,4 +1,5 @@
 import XCTest
+import VaultwardenAPI
 
 final class LoginSaveDecisionTests: XCTestCase {
     private func login(_ id: String, user: String?, password: String, site: String = "https://www.amazon.com") -> VaultItem {
@@ -50,6 +51,17 @@ final class LoginSaveDecisionTests: XCTestCase {
 
     func testUnknownUsernameAdds() {
         XCTAssertEqual(decide(user: "new@example.com", "pw", in: [login("a", user: "me@example.com", password: "old")]), .add)
+    }
+
+    func testExplicitMatchRulesRestrictSuggestions() {
+        var item = login("a", user: "me", password: "pw", site: "https://www.amazon.com/login")
+        item.websiteEntries = [WebsiteEntry(uri: "https://www.amazon.com/login", match: 3)]
+        XCTAssertFalse(item.matchesWebsite(host: "www.amazon.com", equivalents: .none))
+        XCTAssertTrue(item.matchesWebsite(host: "www.amazon.com", url: URL(string: "https://www.amazon.com/login"), equivalents: .none))
+        XCTAssertFalse(item.matchesWebsite(host: "www.amazon.com", url: URL(string: "https://www.amazon.com/other"), equivalents: .none))
+        XCTAssertTrue(item.defaultSuggestionHosts.isEmpty)
+        item.websiteEntries[0].match = 5
+        XCTAssertFalse(item.matchesWebsite(host: "www.amazon.com", url: URL(string: "https://www.amazon.com/login"), equivalents: .none))
     }
 
     func testOtherSitesDoNotCount() {

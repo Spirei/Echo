@@ -1,5 +1,5 @@
 /* Version, size, and release-notes text are baked at build time, so they go stale until the next
-   site deploy even when the download URL is the fixed releases/latest/download/Triwarden.dmg.
+   site deploy even when the download URL is the fixed releases/latest/download/Echo.dmg.
    Refresh whenever any of these markers is on the page — not only [data-dmg]. A stable-named
    asset is not a reason to skip this: the file URL can stay fixed while the label text cannot.
    sessionStorage paints the last known release immediately; the fetch always runs and overwrites it,
@@ -13,13 +13,13 @@ type Payload = { tag_name?: string; html_url?: string; assets?: Asset[] };
 
 /** Map a GitHub latest-release payload to the fields the page shows. Null when it has no DMG. */
 export const releaseFromPayload = (d: Payload | null): Rel | null => {
-  if (!d?.tag_name || !d.html_url) return null;
+  if (!d?.tag_name || !/^echo-v[0-9]+\.[0-9]+\.[0-9]+$/.test(d.tag_name) || !d.html_url) return null;
   const assets = d.assets ?? [];
-  const fixed = assets.find((x) => x.name === "Triwarden.dmg");
+  const fixed = assets.find((x) => x.name === "Echo.dmg");
   const dmg = fixed ?? assets.find((x) => /\.dmg$/i.test(x.name));
   if (!dmg) return null;
   return {
-    version: String(d.tag_name).replace(/^v/, ""),
+    version: String(d.tag_name).replace(/^echo-v/, ""),
     dmg: fixed ? SITE.latestDmg : dmg.browser_download_url,
     size: dmg.size,
     notes: d.html_url,
@@ -46,9 +46,9 @@ const apply = (r: Rel) => {
 const markers = "[data-dmg], [data-dmg-version], [data-dmg-size], [data-dmg-notes], [data-dmg-mb]";
 
 const start = () => {
-  if (typeof document === "undefined" || !$$(markers).length) return;
+  if (!SITE.api || typeof document === "undefined" || !$$(markers).length) return;
   try {
-    const cached = sessionStorage.getItem("release");
+    const cached = sessionStorage.getItem(`echo-release:${SITE.repo}`);
     if (cached) {
       const parsed: unknown = JSON.parse(cached);
       if (isRel(parsed)) apply(parsed);
@@ -60,7 +60,7 @@ const start = () => {
       const r = releaseFromPayload(d);
       if (!r) return;
       apply(r);
-      try { sessionStorage.setItem("release", JSON.stringify(r)); } catch { /* private mode */ }
+      try { sessionStorage.setItem(`echo-release:${SITE.repo}`, JSON.stringify(r)); } catch { /* private mode */ }
     })
     .catch(() => {});
 };

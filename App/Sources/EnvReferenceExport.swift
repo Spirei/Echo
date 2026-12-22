@@ -33,7 +33,7 @@ struct EnvReferenceExport: View {
                                 .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text("Triwarden uses the saved command and project folder. It asks for approval when required.")
+                        Text("Echo uses the saved command and project folder. It asks for approval when required.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                     } else {
                         Text("Save references to this tool's keys. Key values stay in your vault.")
@@ -94,13 +94,13 @@ struct EnvReferenceExport: View {
             let references = try EnvReferenceFile(profile: profile)
             let panel = NSSavePanel()
             panel.title = String(localized: "Save .env References")
-            panel.message = String(localized: "This file contains key references, not key values. Use a name that ends with .env.triwarden.")
+            panel.message = String(localized: "This file contains key references, not key values. Use a name that ends with .env.echo.")
             panel.nameFieldStringValue = EnvReferenceFile.defaultName
             panel.directoryURL = URL(fileURLWithPath: profile.directory)
             panel.canCreateDirectories = true; panel.showsHiddenFiles = true
             guard panel.runModal() == .OK, let url = panel.url else { return }
             guard url.lastPathComponent.hasSuffix(EnvReferenceFile.defaultName) else {
-                throw SecretsFailure(String(localized: "Use a file name that ends with .env.triwarden."))
+                throw SecretsFailure(String(localized: "Use a file name that ends with .env.echo."))
             }
             #if DEBUG
             if let testDestinationURL, url.standardizedFileURL != testDestinationURL.standardizedFileURL {

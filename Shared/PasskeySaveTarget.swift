@@ -1,8 +1,24 @@
 import Foundation
+import TriCrypto
 
 /// Where a new passkey goes when you don't pick: the login you already have for the site, so saving one adds it to
 /// that login instead of quietly making a second login beside it. Shared by the AutoFill extension and its tests.
 enum PasskeySaveTarget {
+    /// A retry must reuse an already stored credential only when both the identifier and private key match.
+    static func confirmedItem(for credential: PasskeyCredential, among items: [VaultItem]) -> VaultItem? {
+        items.first { item in
+            item.kind == .login && !item.isDeleted && !item.isArchived && item.passkeys.contains {
+                $0.credentialId == credential.credentialId && $0.keyValue == credential.keyValue && $0.rpId == credential.rpId
+            }
+        }
+    }
+
+    /// Do not overwrite a credential added or replaced since the user chose this login.
+    static func canReplace(original: VaultItem, current: VaultItem) -> Bool {
+        current.kind == .login && !current.isDeleted && !current.isArchived
+            && original.hasPasskey == current.hasPasskey && original.passkeys == current.passkeys
+    }
+
     /// `candidates`: the account's logins for the site. Returns the login to preselect, or nil for a new login.
     ///
     /// The login whose username is the account name the site gave the passkey comes first. Otherwise the site's only

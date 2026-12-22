@@ -6,14 +6,14 @@ public struct TerminalHelperInstallation: Sendable {
     public enum State: Sendable { case missingSource, invalidSignature, missingLink, wrongLink, occupied, installed }
     public static let destination = URL(fileURLWithPath: "/usr/local/bin/tw")
     public static let repairLink = "Install this app's tw from Tools > Terminal Helper Setup."
-    public static let repairSignature = "Reinstall a signed Triwarden app to repair its signature before you use Tools > Terminal Helper Setup."
+    public static let repairSignature = "Reinstall a signed Echo app to repair its signature before you use Tools > Terminal Helper Setup."
     public let source: URL
     public let destination: URL
     public let state: State
 
     public var instruction: String {
         switch state {
-        case .missingSource: "Reinstall a signed Triwarden app to restore the missing helper."
+        case .missingSource: "Reinstall a signed Echo app to restore the missing helper."
         case .invalidSignature: Self.repairSignature
         case .missingLink, .wrongLink: Self.repairLink
         case .occupied: "Move the existing file or folder from \(destination.path) before you install tw."

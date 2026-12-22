@@ -5,9 +5,10 @@ import Foundation
 /// Minimal Bitwarden-protocol client (Vaultwarden or the official cloud): prelogin, password login, sync.
 public actor VaultClient {
     public nonisolated let environment: ServerEnvironment
-    private let session: URLSession
+    private var session: URLSession
     let deviceIdentifier: String
     private let extraHeaders: [String: String]
+    private var scopedHeaders: [String: [String: String]]
     private var accessToken: String?
     private var refreshToken: String?
 
@@ -17,11 +18,19 @@ public actor VaultClient {
 
     /// - Parameter extraHeaders: sent on every request, e.g. Cloudflare Access service tokens.
     public init(environment: ServerEnvironment, deviceIdentifier: String, extraHeaders: [String: String] = [:],
+                scopedHeaders: [String: [String: String]] = [:],
                 session: URLSession = .shared) {
         self.environment = environment
         self.deviceIdentifier = deviceIdentifier
         self.extraHeaders = extraHeaders
+        self.scopedHeaders = scopedHeaders
         self.session = session
+    }
+
+    /// The next request uses the current settings without rotating an already valid access token.
+    public func updateNetworkConfiguration(scopedHeaders: [String: [String: String]], session: URLSession? = nil) {
+        self.scopedHeaders = scopedHeaders
+        if let session { self.session = session }
     }
 
     // MARK: Login
@@ -38,7 +47,13 @@ public actor VaultClient {
         var lastError = APIError.invalidServerURL
         for (base, path) in candidates {
             do {
-                return try await send(post(base, path, jsonBody: body))
+                var request = try post(base, path, jsonBody: body)
+                // Preserve the upstream client compatibility header during cloud prelogin. With "desktop", an Argon2id account
+                // received HTTP 200 with PBKDF2 defaults instead of its own settings (#321).
+                if environment.isOfficialCloud {
+                    request.setValue("triwarden", forHTTPHeaderField: "Bitwarden-Client-Name")
+                }
+                return try await send(request)
             } catch .http(let status, let message) where status == 404 || status == 405 {
                 lastError = .http(status: status, message: message)
             }
@@ -87,8 +102,9 @@ public actor VaultClient {
                               newDeviceOTP: String? = nil) async throws(APIError) -> LoginResult {
         let parameters = try await prelogin(email: email)
         let config = try parameters.config()
+        let salt = await effectivePreloginSalt(parameters.salt, email: email)
         do {
-            let masterKey = try KDF.masterKey(password: password, email: email, config: config, salt: parameters.salt)
+            let masterKey = try KDF.masterKey(password: password, email: email, config: config, salt: salt)
             var form = [
                 "grant_type": "password",
                 "username": KDF.normalizedEmail(email),
@@ -97,7 +113,7 @@ public actor VaultClient {
                 "client_id": Self.clientName,
                 "deviceType": "7", // macOS desktop
                 "deviceIdentifier": deviceIdentifier,
-                "deviceName": "triwarden",
+                "deviceName": "Echo",
             ]
             if let twoFactor {
                 form["twoFactorProvider"] = twoFactor.provider
@@ -105,10 +121,7 @@ public actor VaultClient {
                 form["twoFactorRemember"] = "0"
             }
             if let newDeviceOTP { form["newDeviceOtp"] = newDeviceOTP }
-            var request = try post(environment.identityURL, "connect/token", formBody: form)
-            // The cloud requires the login email echoed as base64url.
-            request.setValue(Data(KDF.normalizedEmail(email).utf8).base64URLEncoded, forHTTPHeaderField: "Auth-Email")
-            let token: TokenResponse = try await send(request)
+            let token = try await passwordGrant(form)
             guard let protected = token.key else { throw APIError.missingUserKey }
             let stretched = try SymmetricKeyPair.stretched(masterKey: masterKey)
             let userKey = try SymmetricKeyPair(combined: EncString(protected).decrypt(with: stretched))
@@ -119,7 +132,7 @@ public actor VaultClient {
             }
             accessToken = token.accessToken
             refreshToken = token.refreshToken
-            return LoginResult(userKey: userKey, protectedUserKey: protected, kdf: config, salt: parameters.salt, refreshToken: token.refreshToken)
+            return LoginResult(userKey: userKey, protectedUserKey: protected, kdf: config, salt: salt, refreshToken: token.refreshToken)
         } catch let error as CryptoError {
             throw .crypto(error)
         } catch let error as APIError {
@@ -136,18 +149,38 @@ public actor VaultClient {
         -> (protectedUserKey: String, kdf: KDFConfig, salt: String?, refreshToken: String?) {
         let parameters = try await prelogin(email: email)
         let config = try parameters.config()
+        let salt = await effectivePreloginSalt(parameters.salt, email: email)
         let form = [
             "grant_type": "password", "username": KDF.normalizedEmail(email), "password": accessCode,
             "authRequest": requestId, "scope": "api offline_access", "client_id": Self.clientName,
-            "deviceType": "7", "deviceIdentifier": deviceIdentifier, "deviceName": "triwarden",
+            "deviceType": "7", "deviceIdentifier": deviceIdentifier, "deviceName": "Echo",
         ]
-        var request = try post(environment.identityURL, "connect/token", formBody: form)
-        request.setValue(Data(KDF.normalizedEmail(email).utf8).base64URLEncoded, forHTTPHeaderField: "Auth-Email")
-        let token: TokenResponse = try await send(request)
+        let token = try await passwordGrant(form)
         accessToken = token.accessToken
         refreshToken = token.refreshToken
         guard let protected = token.key else { throw .missingUserKey }
-        return (protected, config, parameters.salt, token.refreshToken)
+        return (protected, config, salt, token.refreshToken)
+    }
+
+    private func passwordGrant(_ form: [String: String]) async throws(APIError) -> TokenResponse {
+        var request = try post(environment.identityURL, "connect/token", formBody: form)
+        // Official clients retired Auth-Email. Keep it for older self-hosted deployments.
+        if !environment.isOfficialCloud, let username = form["username"] {
+            request.setValue(Data(username.utf8).base64URLEncoded, forHTTPHeaderField: "Auth-Email")
+        }
+        return try await send(request)
+    }
+
+    /// Official US/EU: SDK prelogin salt only when `pm-27060-password-prelogin-from-sdk` is on.
+    /// Flag off, missing, or `/config` failure → nil (normalized email). Self-hosted keeps the raw salt.
+    private func effectivePreloginSalt(_ salt: String?, email: String) async -> String? {
+        guard environment.isOfficialCloud else { return salt }
+        guard let salt else { return nil }
+        let normalized = KDF.normalizedEmail(salt)
+        // Avoid a configuration request when both paths use the same bytes.
+        guard !normalized.utf8.elementsEqual(KDF.normalizedEmail(email).utf8),
+              (try? await config())?.featureStates?.passwordPreloginFromSdk == true else { return nil }
+        return normalized
     }
 
     // MARK: Single sign-on (OpenID Connect)
@@ -227,7 +260,7 @@ public actor VaultClient {
         var form = [
             "grant_type": "authorization_code", "code": code, "code_verifier": start.verifier,
             "redirect_uri": Self.ssoRedirectURI, "client_id": Self.clientName, "scope": "api offline_access",
-            "deviceType": "7", "deviceIdentifier": deviceIdentifier, "deviceName": "triwarden",
+            "deviceType": "7", "deviceIdentifier": deviceIdentifier, "deviceName": "Echo",
         ]
         if let twoFactor {
             form["twoFactorProvider"] = twoFactor.provider
@@ -435,20 +468,24 @@ public actor VaultClient {
     /// to our own host. Vaultwarden builds links from its DOMAIN setting, which can differ from the address
     /// we reach it by (LAN IP, VPN name), so a failing self-hosted link is retried on the server we use.
     func fetchLink(_ location: String) async throws(APIError) -> Data {
-        guard let url = URL(string: location, relativeTo: environment.apiURL.appendingSlash) else { throw .invalidServerURL }
+        guard let url = URL(string: location, relativeTo: environment.apiURL.appendingSlash)?.absoluteURL,
+              let origin = ServerEnvironment.requestOrigin(url),
+              let serverOrigin = ServerEnvironment.requestOrigin(environment.apiURL) else { throw .invalidServerURL }
         func fetch(_ url: URL) async throws(APIError) -> Data {
-            var r = URLRequest(url: url.absoluteURL)
-            if url.host() == environment.apiURL.host() { for (k, v) in extraHeaders { r.setValue(v, forHTTPHeaderField: k) } }
-            return try await sendRaw(r)
+            guard let targetOrigin = ServerEnvironment.requestOrigin(url),
+                  targetOrigin == serverOrigin || url.scheme?.lowercased() == "https" else { throw .invalidServerURL }
+            var r = URLRequest(url: url)
+            if targetOrigin == serverOrigin { applyExtraHeaders(to: &r) }
+            return try await sendRaw(r, permitsFileRedirects: true)
         }
         do {
             return try await fetch(url)
         } catch {
-            guard !environment.isOfficialCloud, url.host() != environment.apiURL.host(),
+            guard !environment.isOfficialCloud, origin != serverOrigin,
                   var parts = URLComponents(url: environment.apiURL.deletingLastPathComponent(), resolvingAgainstBaseURL: true)
             else { throw error }
-            let base = parts.path.hasSuffix("/") ? String(parts.path.dropLast()) : parts.path
-            let linkPath = url.path()
+            let base = parts.percentEncodedPath.hasSuffix("/") ? String(parts.percentEncodedPath.dropLast()) : parts.percentEncodedPath
+            let linkPath = url.path(percentEncoded: true)
             parts.percentEncodedPath = linkPath.hasPrefix(base) ? linkPath : base + linkPath
             parts.percentEncodedQuery = url.query(percentEncoded: true)
             guard let local = parts.url else { throw error }
@@ -479,6 +516,7 @@ public actor VaultClient {
         }
         if slot.fileUploadType == 1, let url = slot.url.flatMap(URL.init(string:)) {
             // Azure blob storage (Bitwarden cloud).
+            guard url.scheme?.lowercased() == "https", ServerEnvironment.requestOrigin(url) != nil else { throw .invalidServerURL }
             var r = URLRequest(url: url)
             r.httpMethod = "PUT"
             r.setValue("BlockBlob", forHTTPHeaderField: "x-ms-blob-type")
@@ -502,7 +540,7 @@ public actor VaultClient {
     private func multipart(_ base: URL, _ path: String, fileName: String, key: String?, data: Data) throws(APIError) -> URLRequest {
         var r = try request(base, path)
         r.httpMethod = "POST"
-        let boundary = "triwarden-\(UUID().uuidString)"
+        let boundary = "echo-\(UUID().uuidString)"
         r.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         var body = Data()
         if let key {
@@ -525,6 +563,7 @@ public actor VaultClient {
         let slot: Slot = try await send(authorized(post(environment.apiURL, "sends/file/v2", jsonBody: sealed.body)))
         guard let fileId = slot.sendResponse.file?.id else { throw .http(status: -1, message: "Missing file id") }
         if slot.fileUploadType == 1, let url = slot.url.flatMap(URL.init(string:)) {
+            guard url.scheme?.lowercased() == "https", ServerEnvironment.requestOrigin(url) != nil else { throw .invalidServerURL }
             var r = URLRequest(url: url)
             r.httpMethod = "PUT"
             r.setValue("BlockBlob", forHTTPHeaderField: "x-ms-blob-type")
@@ -592,7 +631,7 @@ public actor VaultClient {
         let request = try post(environment.identityURL, "connect/token", formBody: form)
         let data: Data
         let response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch { throw otherwise }
+        do { (data, response) = try await session.data(for: request, delegate: VaultRedirectPolicy()) } catch { throw otherwise }
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         guard (200..<300).contains(status) else {
             // Only a server that speaks this grant labels its errors this way (wrong or missing password, expired).
@@ -657,15 +696,26 @@ public actor VaultClient {
     // MARK: Plumbing
 
     func request(_ base: URL, _ path: String) throws(APIError) -> URLRequest {
-        guard let url = URL(string: path, relativeTo: base.appendingSlash) else { throw .invalidServerURL }
+        guard let url = URL(string: path, relativeTo: base.appendingSlash)?.absoluteURL,
+              let origin = ServerEnvironment.requestOrigin(url),
+              origin == ServerEnvironment.requestOrigin(base) else { throw .invalidServerURL }
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Self.clientName, forHTTPHeaderField: "Bitwarden-Client-Name")
         request.setValue(Self.clientVersion, forHTTPHeaderField: "Bitwarden-Client-Version")
         request.setValue("7", forHTTPHeaderField: "Device-Type")
-        request.setValue("Triwarden/0.1 (macOS)", forHTTPHeaderField: "User-Agent")
-        for (k, v) in extraHeaders { request.setValue(v, forHTTPHeaderField: k) }
+        request.setValue("Echo/0.1 (macOS)", forHTTPHeaderField: "User-Agent")
+        applyExtraHeaders(to: &request)
         return request
+    }
+
+    private func applyExtraHeaders(to request: inout URLRequest) {
+        for (name, value) in extraHeaders { request.setValue(value, forHTTPHeaderField: name) }
+        if let url = request.url, let origin = ServerEnvironment.requestOrigin(url) {
+            for (name, value) in scopedHeaders[origin] ?? [:] {
+                request.setValue(value, forHTTPHeaderField: name)
+            }
+        }
     }
 
     private func post(_ base: URL, _ path: String, jsonBody: Data) throws(APIError) -> URLRequest {
@@ -694,10 +744,12 @@ public actor VaultClient {
         do { return try JSONEncoder().encode(object) } catch { throw .http(status: -1, message: "encode") }
     }
 
-    func sendRaw(_ request: URLRequest) async throws(APIError) -> Data {
+    func sendRaw(_ request: URLRequest, permitsFileRedirects: Bool = false) async throws(APIError) -> Data {
         let data: Data
         let response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch {
+        do {
+            (data, response) = try await session.data(for: request, delegate: VaultRedirectPolicy(permitsFileRedirects: permitsFileRedirects))
+        } catch {
             throw .http(status: -1, message: error.localizedDescription)
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
@@ -708,7 +760,7 @@ public actor VaultClient {
     private func send<T: Decodable>(_ request: URLRequest) async throws(APIError) -> T {
         let data: Data
         let response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch {
+        do { (data, response) = try await session.data(for: request, delegate: VaultRedirectPolicy()) } catch {
             throw .http(status: -1, message: error.localizedDescription)
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
@@ -720,6 +772,33 @@ public actor VaultClient {
         do { return try decoder.decode(T.self, from: data) } catch {
             throw .http(status: status, message: "Unexpected response: \(error)")
         }
+    }
+}
+
+/// A vault API redirect cannot move credentials to another origin. Server-issued download links can
+/// redirect to HTTPS storage, with a fresh request carrying no vault or custom authentication headers.
+final class VaultRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable {
+    private let permitsFileRedirects: Bool
+
+    init(permitsFileRedirects: Bool = false) {
+        self.permitsFileRedirects = permitsFileRedirects
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        redirectedRequest(from: response.url, to: request)
+    }
+
+    func redirectedRequest(from source: URL?, to request: URLRequest) -> URLRequest? {
+        guard let source, let destination = request.url, let origin = ServerEnvironment.requestOrigin(source),
+              let targetOrigin = ServerEnvironment.requestOrigin(destination) else { return nil }
+        if origin == targetOrigin { return request }
+        guard permitsFileRedirects, destination.scheme?.lowercased() == "https",
+              let method = request.httpMethod, ["GET", "HEAD"].contains(method) else { return nil }
+        var publicRequest = URLRequest(url: destination)
+        publicRequest.httpMethod = method
+        publicRequest.httpShouldHandleCookies = false
+        return publicRequest
     }
 }
 

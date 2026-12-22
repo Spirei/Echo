@@ -118,7 +118,7 @@ Open **Access > Permissions** to review or end temporary access.
 Lock, expiry, and revoke stop future delivery. They cannot recover keys that a program already received.
 The receiving program can read, retain, or transmit keys. Other processes under your user account may inspect them.
 
-For an `.env.triwarden` reference file, select **Save .env References…** in the guide or in the tool's menu in Secrets.
+For an `.env.echo` reference file, select **Save .env References…** in the guide or in the tool's menu in Secrets.
 Triwarden does not add aliases to shell files.
 Ordinary dotenv loaders cannot resolve Triwarden references. Use the exported file with `tw`.
 

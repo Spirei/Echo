@@ -11,7 +11,7 @@ on:
       - "site/**"
       - ".github/workflows/site.yml"
   # A release does not touch site/**, so the path filters above would skip it. release.yml starts this once the
-  # release and its Triwarden.dmg are published (a release made with GITHUB_TOKEN can't fire a `release` event), so
+  # release and its Echo.dmg are published (a release made with GITHUB_TOKEN can't fire a `release` event), so
   # the baked version text matches the new release. The client script covers the gap before this finishes.
   # Also Actions › Site › Run workflow on main, to redeploy by hand.
   workflow_dispatch:
@@ -47,13 +47,19 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL }}
           SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+          PUBLIC_ECHO_REPOSITORY: ${{ vars.ECHO_REPOSITORY }}
+          PUBLIC_ECHO_SUPPORT_EMAIL: ${{ vars.ECHO_SUPPORT_EMAIL }}
+          PUBLIC_ECHO_BREW_COMMAND: ${{ vars.ECHO_BREW_COMMAND }}
+          PUBLIC_ECHO_CHROME_STORE: ${{ vars.ECHO_CHROME_STORE }}
+          PUBLIC_ECHO_FIREFOX_STORE: ${{ vars.ECHO_FIREFOX_STORE }}
         run: pnpm build
 
   deploy:
     name: Deploy to Cloudflare Pages
     if: >-
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' && github.repository != 'sinhong2011/triwarden' &&
+      vars.CLOUDFLARE_PAGES_PROJECT != ''
     needs: build
     runs-on: ubuntu-latest
     defaults:
@@ -75,6 +81,11 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL }}
           SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+          PUBLIC_ECHO_REPOSITORY: ${{ vars.ECHO_REPOSITORY }}
+          PUBLIC_ECHO_SUPPORT_EMAIL: ${{ vars.ECHO_SUPPORT_EMAIL }}
+          PUBLIC_ECHO_BREW_COMMAND: ${{ vars.ECHO_BREW_COMMAND }}
+          PUBLIC_ECHO_CHROME_STORE: ${{ vars.ECHO_CHROME_STORE }}
+          PUBLIC_ECHO_FIREFOX_STORE: ${{ vars.ECHO_FIREFOX_STORE }}
         run: pnpm build
       - name: Deploy
         uses: cloudflare/wrangler-action@v3

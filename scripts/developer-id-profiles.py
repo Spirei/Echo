@@ -3,7 +3,7 @@
 certificate in the keychain, and installs it where Xcode looks. Prints `bundle-id<TAB>profile name` per line, for CI
 archive signing and the export's provisioningProfiles.
 
-    scripts/developer-id-profiles.py io.github.sinhong2011.triwarden io.github.sinhong2011.triwarden.autofill
+    scripts/developer-id-profiles.py com.spire.echo com.spire.echo.autofill
 
 Needs an App Store Connect API key with Admin access: ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID. Called before archive
 when ASC_KEY_PATH is set so release.sh can Manual-sign with Developer ID (Automatic + Apple Development on a clean
@@ -118,7 +118,7 @@ def main() -> None:
                         if p["relationships"]["bundleId"]["data"]["id"] == bundle
                         and any(c["id"] == certificate for c in p["relationships"]["certificates"]["data"])), None)
         if profile is None:
-            name = f"Triwarden Developer ID {identifier} {time.strftime('%Y%m%d%H%M')}"
+            name = f"Echo Developer ID {identifier} {time.strftime('%Y%m%d%H%M')}"
             profile = call("POST", "/profiles", {"data": {
                 "type": "profiles",
                 "attributes": {"name": name, "profileType": "MAC_APP_DIRECT"},

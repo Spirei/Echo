@@ -106,20 +106,23 @@ private final class DragVisualEffectView: NSVisualEffectView {
 
 /// Moves the command palette with the pointer. A few points of movement so a click still selects a row,
 /// and the search field is left out so selecting text there doesn't drag the panel.
+/// Uses `NSEvent.mouseLocation` (screen coordinates) rather than SwiftUI's `value.translation`, which is
+/// window-local and would oscillate as the panel itself moves under the pointer.
 private struct PanelDrag: ViewModifier {
-    @State private var origin: NSPoint?
+    @State private var dragStart: (mouse: NSPoint, origin: NSPoint)?
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(
-            DragGesture(minimumDistance: 4, coordinateSpace: .global)
-                .onChanged { value in
+            DragGesture(minimumDistance: 4)
+                .onChanged { _ in
                     guard let panel = NSApp.windows.first(where: { $0 is QuickSearchPanel && $0.isVisible }) else { return }
-                    if origin == nil { origin = panel.frame.origin }
-                    guard let origin else { return }
-                    panel.setFrameOrigin(NSPoint(x: origin.x + value.translation.width,
-                                                 y: origin.y - value.translation.height))
+                    let now = NSEvent.mouseLocation
+                    if dragStart == nil { dragStart = (now, panel.frame.origin) }
+                    guard let start = dragStart else { return }
+                    panel.setFrameOrigin(NSPoint(x: start.origin.x + now.x - start.mouse.x,
+                                                 y: start.origin.y + now.y - start.mouse.y))
                 }
-                .onEnded { _ in origin = nil }
+                .onEnded { _ in dragStart = nil }
         )
     }
 }
@@ -131,6 +134,8 @@ struct PaletteCommand: Identifiable {
     let symbol: String
     var shortcut: String?
     var keywords: [String] = []
+    /// Where it leads, beside the title ("Settings › Accounts"): for commands named after something elsewhere.
+    var detail: String?
     let run: @MainActor () -> Void
 
     func matches(_ q: String) -> Bool {
@@ -150,6 +155,7 @@ struct CommandPalette: View {
     /// Snapshots: start with this typed, and (optionally) the first item's actions open.
     var initialQuery = ""
     var initialActions = false
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @State private var query = ""
     /// Scopes already turned into chips (`>`, `#Work`, `card:`…), ahead of the typed text.
     @State private var scopeTokens: [String] = []
@@ -291,13 +297,14 @@ struct CommandPalette: View {
             if pq.scopes.isEmpty { commands = all.filter { ["new-login", "generator", "watchtower", "lock"].contains($0.id) } }
         } else {
             commands = Array(all.filter { $0.matches(pq.text) }.prefix(5))
-            // Nothing in the vault by that name: offer to make it.
+            // Nothing in the vault by that name: offer to make it. First only when no command matches either, so Return on
+            // "unlock with pin" opens that setting rather than saving a login with that name.
             if model.isUnlocked, totalItems == 0, generateRequest == nil, let prefill = PaletteCreate.prefill(pq.text) {
                 commands.insert(PaletteCommand(id: "create-typed", title: String(localized: "New Login “\(prefill.name)”"),
                                                symbol: "plus.circle", shortcut: nil) {
                     model.bringToFront()
                     model.beginEditing(EditRequest(mode: .create(.login), prefill: prefill))
-                }, at: 0)
+                }, at: commands.isEmpty ? 0 : commands.count)
             }
         }
         if !commands.isEmpty { out.append(Section(title: String(localized: "Commands"), entries: commands.map(Entry.command))) }
@@ -367,9 +374,16 @@ struct CommandPalette: View {
         }
         .frame(width: 704)
         .background {
-            ZStack {
-                PaletteBackdrop(dark: dark)
-                if !dark { Color.white.opacity(0.62) }
+            Group {
+                if reduceTransparency {
+                    (dark ? Color(red: 0.14, green: 0.145, blue: 0.165) : Color(red: 0.98, green: 0.98, blue: 0.99))
+                        .modifier(PanelDrag())
+                } else {
+                    ZStack {
+                        PaletteBackdrop(dark: dark)
+                        if !dark { Color.white.opacity(0.62).allowsHitTesting(false) }
+                    }
+                }
             }
             .clipShape(.rect(cornerRadius: 22, style: .continuous))
         }
@@ -381,6 +395,7 @@ struct CommandPalette: View {
 
     var body: some View {
         card
+        .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { sizeChanged($0) }
         .frame(maxWidth: .infinity, alignment: .top)
         .onChange(of: model.quickSearchNonce, initial: true) {
@@ -510,13 +525,21 @@ struct CommandPalette: View {
                 Group {
                     switch entry {
                     case .item(let item):
-                        ItemLine(item: item, selected: i == index, highlight: parsed.text)
+                        ItemLine(item: item, selected: i == index, highlight: parsed.text,
+                                 open: { index = i; run([]) },
+                                 copyCode: {
+                                     index = i
+                                     copyHighlighted(.code)
+                                 })
                     case .command(let command):
                         CommandLine(command: command, selected: i == index)
+                            .contentShape(.rect).onTapGesture { index = i; run([]) }
                     case .generated(let request):
                         GeneratedLine(request: request, value: generated, selected: i == index)
+                            .contentShape(.rect).onTapGesture { index = i; run([]) }
                     case .ssh(let choice):
                         SSHPaletteLine(choice: choice, selected: i == index)
+                            .contentShape(.rect).onTapGesture { index = i; run([]) }
                     }
                 }
                 .opacity(appeared ? 1 : 0)
@@ -524,7 +547,6 @@ struct CommandPalette: View {
                 .animation(appeared ? .spring(duration: 0.22, bounce: 0.12).delay(0.015 * Double(min(i, 6))) : nil,
                            value: appeared)
                 .contentShape(.rect)
-                .onTapGesture { index = i; run([]) }
                 .onHover { if $0 { index = i } }
                 // One element per result. Pressing it with VoiceOver only highlights it, so the panel stays open and
                 // Return or the copy keys in the field act on it; what it can do is in its actions (VO-⌘-Space).
@@ -719,7 +741,7 @@ struct CommandPalette: View {
             guard let detail = item.username ?? item.host, !detail.isEmpty else { return item.name }
             return "\(item.name), \(detail)"
         case .command(let command):
-            return command.title
+            return command.detail.map { "\(command.title), \($0)" } ?? command.title
         case .generated(let request):
             return String(localized: "New password, \(request.title)")
         case .ssh(let choice):
@@ -1078,16 +1100,18 @@ struct CommandPalette: View {
             list.append(PaletteCommand(id: "add-account", title: String(localized: "Add Account…"), symbol: "person.badge.plus",
                                        keywords: ["login", "sign in", "account"]) { model.bringToFront(); model.beginAddAccount() })
         }
-        list.append(PaletteCommand(id: "help", title: String(localized: "Triwarden Help"), symbol: "questionmark.circle", shortcut: "⌘?",
+        list.append(PaletteCommand(id: "help", title: String(localized: "Echo Help"), symbol: "questionmark.circle", shortcut: "⌘?",
                                    keywords: ["help", "guide", "docs"]) { model.showHelp() })
         list.append(PaletteCommand(id: "shortcuts", title: String(localized: "Keyboard Shortcuts"), symbol: "keyboard", shortcut: "⌃⇧/",
                                    keywords: ["keys", "help", "cheat sheet", "hotkeys"]) {
             model.showingShortcuts = true
         })
-        list.append(PaletteCommand(id: "settings", title: String(localized: "Settings…"), symbol: "gearshape", shortcut: "⌘,",
-                                   keywords: ["preferences"]) {
-            model.showSettings()
-        })
+        if model.canOpenSettings {
+            list.append(PaletteCommand(id: "settings", title: String(localized: "Settings…"), symbol: "gearshape", shortcut: "⌘,",
+                                       keywords: ["preferences", "options"]) {
+                model.showSettings()
+            })
+        }
         #if DEBUG
         list.append(PaletteCommand(id: "debug-notch", title: "Show Notch Status Demo", symbol: "rectangle.topthird.inset.filled",
                                    keywords: ["notch", "access", "trigger", "debug"]) { model.showNotchDemo() })
@@ -1096,6 +1120,8 @@ struct CommandPalette: View {
             list.append(PaletteCommand(id: "tools-guide", title: String(localized: "API Key Setup Guide"), symbol: "questionmark.circle",
                 keywords: ["learn", "tools", "start", "tutorial"]) { model.showToolGuide() })
         }
+        // Individual settings come after every action, so a shared word ("lock") still lists the action first.
+        list += PaletteSettings.commands(model: model)
         return model.showsAPIKeyTools ? list : list.filter { !["new-api-key", "tools-projects", "install-tw", "go-apiKeys"].contains($0.id) }
     }
 }
@@ -1196,10 +1222,10 @@ private struct PaletteUnlock: View {
             }
         } else {
             HStack {
-                Label("Sign in to Triwarden to search your vault", systemImage: "person.crop.circle.badge.questionmark")
+                Label("Sign in to Echo to search your vault", systemImage: "person.crop.circle.badge.questionmark")
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 Spacer()
-                Button("Open Triwarden") { model.bringToFront() }
+                Button("Open Echo") { model.bringToFront() }
             }
             .padding(12)
         }
@@ -1412,39 +1438,59 @@ private struct ItemLine: View {
     let selected: Bool
     /// The typed text, marked in the name and username.
     var highlight = ""
+    let open: () -> Void
+    let copyCode: () -> Void
+    @State private var hoveringCode = false
 
     var body: some View {
         // The code and its ring sit at the row's centre, beside both the name and the hints below it.
         HStack(alignment: .center, spacing: 12) {
-            // Icon, text and code all centre on the whole row (hints included).
-            ItemIcon(item: item, size: 32)
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) {
-                        Text(Highlight.marked(item.name, highlight)).font(.system(size: 14, weight: .medium)).lineLimit(1)
-                        AccountTag(accountId: item.accountId)
-                        if let issue = item.passwordIssue(breaches: model.breachCounts), issue != .insecure {
-                            HStack(spacing: 3) {
-                                Image(systemName: issue.rowSymbol).font(.system(size: 8, weight: .bold))
-                                Text(issue.shortLabel).font(.system(size: 10, weight: .semibold))
+            Button(action: open) {
+                HStack(spacing: 12) {
+                    // Icon, text and code all centre on the whole row (hints included).
+                    ItemIcon(item: item, size: 32)
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 6) {
+                                Text(Highlight.marked(item.name, highlight)).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                                AccountTag(accountId: item.accountId)
+                                if let issue = item.passwordIssue(breaches: model.breachCounts), issue != .insecure {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: issue.rowSymbol).font(.system(size: 8, weight: .bold))
+                                        Text(issue.shortLabel).font(.system(size: 10, weight: .semibold))
+                                    }
+                                    .foregroundStyle(issue.tint)
+                                    .padding(.horizontal, 5).frame(height: 16)
+                                    .background(issue.tint.opacity(0.14), in: .capsule)
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel(Text(issue.rowLabel))
+                                }
                             }
-                            .foregroundStyle(issue.tint)
-                            .padding(.horizontal, 5).frame(height: 16)
-                            .background(issue.tint.opacity(0.14), in: .capsule)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(issue.rowLabel))
+                            Text(Highlight.marked(item.username ?? item.host ?? "", highlight))
+                                .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
-                    Text(Highlight.marked(item.username ?? item.host ?? "", highlight))
-                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 0)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-            Spacer(minLength: 8)
+            .buttonStyle(.plain)
             if selected, let totp = item.totp {
-                HStack(spacing: 12) { // on the app's shared clock
-                    LiveOTPCode(totp: totp, size: 17)
-                    LiveCountdownRing(totp: totp, size: 30)
+                Button(action: copyCode) {
+                    HStack(spacing: 12) {
+                        LiveOTPCode(totp: totp, size: 17)
+                        LiveCountdownRing(totp: totp, size: 30)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(hoveringCode ? Color.primary.opacity(0.08) : Color.clear, in: .rect(cornerRadius: 8))
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .pointerStyle(.link)
+                .onHover { hoveringCode = $0 }
+                .help(Text("Copy code"))
+                .accessibilityLabel(Text("Copy code"))
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
@@ -1462,8 +1508,11 @@ private struct CommandLine: View {
                 .font(.system(size: 14))
                 .foregroundStyle(selected ? Color.primary : .secondary)
                 .frame(width: 32)
-            Text(command.title).font(.system(size: 14))
-            Spacer()
+            Text(command.title).font(.system(size: 14)).lineLimit(1)
+            Spacer(minLength: 8)
+            if let detail = command.detail {
+                Text(verbatim: detail).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
             if let shortcut = command.shortcut { Keycap(keys: shortcut) }
         }
         .padding(.horizontal, 10).frame(height: 36)

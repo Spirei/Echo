@@ -5,7 +5,7 @@ import Testing
 /// The KeePass export end to end against a seeded server: sync the real vault, export it with the default
 /// Argon2id settings, then open the file with the independent reader in KeePassExportTests.
 /// `KDBX_DEV_OUT=/path/prefix` also writes each file (`prefix-<port>-personal.kdbx`, …) for other tools.
-@Suite(.enabled(if: DevServer.enabled, "set TRIWARDEN_DEV_HOST to run"), .serialized)
+@Suite(.enabled(if: DevServer.enabled, "set ECHO_DEV_HOST to run"), .serialized)
 struct DevServerKeePassExportTests {
     static let filePassword = "kdbx-file-password"
 
@@ -23,13 +23,13 @@ struct DevServerKeePassExportTests {
         let client = try DevServer.client(port: port)
         let userKey = try await client.login(email: "usagi@chiikawarden.test", password: DevServer.password)
         let vault = try VaultExport.plainVault(syncData: try await client.syncData(), userKey: userKey)
-        let file = try KeePassExport.kdbx(folders: vault.folders, items: vault.items, databaseName: "Triwarden",
+        let file = try KeePassExport.kdbx(folders: vault.folders, items: vault.items, databaseName: "Echo",
                                           password: Self.filePassword)
         try Self.write(file, port: port, name: "personal")
 
         #expect(throws: KDBXReader.Failure.wrongPassword) { try KDBXReader.read(file, password: "wrong") }
         let db = try KDBXReader.read(file, password: Self.filePassword)
-        #expect(db.root.name == "Triwarden")
+        #expect(db.root.name == "Echo")
         let entries = Self.allEntries(db.root)
         #expect(entries.count == vault.items.count)
         func entry(_ title: String) throws -> KDBXReader.Entry { try #require(entries.first { $0["Title"] == title }) }

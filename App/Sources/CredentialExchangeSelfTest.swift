@@ -131,7 +131,7 @@ enum CredentialExchangeSelfTest {
                 let ns = error as NSError
                 print("INFO ASCredentialImportManager(random token) => \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
                 let xpcBlocked = ns.domain == NSCocoaErrorDomain && ns.code == 4099
-                check(!xpcBlocked, "sandboxed Triwarden.app can reach AuthenticationServicesAgent.CredentialExchange XPC")
+                check(!xpcBlocked, "sandboxed Echo.app can reach AuthenticationServicesAgent.CredentialExchange XPC")
             }
 
             // 2. AppDelegate cold-start NSUserActivity handling & token deduplication.

@@ -207,7 +207,7 @@ public enum KeePassExport {
 
         mutating func document(root: GroupNode, databaseName: String) {
             out += #"<?xml version="1.0" encoding="utf-8" standalone="yes"?>"# + "\n<KeePassFile><Meta>"
-            element("Generator", "Triwarden")
+            element("Generator", "Echo")
             element("DatabaseName", databaseName)
             out += "<MemoryProtection>"
             for (k, v) in [("ProtectTitle", false), ("ProtectUserName", false), ("ProtectPassword", true),
@@ -443,8 +443,8 @@ public enum KeePassExport {
         /// KeePassXC reads one-time codes as an otpauth:// URI; Bitwarden also stores bare secrets and steam:// ones.
         static func otpauth(_ totp: String, title: String, username: String) -> String {
             if totp.lowercased().hasPrefix("otpauth://") { return totp }
-            let label = (title.isEmpty ? "Triwarden" : title) + (username.isEmpty ? "" : ":\(username)")
-            let encodedLabel = label.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) ?? "Triwarden"
+            let label = (title.isEmpty ? "Echo" : title) + (username.isEmpty ? "" : ":\(username)")
+            let encodedLabel = label.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))) ?? "Echo"
             if totp.lowercased().hasPrefix("steam://") {
                 return "otpauth://totp/\(encodedLabel)?secret=\(totp.dropFirst(8))&issuer=Steam&encoder=steam"
             }

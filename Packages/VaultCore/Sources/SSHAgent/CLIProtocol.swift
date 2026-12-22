@@ -42,7 +42,7 @@ public struct CLIRequest: Codable, Sendable, Equatable {
     /// `match`: the person asked (clicked the icon, pressed the shortcut). A field that merely took focus does not
     /// set this. With `codes`, this also returns the digits.
     public var reveal: Bool?
-    /// `match`: the person asked Triwarden to fill (icon, shortcut). While locked, the app brings its window
+    /// `match`: the person asked Echo to fill (icon, shortcut). While locked, the app brings its window
     /// forward so they can unlock. Background `match` (rebuilding the right-click menu) does not set this.
     public var foreground: Bool?
     /// `match`: rebuilding the right-click menu — do not open unlock while locked.
@@ -197,14 +197,14 @@ public enum CLISocket {
 /// Shared App Group flags the app writes so sandboxed clients can tell why the bridge is unreachable.
 public enum BridgeStatus {
     /// `true` while Settings › Browser or Developer has the bridge on. Kept across quit so a missing
-    /// socket means "open Triwarden", not "turn the setting on".
+    /// socket means "open Echo", not "turn the setting on".
     public static let wantedKey = "cliBridgeWanted"
 }
 
 /// One request/response to the running app (used by `tw`, the Chrome host and the Safari extension).
 public enum BridgeClient {
-    public static let appGroup = "FX3VR69P5K.io.github.sinhong2011.triwarden"
-    private static let log = Logger(subsystem: "io.github.sinhong2011.triwarden", category: "bridge")
+    public static let appGroup = "8G65UZY233.com.spire.echo"
+    private static let log = Logger(subsystem: "com.spire.echo", category: "bridge")
 
     /// The CLI bridge socket: a pointer in the App Group when the running app published one,
     /// otherwise the historic App Group `cli.sock` path (older builds).
@@ -224,7 +224,7 @@ public enum BridgeClient {
             guard let body = try? JSONEncoder().encode(request), FramedSocketServer.writeFrame(fd, body),
                   let reply = FramedSocketServer.readFrame(fd, max: 8 * 1024 * 1024),
                   let response = try? JSONDecoder().decode(CLIResponse.self, from: reply) else {
-                return .failure("No answer from Triwarden.")
+                return .failure("No answer from Echo.")
             }
             return response
         case .failed(let err):
@@ -261,7 +261,7 @@ public enum BridgeClient {
             response = .failure(UnixSocketLocation.pathTooLongMessage, code: "socket_path_too_long")
         } else if err == ECONNREFUSED || wanted == true {
             response = .failure(
-                "Triwarden isn't running — open Triwarden to use the browser extension.",
+                "Echo isn't running — open Echo to use the browser extension.",
                 code: "app_not_running")
         } else if wanted == false {
             response = .failure(
@@ -270,11 +270,11 @@ public enum BridgeClient {
         } else {
             // Flag never written (fresh install / older build): prefer the actionable "open the app" path.
             response = .failure(
-                "Triwarden isn't running — open Triwarden to use the browser extension.",
+                "Echo isn't running — open Echo to use the browser extension.",
                 code: "app_not_running")
         }
         let path = socket ?? "(default)"
-        log.error("bridge connect failed path=\(path, privacy: .public) errno=\(err) wanted=\(String(describing: wanted), privacy: .public) code=\(response.code ?? "-", privacy: .public)")
+        log.error("bridge connect failed path=\(path, privacy: .private) errno=\(err) wanted=\(String(describing: wanted), privacy: .private) code=\(response.code ?? "-", privacy: .public)")
         return response
     }
 }

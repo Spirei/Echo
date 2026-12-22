@@ -45,7 +45,7 @@ struct EnvKeyImportSheet: View {
                                 selection(file)
                             }
                         }
-                        Label("Your .env file is only read. Triwarden never changes it or your shell settings.", systemImage: "lock.doc")
+                        Label("Your .env file is only read. Echo never changes it or your shell settings.", systemImage: "lock.doc")
                             .font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                     if let error = flow.error {
@@ -276,8 +276,8 @@ struct EnvKeyImportSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 Label("The keys are still in your .env file", systemImage: "doc.text").font(.system(size: 12, weight: .semibold))
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("1. Test the tool through Triwarden first.")
-                    Text("2. Then delete each imported line in your editor — the whole line, not just the value. An empty `KEY=` would override the key Triwarden supplies.")
+                    Text("1. Test the tool through Echo first.")
+                    Text("2. Then delete each imported line in your editor — the whole line, not just the value. An empty `KEY=` would override the key Echo supplies.")
                     Text("3. Keep any other settings your project still needs.")
                 }.font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.leading, 22)
             }.padding(.horizontal, 4)

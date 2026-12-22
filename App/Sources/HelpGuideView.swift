@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Help › Triwarden Help (⌘?): what the app does, one topic at a time. Keyboard Shortcuts is the key list; this is the guide.
+/// Help › Echo Help (⌘?): what the app does, one topic at a time. Keyboard Shortcuts is the key list; this is the guide.
 struct HelpGuideView: View {
     @Environment(AppModel.self) private var model
     @State private var query = ""
@@ -136,7 +136,7 @@ struct HelpTopic: Identifiable {
                   body: "⌘F searches every open vault by name, username or website. Filters stay on between launches. Type one, or choose it from the filter menu. Delete takes the last filter off.",
                   keys: ["⌘F", "type:card", "#Work", "has:otp"]),
         HelpTopic(id: "palette", symbol: "command", title: "Command palette",
-                  body: "⇧⌘Space finds an item or runs a command from any app, Triwarden included. Change it in Settings › Shortcuts. Over a browser or another app, Return types that login’s username and password. Control-Return types the username, Option-Return the password. Add Shift to any of those and it submits.",
+                  body: "⇧⌘Space finds an item or runs a command from any app, Echo included. Change it in Settings › Shortcuts. Over a browser or another app, Return types that login’s username and password. Control-Return types the username, Option-Return the password. Add Shift to any of those and it submits.",
                   keys: ["⇧⌘Space", "↵"]),
         HelpTopic(id: "shortcuts", symbol: "keyboard", title: "Keyboard shortcuts",
                   body: "⌃⇧/ opens every shortcut on one page: the vault, the selected item, search, the palette, and the keys that work in any app. Keys that work anywhere are chosen in Settings › Shortcuts.",
@@ -144,7 +144,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(id: "autofill", symbol: "person.badge.key", title: "AutoFill",
                   body: "Safari, Chrome and other apps can fill passwords, passkeys and one-time codes. A login saved for one site also fills on the sites it owns, such as a google.com login on youtube.com."),
         HelpTopic(id: "ssh", symbol: "terminal", title: "SSH agent",
-                  body: "An SSH key in the vault can sign git commits and SSH sessions. Triwarden asks which app wants the signature. An app you trust is allowed next time without asking, and every answer is kept in a log on this Mac."),
+                  body: "An SSH key in the vault can sign git commits and SSH sessions. Echo asks which app wants the signature. An app you trust is allowed next time without asking, and every answer is kept in a log on this Mac."),
         HelpTopic(id: "local-api-keys", symbol: "key.horizontal", title: "Secrets",
                   body: "Save a provider key or import an .env file. Set up an app or project, install the terminal helper, then approve your first launch. The setup guide opens the real forms and includes a dummy-key exercise. Open Access to review or revoke temporary approvals. Lock and revoke cannot recover keys that a program already received."),
         HelpTopic(id: "watchtower", symbol: "shield", title: "Watchtower",

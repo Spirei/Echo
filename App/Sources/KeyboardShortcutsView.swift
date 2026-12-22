@@ -49,7 +49,7 @@ struct KeyboardShortcutsView: View {
     }
 
     static let window = Group(title: "Vault window", symbol: "macwindow", entries: [
-        Entry(keys: "⌘?", title: "Triwarden Help"),
+        Entry(keys: "⌘?", title: "Echo Help"),
         Entry(keys: "⌃⇧/", title: "Keyboard Shortcuts"),
         Entry(keys: "⌘F", title: "Search the list"),
         Entry(keys: "⌘G", title: "Generator"),
@@ -514,6 +514,18 @@ final class GlassWindow {
 private final class KeyGlassWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    override func cancelOperation(_ sender: Any?) {
+        close()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty {
+            close()
+            return
+        }
+        super.keyDown(with: event)
+    }
 }
 
 /// When this window becomes key, move the keyboard into the search field. Focus set at appear is too early: the window is not key yet.
@@ -751,9 +763,10 @@ extension GlobalAction {
         switch self {
         case .palette: "Command palette"
         case .fill: "Fill this page or app"
-        case .showWindow: "Show Triwarden"
+        case .showWindow: "Show Echo"
         case .generate: "Copy a new password"
         case .lock: "Lock vault"
+        case .settings: "Open Settings"
         }
     }
 }

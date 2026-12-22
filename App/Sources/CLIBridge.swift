@@ -88,7 +88,7 @@ final class CLIBridge {
         let server = FramedSocketServer(socketURL: url) { [weak self] request, peer in
             let response: CLIResponse
             if let decoded = try? JSONDecoder().decode(CLIRequest.self, from: request) {
-                response = await self?.handle(decoded, peer: peer) ?? .failure("Triwarden is quitting.")
+                response = await self?.handle(decoded, peer: peer) ?? .failure("Echo is quitting.")
             } else {
                 response = .failure("Unreadable request — is tw from the same version as the app?")
             }
@@ -145,19 +145,19 @@ final class CLIBridge {
 
     /// What a submitted login means for the vault (see `LoginSaveRules`).
     static func decide(host: String, username: String, password: String, currentPassword: String? = nil,
-                       items: [VaultItem]) -> SaveDecision {
+                       items: [VaultItem], url: URL? = nil) -> SaveDecision {
         LoginSaveRules.decide(host: host, username: username, password: password, currentPassword: currentPassword,
-                              items: items)
+                              items: items, url: url)
     }
 
     /// Queues a submitted login for you to answer later, without taking the screen. Returns what happened.
     /// With `provider`, it is a "Sign in with" to remember: `password` is empty and `username` the provider's email.
     /// `currentPassword`: the old password, when the page was a change-password form.
     func queueSave(host: String, scheme: String, username: String, password: String, currentPassword: String? = nil,
-                   provider: SignInProvider? = nil, items: [VaultItem]) -> String {
+                   provider: SignInProvider? = nil, items: [VaultItem], url: URL? = nil) -> String {
         let existing: (id: String, name: String)?
-        let decision = provider.map { LoginSaveRules.decide(host: host, username: username, provider: $0, items: items) }
-            ?? Self.decide(host: host, username: username, password: password, currentPassword: currentPassword, items: items)
+        let decision = provider.map { LoginSaveRules.decide(host: host, username: username, provider: $0, items: items, url: url) }
+            ?? Self.decide(host: host, username: username, password: password, currentPassword: currentPassword, items: items, url: url)
         switch decision {
         case .unchanged: return "unchanged"
         case .ignore: return "ignored"
@@ -238,13 +238,13 @@ final class CLIBridge {
     }
 
     private func handle(_ request: CLIRequest, peer: FramedSocketServer.Peer) async -> CLIResponse {
-        guard let model else { return .failure("Triwarden is quitting.") }
+        guard let model else { return .failure("Echo is quitting.") }
         let browserCommand = [.match, .fill, .save, .copy, .generate, .pending].contains(request.command)
         if browserCommand { noteBrowser(request) }
         let enabled = UserDefaults.standard.bool(forKey: browserCommand ? Pref.browser : Pref.cli) || approveOverride != nil
         guard enabled else {
-            return .failure(browserCommand ? "Turn on the browser extension in Triwarden › Settings › Browser."
-                                           : "Turn on “Answer the tw command” in Triwarden › Settings › Developer.")
+            return .failure(browserCommand ? "Turn on the browser extension in Echo › Settings › Browser."
+                                           : "Turn on “Answer the tw command” in Echo › Settings › Developer.")
         }
         switch request.command {
         case .match:
@@ -267,7 +267,7 @@ final class CLIBridge {
             guard let host = request.url.flatMap(URL.init(string:))?.host()?.lowercased() else {
                 return .list([], autoShow: autoShow)
             }
-            let matches = Self.logins(for: host, in: model.items, equivalents: model.equivalentDomains)
+            let matches = Self.logins(for: host, in: model.items, equivalents: model.equivalentDomains, url: request.url.flatMap(URL.init(string:)))
             // Codes are secrets: they only come when the person asked for them (the icon in the field, the shortcut),
             // never because a field was focused. One approval covers that site for a minute, so a code that rolls over
             // or the fill that follows does not ask again.
@@ -303,7 +303,7 @@ final class CLIBridge {
             }
             let host = request.url.flatMap(URL.init(string:))?.host() ?? ""
             // Only fill a login on the site it belongs to.
-            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
+            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains, url: request.url.flatMap(URL.init(string:))).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
             // A code reveal a moment ago on this site covers the fill that follows, except for logins that ask for the
             // master password: those are never waved through.
             let revealed = !item.reprompt && (revealedSites[host.lowercased()].map { $0 > .now } ?? false)
@@ -335,14 +335,14 @@ final class CLIBridge {
                 return .failure("That login is no longer in your vault.")
             }
             let host = request.url.flatMap(URL.init(string:))?.host() ?? ""
-            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
+            guard Self.logins(for: host.lowercased(), in: [item], equivalents: model.equivalentDomains, url: request.url.flatMap(URL.init(string:))).count == 1 else { return .failure("“\(item.name)” isn't for \(host).") }
             let field = (request.field ?? "password").lowercased()
             guard ["username", "password", "totp"].contains(field) else { return .failure("Unsupported request.") }
             guard Self.value(field, of: item) != nil else {
                 return .failure("“\(item.name)” has no \(field == "totp" ? "one-time code" : field).")
             }
             // A login that asks for the master password is not copied from a browser menu.
-            guard !item.reprompt || field == "username" else { return .failure("“\(item.name)” asks for your master password; open it in Triwarden.") }
+            guard !item.reprompt || field == "username" else { return .failure("“\(item.name)” asks for your master password; open it in Echo.") }
             let what = field == "totp" ? String(localized: "the one-time code") : field
             guard await approve(String(localized: "copy \(what) of “\(item.name)”"), peer: peer, browser: true, browserBundleID: request.browser) else {
                 return .failure(Self.denied)
@@ -367,11 +367,11 @@ final class CLIBridge {
                 guard let provider = SignInProvider(rawValue: raw), request.password == nil else { return .failure("Nothing to save.") }
                 let email = SignInProvider.isEmail(username) ? username : ""
                 return .success(queueSave(host: host, scheme: url.scheme ?? "https", username: email, password: "",
-                                          provider: provider, items: model.items))
+                                          provider: provider, items: model.items, url: url))
             }
             guard let password = request.password, !password.isEmpty else { return .failure("Nothing to save.") }
             return .success(queueSave(host: host, scheme: url.scheme ?? "https", username: username, password: password,
-                                      currentPassword: request.currentPassword, items: model.items))
+                                      currentPassword: request.currentPassword, items: model.items, url: url))
         case .pending:
             // The page's own save prompt: same waiting logins as the bell, for this site only, and only our extension.
             guard Self.isOwnBinary(peer) else { return .failure("Unknown client.") }
@@ -389,7 +389,7 @@ final class CLIBridge {
                 return reply
             }
             guard let pending = pendingSaves.first(where: { $0.id == id && $0.host == host }) else {
-                return .failure("Already answered in Triwarden.")
+                return .failure("Already answered in Echo.")
             }
             let save = request.field == "save"
             // Replacing a saved password from a page is approved like a fill: a page script could submit its own form.
@@ -405,7 +405,7 @@ final class CLIBridge {
                 return .failure("Choose an unlocked account.")
             }
             return await answerSave(id, save: save, accountID: account)
-                ? .success("done") : .failure("Couldn't save it. It's still waiting in Triwarden.")
+                ? .success("done") : .failure("Couldn't save it. It's still waiting in Echo.")
         case .status:
             return .success(model.isUnlocked
                 ? "unlocked · \(model.sessions.count) account(s) · \(model.items.filter { !$0.isDeleted && !$0.isArchived }.count) items"
@@ -528,11 +528,11 @@ final class CLIBridge {
         return value
     }
 
-    static let locked = "The vault is locked. Unlock Triwarden first."
+    static let locked = "The vault is locked. Unlock Echo first."
     static let lockedCode = "vault_locked"
     static let denied = "Not approved."
 
-    /// Fill, copy, or the in-page icon: the person asked Triwarden to do something. Open unlock where
+    /// Fill, copy, or the in-page icon: the person asked Echo to do something. Open unlock where
     /// Settings › Browser says (window, palette, or menu bar). Background `match` does not.
     private func lockedFillOrCopy() -> CLIResponse {
         offerUnlock()
@@ -576,14 +576,26 @@ final class CLIBridge {
         return allowed
     }
 
-    /// The site's icon from the vault list's cache (so only the icon service you already use is asked, and only when
-    /// icons are on), as a base64 PNG. A site not cached yet starts loading and appears the next time.
+    /// Use the same artwork priority as the vault list. Uncached icons appear on the next request.
     static func iconPNG(for item: VaultItem, model: AppModel) -> String? {
-        guard IconStore.enabled, item.kind == .login, let host = item.host else { return nil }
+        guard item.kind == .login else { return nil }
         let store = IconStore.shared
-        store.request(host: host, environment: model.session(for: item.accountId)?.environment ?? store.fallbackEnvironment)
-        guard let image = store.image(for: host),
-              let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let customID = IconStore.customKey(account: item.accountId, itemID: item.id)
+        store.requestCustom(customID)
+        let image: NSImage?
+        if let custom = store.image(for: customID) {
+            image = custom
+        } else if IconStore.enabled, let host = item.iconHost {
+            if let bundled = WebsiteLogoLibrary.image(for: host) {
+                image = bundled
+            } else {
+                store.request(host: host, environment: model.session(for: item.accountId)?.environment ?? store.fallbackEnvironment)
+                image = store.image(for: host)
+            }
+        } else {
+            image = nil
+        }
+        guard let bitmap = image?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         return NSBitmapImageRep(cgImage: bitmap).representation(using: .png, properties: [:])?.base64EncodedString()
     }
 
@@ -600,7 +612,7 @@ final class CLIBridge {
     /// The browser's name for the approval reason, and a grant key that stays specific to that browser.
     ///
     /// `tw` already sends the launching browser's bundle id. When that is missing, walk the parent processes of `tw`
-    /// to the first app that is not Triwarden itself. Fall back to `tw` only when no browser is found.
+    /// to the first app that is not Echo itself. Fall back to `tw` only when no browser is found.
     static func browserApprovalIdentity(peer: FramedSocketServer.Peer, bundleID: String?) -> (grantKey: String, displayName: String) {
         BrowserApprovalIdentity.resolve(
             processName: peer.processName,
@@ -647,8 +659,8 @@ final class CLIBridge {
     }
 
     /// Logins for `host` (see `LoginSaveRules.logins`).
-    static func logins(for host: String, in items: [VaultItem], equivalents: EquivalentDomains = .none) -> [VaultItem] {
-        LoginSaveRules.logins(for: host, in: items, equivalents: equivalents)
+    static func logins(for host: String, in items: [VaultItem], equivalents: EquivalentDomains = .none, url: URL? = nil) -> [VaultItem] {
+        LoginSaveRules.logins(for: host, in: items, equivalents: equivalents, url: url)
     }
 
     // MARK: Lookup

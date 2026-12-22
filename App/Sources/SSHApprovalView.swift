@@ -70,7 +70,7 @@ struct SSHApprovalView: View {
             .thinScroller()
             VStack(alignment: .leading, spacing: 0) {
                 Label(prompt.confirmedByUnlock && grant != .always
-                      ? "You just unlocked Triwarden for this, so macOS won't ask again."
+                      ? "You just unlocked Echo for this, so macOS won't ask again."
                       : "macOS will ask for Touch ID or your Mac login password.", systemImage: "lock.shield")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

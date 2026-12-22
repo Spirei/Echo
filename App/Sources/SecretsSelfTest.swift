@@ -22,7 +22,7 @@ enum SecretsSelfTest {
         Task {
             let identifier = UUID().uuidString
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("SecretsSelfTest-" + identifier)
-            let confirmation = SecretsProfileConfirmation(service: "io.github.sinhong2011.triwarden.secrets.selftest." + identifier)
+            let confirmation = SecretsProfileConfirmation(service: "com.spire.echo.secrets.selftest." + identifier)
             let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AccountStore.appGroup)
                 ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             let accounts = base.appendingPathComponent(AccountStore.namespace)

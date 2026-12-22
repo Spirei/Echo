@@ -73,12 +73,12 @@ def client():
 
 
 def launch(expect, label):
-    profile_path = Path.home() / "Library/Group Containers/FX3VR69P5K.io.github.sinhong2011.triwarden/Secrets/profile.json"
+    profile_path = Path.home() / "Library/Group Containers/8G65UZY233.com.spire.echo/Secrets/profile.json"
     profile = json.loads(profile_path.read_text())
     assert profile["itemID"] == "12780a85-a615-4734-affc-f4445d25c652", "Select only the disposable dev-vault example"
     assert profile["variable"] == VARIABLE, "Use the example's saved default variable"
     assert Path(profile["arguments"][0]).resolve() == Path(__file__).resolve(), "Review the test script in the native setup first"
-    cli = ROOT / "build/Build/Products/Debug/Triwarden.app/Contents/MacOS/tw"
+    cli = ROOT / "build/Build/Products/Debug/Echo.app/Contents/MacOS/tw"
     clean_env = {name: os.environ[name] for name in ("HOME", "USER", "LOGNAME", "PATH", "TMPDIR", "LANG", "TERM", "SHELL") if name in os.environ}
     clean_env.update(UNRELATED_API_KEY="unrelated-test-only", PYTHONPATH="/nonexistent/triwarden-test-only")
     original_env = clean_env.copy()

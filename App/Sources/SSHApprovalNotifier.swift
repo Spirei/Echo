@@ -44,7 +44,7 @@ enum SSHApprovalNotifier {
         center.getNotificationSettings { settings in
             guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
             let content = UNMutableNotificationContent()
-            content.title = String(localized: "Unlock Triwarden to sign")
+            content.title = String(localized: "Unlock Echo to sign")
             content.body = String(localized: "\(request.displayName) wants to sign with \(request.keyName) (via \(request.via)).")
             content.sound = .default
             content.categoryIdentifier = category

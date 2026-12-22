@@ -1,5 +1,5 @@
 {
-  "name": "triwarden-site",
+  "name": "echo-site",
   "private": true,
   "type": "module",
   "version": "0.1.0",
@@ -11,7 +11,7 @@
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
     "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.6",
+    "astro": "^7.5.2",
     "gsap": "^3.15.0",
     "shaders": "4.0.2",
     "tailwindcss": "^4.3.3"
@@ -21,6 +21,8 @@
     "@inlang/plugin-message-format": "^4.4.4"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["esbuild"]
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }

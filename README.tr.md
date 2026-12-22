@@ -65,11 +65,6 @@ Homebrew kullanıcıları `brew upgrade --cask triwarden` ile güncelleyebilir.
 **Çevrimdışı:** Bu Mac'te kayıtlı şifreli kasayı açabilir ve okuyabilirsiniz. Öğe oluşturma, düzenleme, içe aktarma ve silme
 işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra gönderilmek üzere kuyruğa alınmaz.
 
-**Resmî derlemeler ve ödeme:** Kişisel kullanım, tüm özellikler kullanılabilir ve süre sınırı olmadan ücretli bir anahtar olmaksızın devam edebilir.
-Yaklaşık 30 gün sonra, kayıtlı olmayan bir resmî derleme başlatma sırasında haftada en fazla bir kez satın alma hatırlatıcısı gösterebilir.
-Tek seferlik ücretli bir anahtar hatırlatıcıyı kaldırır ve bir kişiyi tüm Mac'lerinde kapsar. Resmî bir derlemeyi iş hesaplarıyla kullanmak
-kişi başına bir ücretli anahtar gerektirir. Bkz. [ücretli lisans koşulları](docs/LICENSE-TERMS.md). Kaynak derlemeleri aşağıda açıklanan GPL haklarını korur.
-
 ## Özellikler
 
 **Kasanız, yerel olarak**
@@ -246,9 +241,6 @@ Uygulama VoiceOver etiketleri, klavye kısayolları, Kontrastı Artır ve Hareke
 Doğrulama sınırları ve kalan eksiklikler [ACCESSIBILITY.md](ACCESSIBILITY.md) dosyasında belgelenmiştir. Uygulama English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español ve ไทย dillerini konuşur.
 
 ## Destek
-
-Satın alma veya ürün soruları için [support@triwarden.cc](mailto:support@triwarden.cc) adresine e-posta gönderin. Hatalar için
-bir [GitHub issue](https://github.com/sinhong2011/triwarden/issues) açın; güvenlik bildirimleri için [SECURITY.md](SECURITY.md) dosyasına bakın.
 
 ## Katkıda bulunma
 

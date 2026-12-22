@@ -38,6 +38,7 @@ final class IconStore {
     @ObservationIgnored var fallbackEnvironment: ServerEnvironment?
 
     private let cacheDir: URL
+    private let customDir: URL?
     private let key: SymmetricKey
     private let iconsEnabled: @MainActor () -> Bool
     private let fetch: @MainActor (URL, URLSession) async throws -> (Data, URLResponse)
@@ -45,12 +46,13 @@ final class IconStore {
     /// Six MiB holds about 96 of the largest 128 px icons—well beyond one visible screen. Older icons can be
     /// reconstructed from the encrypted disk cache without another network request.
     init(memoryBudget: Int = 6 * 1024 * 1024, cacheDir: URL, key: SymmetricKey,
-         iconsEnabled: @escaping @MainActor () -> Bool,
+         customDir: URL? = nil, iconsEnabled: @escaping @MainActor () -> Bool,
          fetch: @escaping @MainActor (URL, URLSession) async throws -> (Data, URLResponse) = { url, session in
              try await session.data(from: url)
          }) {
         self.memoryBudget = max(0, memoryBudget)
         self.cacheDir = cacheDir
+        self.customDir = customDir
         self.key = key
         self.iconsEnabled = iconsEnabled
         self.fetch = fetch
@@ -139,6 +141,85 @@ final class IconStore {
         }
         placeholders[key] = task
         return task
+    }
+
+    /// Custom icons are local to this Mac and scoped to the account and item, independently of the website cache.
+    static func customKey(account: String, itemID: String) -> String {
+        "custom:\(account):\(itemID)"
+    }
+
+    func hasCustomIcon(for id: String) -> Bool {
+        image(for: id) != nil || customData(for: id) != nil
+    }
+
+    func customData(for id: String) -> Data? {
+        guard let url = customFileURL(id),
+              let sealed = try? Data(contentsOf: url),
+              let box = try? AES.GCM.SealedBox(combined: sealed) else { return nil }
+        return try? AES.GCM.open(box, using: key)
+    }
+
+    func requestCustom(_ id: String) {
+        guard image(for: id) == nil, !missing.contains(id) else { return }
+        guard let data = customData(for: id), let image = Self.thumbnail(data) else {
+            missing.insert(id)
+            return
+        }
+        insert(image, for: id)
+    }
+
+    func setCustom(_ data: Data?, for id: String) throws {
+        guard let url = customFileURL(id) else { throw CocoaError(.fileWriteUnknown) }
+        if data != nil {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+        if let data {
+            guard let image = Self.thumbnail(data), let sealed = try AES.GCM.seal(data, using: key).combined else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            try sealed.write(to: url, options: .atomic)
+            removeImage(id)
+            missing.remove(id)
+            insert(image, for: id)
+        } else {
+            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            removeImage(id)
+            missing.insert(id)
+        }
+    }
+
+    private func customFileURL(_ id: String) -> URL? {
+        guard let customDir else { return nil }
+        let parts = id.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+        guard parts.count >= 2 else { return nil }
+        let accountDirectory = fileURL("account-icons:" + parts[1]).lastPathComponent
+        return customDir.appending(path: accountDirectory).appending(path: fileURL(id).lastPathComponent)
+    }
+
+    func forgetCustomIcons(account: String) {
+        let directory = customDir?.appending(path: fileURL("account-icons:" + account).lastPathComponent)
+        if let directory { try? FileManager.default.removeItem(at: directory) }
+        for id in Array(images.keys) where id.hasPrefix("custom:" + account + ":") || id == "account-avatar:" + account {
+            removeImage(id)
+        }
+    }
+
+    private func removeImage(_ id: String) {
+        memoryCost -= costs.removeValue(forKey: id) ?? 0
+        access.removeValue(forKey: id)
+        set(nil, for: id)
+    }
+
+    /// Refetch from the user's configured icon server and discard the cached response.
+    func refresh(host: String, environment: ServerEnvironment?) {
+        inflight.removeValue(forKey: host)?.task.cancel()
+        missing.remove(host)
+        removeImage(host)
+        try? FileManager.default.removeItem(at: fileURL(host))
+        if let url = Self.url(for: host, environment: environment) {
+            URLCache.shared.removeCachedResponse(for: URLRequest(url: url))
+        }
+        request(host: host, environment: environment)
     }
 
     /// Releases decoded icons and invalidates all pending writes, retaining encrypted disk entries.

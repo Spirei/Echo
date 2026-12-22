@@ -123,7 +123,7 @@ enum SSHLockedSelfTest {
     }
 
     private static var outDir: URL {
-        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TRIWARDEN_SNAPSHOT_DIR"] ?? NSTemporaryDirectory())
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ECHO_SNAPSHOT_DIR"] ?? NSTemporaryDirectory())
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

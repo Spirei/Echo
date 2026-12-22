@@ -47,7 +47,7 @@ struct EditItemSheet: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     let mode: Mode
     var prefill: Prefill?
     /// In the detail panel rather than a sheet: Cancel and Save sit at the top, by the title.
@@ -55,6 +55,10 @@ struct EditItemSheet: View {
     var onSaved: (() -> Void)? = nil
 
     @State private var name = ""
+    @State private var favorite = false
+    @State private var iconData: Data?
+    @State private var iconChanged = false
+    @State private var showTOTP = false
     @State private var username = ""
     @State private var password = ""
     @State private var totp = ""
@@ -114,6 +118,7 @@ struct EditItemSheet: View {
     private struct WebsiteRow: Identifiable, Equatable {
         var id = UUID()
         var text = ""
+        var match: Int? = nil
     }
 
     private struct ChosenFile: Equatable {
@@ -137,9 +142,17 @@ struct EditItemSheet: View {
         websites.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
+    private var websiteEntries: [WebsiteEntry] {
+        websites.compactMap { row in
+            let uri = row.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return uri.isEmpty ? nil : WebsiteEntry(uri: uri, match: row.match)
+        }
+    }
+
     private struct Draft: Equatable {
         var name, username, password, totp, notes: String
-        var uris: [String]
+        var uris: [WebsiteEntry]
+        var favorite: Bool
         var folderId: String?
         var accountId: String?
         var destinationVault: String?
@@ -152,13 +165,13 @@ struct EditItemSheet: View {
     }
 
     private var draft: Draft {
-        Draft(name: name, username: username, password: password, totp: totp, notes: notes, uris: websiteValues, folderId: folderId, accountId: accountId, destinationVault: destinationVault,
+        Draft(name: name, username: username, password: password, totp: totp, notes: notes, uris: websiteEntries, favorite: favorite, folderId: folderId, accountId: accountId, destinationVault: destinationVault,
               destinationCollection: destinationCollection, chosenCollections: chosenCollections,
               props: props.filter { !$0.value.isEmpty }, customFields: customFields, reprompt: reprompt,
               attachments: attachmentRows)
     }
 
-    private var hasChanges: Bool { original.map { $0 != draft } ?? false }
+    private var hasChanges: Bool { iconChanged || (original.map { $0 != draft } ?? false) }
 
     private func cancel() {
         // Escape while naming a new folder backs out of that, not the whole form.
@@ -259,7 +272,7 @@ struct EditItemSheet: View {
         case .create(.bankAccount): "New Bank Account"
         case .create(.driversLicense): "New Driver's Licence"
         case .create(.passport): "New Passport"
-        case .edit: "Edit Item"
+        case .edit: kind == .login ? "Edit Login" : "Edit Item"
         case .clone: "Clone Item"
         }
     }
@@ -282,7 +295,7 @@ struct EditItemSheet: View {
         case .note: "Private text, encrypted like everything else."
         case .card: "A payment card, ready for AutoFill."
         case .identity: "Your details, for filling in forms."
-        case .sshKey: "A key the Triwarden SSH agent can sign with."
+        case .sshKey: "A key the Echo SSH agent can sign with."
         case .bankAccount: "Account and routing numbers, kept for copying — never filled in automatically."
         case .driversLicense: "Your licence details, to hand when a form or a rental desk asks."
         case .passport: "Your passport details, to hand when booking travel."
@@ -313,7 +326,7 @@ struct EditItemSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    FormHeader(symbol: symbol, title: title, subtitle: subtitle)
+                    itemHeader
                     fields
                 }
                 .padding(20)
@@ -322,7 +335,7 @@ struct EditItemSheet: View {
 
             FormFooter(action: "Save", busy: saving, disabled: saveDisabled, cancel: cancel, submit: { Task { await save() } }) {
                 if hasHiddenValues {
-                    Toggle("Show hidden values", isOn: $showSecrets).toggleStyle(.switch).tint(.brand).controlSize(.mini).font(.system(size: 12))
+                    Toggle("Show hidden values", isOn: $showSecrets).toggleStyle(.brandSwitch).controlSize(.mini).font(.system(size: 12))
                 }
             }
         }
@@ -337,13 +350,10 @@ struct EditItemSheet: View {
     private var panelBody: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                FormHeader(symbol: symbol, title: title, subtitle: subtitle)
                 Spacer(minLength: 12)
                 if hasHiddenValues {
                     Button { showSecrets.toggle() } label: {
-                        Image(systemName: showSecrets ? "eye.slash" : "eye")
-                            .contentTransition(.symbolEffect(.replace))
-                            .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                        VisibilityGlyph(isVisible: showSecrets).foregroundStyle(.secondary)
                             .frame(width: 32, height: 32).contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -365,7 +375,7 @@ struct EditItemSheet: View {
             .frame(maxWidth: .infinity)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) { fields }
+                VStack(alignment: .leading, spacing: 16) { itemHeader; fields }
                     .padding(.horizontal, 18).padding(.bottom, 18)
                     .frame(maxWidth: 680)
                     .frame(maxWidth: .infinity)
@@ -374,7 +384,60 @@ struct EditItemSheet: View {
         }
     }
 
+    private var previewItem: VaultItem {
+        let host = websiteValues.first.flatMap { URL(string: $0.contains("://") ? $0 : "https://" + $0)?.host() }
+        let source: VaultItem? = if case .edit(let item) = mode { item } else { nil }
+        return VaultItem(id: source?.id ?? "", accountId: source?.accountId ?? accountId ?? "",
+                         kind: kind, name: name, username: nil, host: host, password: nil, totp: nil, notes: nil,
+                         uris: websiteValues, favorite: favorite, properties: props)
+    }
+
+    private var itemHeader: some View {
+        HStack(spacing: 16) {
+            ArtworkPickerButton(
+                kind: .item,
+                hasCustom: iconChanged ? iconData != nil : IconStore.shared.hasCustomIcon(
+                    for: IconStore.customKey(account: previewItem.accountId, itemID: previewItem.id)),
+                refresh: previewItem.iconHost.flatMap { host in
+                    guard WebsiteLogoLibrary.assetName(for: host) == nil else { return nil }
+                    return { IconStore.shared.refresh(host: host, environment: model.session(for: previewItem.accountId)?.environment ?? IconStore.shared.fallbackEnvironment) }
+                },
+                apply: { image in
+                    guard model.isUnlocked else { return }
+                    let data = try image.map(CustomIconPicker.png)
+                    iconData = data
+                    iconChanged = true
+                }
+            ) {
+                ItemIcon(item: previewItem, size: 60, overrideData: iconData, ignoreCustom: iconChanged)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                TextField("Name", text: $name, prompt: Text("e.g. GitHub"))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 25, weight: .semibold))
+                    .focused($focus, equals: .name)
+                    .accessibilityIdentifier("itemName")
+            }
+            Button {
+                favorite.toggle()
+            } label: {
+                Image(systemName: favorite ? "star.fill" : "star")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(favorite ? Color.yellow : Color.secondary)
+                    .frame(width: 34, height: 34)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help(favorite ? Text("Remove from favorites") : Text("Add to favorites"))
+            .accessibilityLabel(favorite ? Text("Remove from favorites") : Text("Add to favorites"))
+        }
+        .padding(.vertical, 8)
+    }
+
     @ViewBuilder private var fields: some View {
+            if kind == .login { loginSection; autofillSection }
             FormCard {
                 if case .create = mode, destinationSessions.count > 1 {
                     FormField(label: "Account") {
@@ -386,12 +449,6 @@ struct EditItemSheet: View {
                         newFolderIn = nil
                         destinationCollection = writableCollections.soleWritableCollection
                     }
-                }
-                FormField(label: "Name") {
-                    TextField("Name", text: $name, prompt: Text("e.g. GitHub"))
-                        .textFieldStyle(SoftFieldStyle())
-                        .focused($focus, equals: .name)
-                        .accessibilityIdentifier("itemName")
                 }
                 if case .edit = mode {
                     editDestinationFields
@@ -434,9 +491,7 @@ struct EditItemSheet: View {
             }
 
             switch kind {
-            case .login:
-                loginSection
-                autofillSection
+            case .login: EmptyView()
             case .card: cardSection
             case .identity: identitySection
             case .sshKey: sshSection
@@ -673,15 +728,17 @@ struct EditItemSheet: View {
     // MARK: Sections
 
     @ViewBuilder private var loginSection: some View {
-        FormCard(title: "Sign-in") {
-            FormField(label: "Username") {
-                TextField("Username", text: $username, prompt: Text(verbatim: "you@example.com"))
-                    .textFieldStyle(SoftFieldStyle())
+        FormCard(spacing: 6) {
+            credentialRow("Username") {
+                TextField("Username", text: $username, prompt: Text("Username or email"))
+                    .textFieldStyle(.plain)
                     .textContentType(.username)
             }
-            FormField(label: "Password") {
+            Divider()
+            credentialRow("Password") {
+                VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    PasswordField(title: "Password", text: $password, prompt: "Password")
+                    PasswordField(title: "Password", text: $password, look: .plain, prompt: "Password")
                         .font(.system(size: 13, design: .monospaced))
                     Button { showGenerator = true } label: {
                         Image(systemName: "dice").font(.system(size: 14, weight: .medium))
@@ -701,13 +758,27 @@ struct EditItemSheet: View {
                     }
                 }
                 if !password.isEmpty { StrengthMeter(password: password).padding(.top, 2) }
+                }
             }
-            FormField(label: "One-time code secret", note: "From the site's two-factor setup: scan its QR code, or paste the otpauth:// link or the key under it.") {
+            Divider()
+            credentialRow("Authenticator key") {
+                VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    TextField("One-time code secret", text: $totp, prompt: Text("otpauth://… or base32 key"))
-                        .focused($focus, equals: .totp)
-                        .textFieldStyle(SoftFieldStyle())
-                        .font(.system(size: 13, design: .monospaced))
+                    Group {
+                        if showTOTP {
+                            TextField("One-time code secret", text: $totp, prompt: Text("otpauth://… or base32 key"))
+                        } else {
+                            SecureField("One-time code secret", text: $totp, prompt: Text("otpauth://… or base32 key"))
+                        }
+                    }
+                    .focused($focus, equals: .totp)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 13, design: .monospaced))
+                    Button { showTOTP.toggle() } label: {
+                        VisibilityGlyph(isVisible: showTOTP).foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showTOTP ? Text("Hide") : Text("Show"))
                     Button { Task { await scanQRCode() } } label: {
                         Group {
                             if scanning { ProgressView().controlSize(.small) } else { Image(systemName: "qrcode.viewfinder") }
@@ -731,14 +802,27 @@ struct EditItemSheet: View {
                     Label("That doesn't look like a valid one-time code secret.", systemImage: "exclamationmark.triangle")
                         .font(.system(size: 11)).foregroundStyle(.orange)
                 }
+                }
             }
         }
     }
 
+    private func credentialRow<Content: View>(_ label: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 14) {
+            Text(label).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                .frame(width: 132, alignment: .leading)
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 34)
+    }
+
     /// Where this login is offered. Separate from the sign-in itself.
     @ViewBuilder private var autofillSection: some View {
-        FormCard(title: "AutoFill") {
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Websites").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+            FormCard(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(websites) { site in
                     let index = websites.firstIndex(where: { $0.id == site.id }) ?? 0
                     let dragging = draggingWebsite == site.id
@@ -767,16 +851,22 @@ struct EditItemSheet: View {
                         .animation(dragging ? nil : websiteAnimation, value: websites.map(\.id))
                         .animation(websiteAnimation, value: dragging)
                         .transition(websiteRowTransition)
+                        .padding(.vertical, 6)
+                    Divider()
                 }
                 Button(action: addWebsite) {
-                    Label("Add website", systemImage: "plus")
+                    Label("Add website", systemImage: "plus.circle.fill")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.green)
                         .symbolEffect(.bounce, value: websiteAdds)
                 }
-                .buttonStyle(.appSecondarySmall)
+                .buttonStyle(.plain)
+                .padding(.top, 12)
             }
             .onPreferenceChange(WebsiteRowHeightKey.self) { height in
                 if height > 1 { websiteRowHeight = height }
             }
+        }
         }
     }
 
@@ -788,17 +878,45 @@ struct EditItemSheet: View {
     }
 
     @ViewBuilder private func websiteRow(_ site: Binding<WebsiteRow>, index: Int, dragging: Bool) -> some View {
-        let label: LocalizedStringKey = index == 0 ? "Website" : "Website \(index + 1)"
-        FormField(label: label) {
-            HStack(alignment: .top, spacing: 8) {
-                websiteField(site)
-                if websites.count > 1 {
-                    websiteControls(id: site.wrappedValue.id, dragging: dragging)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
+        HStack(spacing: 9) {
+            Button { removeWebsite(site.wrappedValue.id) } label: {
+                Image(systemName: "minus.circle.fill")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.plain)
+            .help(Text("Remove"))
+            .accessibilityLabel(Text("Remove"))
+            Text("Website").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                .frame(width: 82, alignment: .leading)
+            websiteField(site)
+            Picker("Match detection", selection: site.match) {
+                Text("Default Match").tag(Int?.none)
+                Text("Base domain").tag(Int?.some(0))
+                Text("Host").tag(Int?.some(1))
+                Text("Starts with").tag(Int?.some(2))
+                Text("Exact").tag(Int?.some(3))
+                Text("Regular expression").tag(Int?.some(4))
+                Text("Never").tag(Int?.some(5))
+                if let match = site.wrappedValue.match, !(0...5).contains(match) {
+                    Text("Unknown").tag(Int?.some(match))
                 }
             }
-            .animation(websiteAnimation, value: websites.count)
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+            if websites.count > 1 {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .contentShape(.rect)
+                    .gesture(websiteDrag(site.wrappedValue.id))
+                    .help(Text("Drag to reorder"))
+                    .accessibilityAction(named: Text("Move up")) { moveWebsite(site.wrappedValue.id, by: -1) }
+                    .accessibilityAction(named: Text("Move down")) { moveWebsite(site.wrappedValue.id, by: 1) }
+            }
         }
+        .frame(minHeight: 36)
     }
 
     /// The "save new logins with the site address only" setting applies to this form.
@@ -810,7 +928,7 @@ struct EditItemSheet: View {
         let row = site.wrappedValue
         return VStack(alignment: .leading, spacing: 4) {
             websiteInput(site)
-            if savesSiteOnly, let trimmed = WebsiteSiteOnly.trimmed(row.text) {
+            if savesSiteOnly, row.match == nil || row.match == 0, let trimmed = WebsiteSiteOnly.trimmed(row.text) {
                 Text("Will be saved as \(trimmed)")
                     .font(.caption).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle)
@@ -823,7 +941,7 @@ struct EditItemSheet: View {
         let row = site.wrappedValue
         return HStack(spacing: 8) {
             TextField("Website", text: site.text, prompt: Text(verbatim: "https://example.com"))
-                .textFieldStyle(SoftFieldStyle())
+                .textFieldStyle(.plain)
                 .textContentType(.URL)
                 .focused($focusedWebsite, equals: row.id)
             if let undo = siteOnlyUndo, undo.id == row.id, undo.trimmed == row.text {
@@ -836,7 +954,7 @@ struct EditItemSheet: View {
                 .help(Text("Undo: put back \(undo.original)"))
                 .accessibilityLabel(Text("Undo site only"))
                 .transition(.opacity)
-            } else if let trimmed = WebsiteSiteOnly.trimmed(row.text) {
+            } else if row.match == nil || row.match == 0, let trimmed = WebsiteSiteOnly.trimmed(row.text) {
                 Button {
                     withAnimation(websiteAnimation) {
                         siteOnlyUndo = (row.id, row.text, trimmed)
@@ -861,33 +979,6 @@ struct EditItemSheet: View {
             .background(Color.formInputFill, in: .rect(cornerRadius: 9, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color(nsColor: .separatorColor)))
             .contentShape(.rect)
-    }
-
-    private func websiteControls(id: UUID, dragging: Bool) -> some View {
-        HStack(spacing: 8) {
-            Button {
-                removeWebsite(id)
-            } label: {
-                Image(systemName: "minus.circle.fill").font(.system(size: 15)).foregroundStyle(.secondary)
-                    .frame(width: 28, height: 38)
-                    .accessibilityLabel(Text("Remove"))
-            }
-            .buttonStyle(.plain)
-            .help(Text("Remove"))
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(dragging ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
-                .frame(width: 28, height: 38)
-                .contentShape(.rect)
-                .gesture(websiteDrag(id))
-                .onHover { hovering in
-                    if hovering { NSCursor.openHand.set() } else { NSCursor.arrow.set() }
-                }
-                .help(Text("Drag to reorder"))
-                .accessibilityLabel(Text("Drag to reorder"))
-                .accessibilityAction(named: Text("Move up")) { moveWebsite(id, by: -1) }
-                .accessibilityAction(named: Text("Move down")) { moveWebsite(id, by: 1) }
-        }
     }
 
     /// Keeps the grabbed row under the pointer after its slot in the stack has moved.
@@ -1137,7 +1228,7 @@ struct EditItemSheet: View {
                                 get: { fieldBinding.wrappedValue.value == "true" },
                                 set: { fieldBinding.wrappedValue.value = $0 ? "true" : "false" }
                             ))
-                                .labelsHidden().toggleStyle(.switch).tint(.brand)
+                                .labelsHidden().toggleStyle(.brandSwitch)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         case .hidden where !showSecrets:
                             SecureField("Field value", text: fieldBinding.value, prompt: Text("Value")).textFieldStyle(SoftFieldStyle())
@@ -1330,6 +1421,7 @@ struct EditItemSheet: View {
         switch mode {
         case .create:
             if let prefill {
+                favorite = prefill.favorite
                 name = prefill.name
                 password = prefill.password
                 if !prefill.properties.isEmpty { props = prefill.properties }
@@ -1340,7 +1432,7 @@ struct EditItemSheet: View {
                     if prefill.practiceAPIKey {
                         for index in customFields.indices {
                             if customFields[index].name == APIKeyTemplate.keyField { customFields[index].value = "triwarden-preview-only" }
-                            if customFields[index].name == APIKeyTemplate.environmentField { customFields[index].value = "TRIWARDEN_TEST_KEY" }
+                            if customFields[index].name == APIKeyTemplate.environmentField { customFields[index].value = "ECHO_TEST_KEY" }
                         }
                     }
                 }
@@ -1350,11 +1442,12 @@ struct EditItemSheet: View {
         case .clone(let item): source = item
         }
         let item = source
+        favorite = item.favorite
         name = item.name
         username = item.kind == .login ? item.username ?? "" : ""
         password = item.password ?? ""
         totp = item.totpSecret ?? ""
-        websites = item.websites.isEmpty ? [WebsiteRow()] : item.websites.map { WebsiteRow(text: $0) }
+        websites = item.websiteRules.isEmpty ? [WebsiteRow()] : item.websiteRules.map { WebsiteRow(text: $0.uri, match: $0.match) }
         notes = item.notes ?? ""
         folderId = item.folderId
         props = item.properties
@@ -1402,11 +1495,13 @@ struct EditItemSheet: View {
             }
             var edit = CipherEdit(name: savedName, notes: notes, folderId: .some(folderId))
             edit.reprompt = reprompt
-            edit.favorite = prefill?.favorite ?? false
+            edit.favorite = favorite
             if newKind == .login {
                 (edit.username, edit.password, edit.totp) = (username, password, totp)
                 // Opt-in (Settings › General): a brand-new login keeps only each website's site.
-                edit.uris = savesSiteOnly ? websiteValues.map(WebsiteSiteOnly.apply) : websiteValues
+                edit.websiteEntries = websiteEntries.map { entry in
+                    WebsiteEntry(uri: savesSiteOnly && (entry.match == nil || entry.match == 0) ? WebsiteSiteOnly.apply(entry.uri) : entry.uri, match: entry.match)
+                }
             }
             edit.properties = props.filter { !$0.value.isEmpty }
             if !cleanFields.isEmpty { edit.customFields = cleanFields }
@@ -1427,11 +1522,12 @@ struct EditItemSheet: View {
             if notes != (item.notes ?? "") { edit.notes = notes }
             if folderId != item.folderId { edit.folderId = .some(folderId) }
             if reprompt != item.reprompt { edit.reprompt = reprompt }
+            if favorite != item.favorite { edit.favorite = favorite }
             if item.kind == .login {
                 if username != (item.username ?? "") { edit.username = username }
                 if password != (item.password ?? "") { edit.password = password }
                 if totp != (item.totpSecret ?? "") { edit.totp = totp }
-                if websiteValues != item.websites { edit.uris = websiteValues }
+                if websiteEntries != item.websiteRules { edit.websiteEntries = websiteEntries }
             }
             edit.properties = props.filter { item.properties[$0.key, default: ""] != $0.value }
             if cleanFields != item.customFields.filter({ $0.kind != .linked }) { edit.customFields = cleanFields }
@@ -1451,6 +1547,10 @@ struct EditItemSheet: View {
         }
         // The item itself now exists or has been updated. If an attachment request fails, close onto its detail
         // view so the successful work is visible and retrying cannot accidentally create a duplicate item.
+        if iconChanged, let owner = folderAccountId ?? accountId ?? model.defaultAccountId {
+            do { try IconStore.shared.setCustom(iconData, for: IconStore.customKey(account: owner, itemID: savedItemID)) }
+            catch { model.flash(error.localizedDescription) }
+        }
         _ = await saveAttachments(to: savedItemID)
         onSaved?()
         close(saved: true)

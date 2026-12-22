@@ -169,7 +169,7 @@ struct ExportSheet: View {
                     Text("Sends your items straight into another password manager on this Mac, such as Apple Passwords, without creating a file. Passkeys, one-time codes, cards, identities and SSH keys come along.")
                         .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("After you confirm your master password, macOS asks which app should receive them. Your items stay in Triwarden too.")
+                    Text("After you confirm your master password, macOS asks which app should receive them. Your items stay in Echo too.")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -210,7 +210,7 @@ struct ExportSheet: View {
 
     private static func description(_ format: VaultExport.Format) -> LocalizedStringKey {
         switch format {
-        case .encryptedJSON: "Encrypted with a password you choose. Recommended: Bitwarden and Triwarden can import it on any device."
+        case .encryptedJSON: "Encrypted with a password you choose. Recommended: Bitwarden and Echo can import it on any device."
         case .kdbx: "A KeePass database, encrypted with a password you choose. Opens directly in KeePassXC, KeePassium and Strongbox, with folders, one-time codes and passkeys."
         case .json: "Everything, readable by any app: logins, notes, cards, identities, SSH keys, passkeys and folders."
         case .csv: "Logins and secure notes only, for spreadsheets and other password managers."
@@ -307,7 +307,7 @@ struct ExportSheet: View {
         case .kdbx: ("kdbx", UTType(filenameExtension: "kdbx", conformingTo: .data) ?? .data)
         case .json, .encryptedJSON: ("json", .json)
         }
-        panel.nameFieldStringValue = "triwarden_export_\(stamp).\(ext)"
+        panel.nameFieldStringValue = "echo_export_\(stamp).\(ext)"
         panel.allowedContentTypes = [type]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -435,7 +435,7 @@ struct ImportSheet: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .padding(.top, 1)
-                    Text("To import passkeys from Apple Passwords, choose Export in Passwords and select Triwarden.")
+                    Text("To import passkeys from Apple Passwords, choose Export in Passwords and select Echo.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -649,7 +649,7 @@ struct ImportSheet: View {
         } catch .empty {
             error = String(localized: "There's nothing to import in this file.")
         } catch {
-            self.error = String(localized: "This file isn't in a format Triwarden can import.")
+            self.error = String(localized: "This file isn't in a format Echo can import.")
         }
     }
 
@@ -679,4 +679,4 @@ struct ImportSheet: View {
     }
 }
 
-private let exportLog = Logger(subsystem: "io.github.sinhong2011.triwarden", category: "CredentialExchange")
+private let exportLog = Logger(subsystem: "com.spire.echo", category: "CredentialExchange")

@@ -45,7 +45,7 @@ enum SSHApprovalSelfTest {
         try? await Task.sleep(for: .milliseconds(500))
         print("PRESENTATION active=\(NSApp.isActive) policy=\(NSApp.activationPolicy().rawValue) visible=\(panel.window?.isVisible == true) key=\(panel.window?.isKeyWindow == true) onActiveSpace=\(panel.window?.isOnActiveSpace == true) unoccluded=\(panel.window?.occlusionState.contains(.visible) == true) main=\(panel.window?.isMainWindow == true) hidden=\(NSApp.isHidden) frontmostIsSelf=\(NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid())")
         check(NSWorkspace.shared.frontmostApplication?.processIdentifier == finder.processIdentifier && NSApp.activationPolicy() == .accessory,
-              "showing approval keeps Finder in front and Triwarden out of the Dock")
+              "showing approval keeps Finder in front and Echo out of the Dock")
         check(!witness.isVisible && !witness.isKeyWindow, "ordinary vault window remains hidden")
         check(NSWorkspace.shared.frontmostApplication?.processIdentifier == finder.processIdentifier &&
               panel.window?.isVisible == true && panel.window?.isOnActiveSpace == true &&

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """README screenshots (docs/images) and store / promotion images (Design/Store) from the demo vault.
 
-`make screenshots` runs `Triwarden --demo-full --shoot` in light and dark (each started just after a one-time
+`make screenshots` runs `Echo --demo-full --shoot` in light and dark (each started just after a one-time
 code period begins, so codes show full rings, not the orange last seconds), then:
 
   • docs/images/*.jpg     the README's pictures, cropped to the window, at the sizes the README lays out
@@ -22,7 +22,7 @@ import time
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "build/Build/Products/Debug/Triwarden.app/Contents/MacOS/Triwarden")
+APP = os.path.join(ROOT, "build/Build/Products/Debug/Echo.app/Contents/MacOS/Echo")
 WORK = os.path.join(ROOT, "build/screenshots")
 
 # Promotion images: the shot, and its headline.
@@ -54,11 +54,11 @@ INK = {"light": (11, 42, 64), "dark": (255, 255, 255)}
 
 def shoot(scheme):
     """One pass of the app's screenshot run, started just after a code period begins."""
-    subprocess.run(["pkill", "-f", "Triwarden.app/Contents/MacOS/Triwarden --demo"], check=False)
+    subprocess.run(["pkill", "-f", "Echo.app/Contents/MacOS/Echo --demo"], check=False)
     time.sleep(1)
     time.sleep((30 - time.time() % 30) % 30 + 0.5)
     # The app streams each shot as `SHOT <name> <base64>`: its sandbox container is closed to other apps.
-    env = dict(os.environ, TRIWARDEN_SNAPSHOT_STDOUT="1")
+    env = dict(os.environ, ECHO_SNAPSHOT_STDOUT="1")
     out = subprocess.run([APP, "--demo-full", "--shoot", "-appearance", scheme], capture_output=True, text=True, timeout=240, env=env)
     os.makedirs(WORK, exist_ok=True)
     shots = 0

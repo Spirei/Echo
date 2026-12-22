@@ -13,3 +13,10 @@ The user's explicit priority is **user experience first**. Design from the user'
 - Keep Access history visually quiet: app/key information on the left, outcome and its monochrome icon together on the right in a compact outlined badge (10pt text, 9pt icon), with the time below and outside the badge. The outcome icon and text share the same color. The group has no background fill; do not add separate icon tiles or colored outcome fills. Use color sparingly for meaningful exceptions rather than decorating every result.
 
 For local API keys, use the journey **save a key → provide it to a tool/project → review authorization → use it again** as the product model. Keep Bitwarden/Vaultwarden compatibility and existing security protections underneath that experience.
+
+
+# Echo versioning and delivery reports
+
+- Echo owns its version independently of the upstream repository. Update `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` for each delivered update. Start at Echo 0.1.0 Build 5. Increment the patch version for fixes and polish, minor version for new feature groups, and build number monotonically for every delivered build. Keep `BrowserExtension/WebExtension/package.json` and `site/package.json` at the same version.
+- Add a versioned entry to `CHANGELOG.md` describing the completed user-facing changes. Echo release tags use `echo-vX.Y.Z`. Preserve upstream history.
+- Report every completed update in Chinese with the Echo version and Build number first, a concise list of changes, actual test and build results, and actual commit, push, deployment or installation status when applicable. Include the short commit ID and subject only when a commit exists. Never claim a push, build, installation or verification that did not occur.

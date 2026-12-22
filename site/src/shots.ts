@@ -1,5 +1,5 @@
 /** Real app screenshots (public/assets/shots/<name>-light|dark.webp), captured with
-    `Triwarden --demo-full --shoot -appearance light|dark` — windows with their own shadows, on transparency. */
+    `Echo --demo-full --shoot -appearance light|dark` — windows with their own shadows, on transparency. */
 export const SHOTS = {
   vault: { w: 1800, h: 1388 },
   search: { w: 1800, h: 1388 },

@@ -160,7 +160,7 @@ export const wantsEmail = (input: HTMLInputElement): boolean =>
   input.type === 'email' || EMAIL_HINT.test(`${input.autocomplete} ${fieldText(input)}`);
 
 /**
- * Where the Triwarden generate icon goes: the new password of a sign-up, change-password or reset form, never
+ * Where the Echo generate icon goes: the new password of a sign-up, change-password or reset form, never
  * an ordinary login (vault fill owns those), never the old password, never the confirm field (it gets
  * the same value). Save/Update still runs via `watchForSubmits`, with no icon at all.
  */

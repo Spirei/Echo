@@ -7,7 +7,7 @@ body:
       value: |
         **This report is public.** Use made-up examples. Remove personal details from errors and screenshots.
         Never include emails, passwords, verification or recovery codes, tokens, keys, private URLs, vault contents, raw logs or server responses.
-        [Report a suspected security vulnerability privately](https://github.com/sinhong2011/triwarden/security/advisories/new).
+        Report suspected vulnerabilities privately to the Echo maintainer.
   - type: dropdown
     id: server
     attributes:
@@ -49,9 +49,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Triwarden and macOS versions
+      label: Echo and macOS versions
       description: Click the version number in Settings → About to copy both. If you can't open Settings, enter what you know or “unknown”.
-      placeholder: Triwarden 0.15.2, macOS 26.2
+      placeholder: Echo 0.15.2, macOS 26.2
     validations:
       required: true
   - type: dropdown
@@ -65,6 +65,6 @@ body:
   - type: input
     id: context
     attributes:
-      label: Server version or last working Triwarden version
+      label: Server version or last working Echo version
       description: If visible, copy the version next to “reachable” on the sign-in screen. Leave out the server address.
-      placeholder: Vaultwarden 1.37.5, last worked in Triwarden 0.15.0
+      placeholder: Vaultwarden 1.37.5, last worked in Echo 0.15.0

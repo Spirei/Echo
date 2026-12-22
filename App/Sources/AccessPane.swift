@@ -183,7 +183,7 @@ struct AccessPane: View {
                             }
                         }
                         if !temporary.isEmpty {
-                            group("SSH signing", note: "These apps can sign with the listed key without asking. The private key never leaves Triwarden.") {
+                            group("SSH signing", note: "These apps can sign with the listed key without asking. The private key never leaves Echo.") {
                                 ForEach(temporary) { trust in
                                     permissionRow(symbol: "key.fill", title: trust.displayName, subtitle: trust.keyName,
                                                   expiry: trust.until.map { Self.remaining(until: $0) } ?? String(localized: "Until the vault locks"),

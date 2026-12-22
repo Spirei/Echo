@@ -1,4 +1,4 @@
-// Triwarden content script.
+// Echo content script.
 // Every browser: generate on sign-up / change-password fields + save.
 // Safari adds a bridge-down toast (system AutoFill owns vault pick/fill); Chrome / Firefox / Edge add the vault fill overlay.
 import { render } from 'solid-js/web';
@@ -23,7 +23,7 @@ export default defineContentScript({
     watchForSubmits();
     watchSignInWith();
     const ui = await createShadowRootUi(ctx, {
-      name: 'triwarden-overlay',
+      name: 'echo-overlay',
       position: 'overlay',
       zIndex: 2147483647,
       // String selector (not Element) so autoMount can watch for body appearing / being replaced.

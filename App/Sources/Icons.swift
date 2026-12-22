@@ -1,6 +1,7 @@
 import AppKit
 import CryptoKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // Production wiring lives outside the cache so its tests never access the user's Keychain or preferences.
 @MainActor
@@ -16,7 +17,10 @@ extension IconStore {
         return IconStore(
             cacheDir: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
                 .appending(path: "Icons", directoryHint: .isDirectory),
-            key: cacheKey(), iconsEnabled: { enabled }
+            key: cacheKey(),
+            customDir: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appending(path: "Echo/CustomIcons", directoryHint: .isDirectory),
+            iconsEnabled: { enabled }
         )
     }()
 
@@ -24,7 +28,7 @@ extension IconStore {
 
     /// Preserve the existing key, encrypted files, and keyed file names across upgrades.
     private static func cacheKey() -> SymmetricKey {
-        let service = "io.github.sinhong2011.triwarden.iconcache"
+        let service = "com.spire.echo.iconcache"
         if let data = Keychain.read(service: service), data.count == 32 { return SymmetricKey(data: data) }
         let key = SymmetricKey(size: .bits256)
         Keychain.write(key.withUnsafeBytes { Data($0) }, service: service)
@@ -32,194 +36,94 @@ extension IconStore {
     }
 }
 
-/// The site's icon when available, otherwise the coloured initial. Cards use the API brand mark (Visa, Mastercard, …).
+/// Uploaded artwork wins, followed by the first website's icon and the item's initial.
 struct ItemIcon: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(Pref.showIcons) private var showIcons = true
     let item: VaultItem
     let size: CGFloat
+    var overrideData: Data? = nil
+    var ignoreCustom = false
 
     private struct LoadID: Hashable {
         let host: String?
         let cached: Bool
         let unlocked: Bool
+        let customCached: Bool
+        let enabled: Bool
     }
 
     var body: some View {
         let store = IconStore.shared
-        let load = LoadID(host: item.host, cached: item.host.flatMap(store.image(for:)) != nil,
-                          unlocked: model.isUnlocked && !model.lockClosing)
+        let customID = IconStore.customKey(account: item.accountId, itemID: item.id)
+        let custom = ignoreCustom || item.id.isEmpty ? nil : store.image(for: customID)
+        let bundled = showIcons ? WebsiteLogoLibrary.image(for: item.iconHost) : nil
+        let load = LoadID(host: item.iconHost, cached: bundled != nil || item.iconHost.flatMap(store.image(for:)) != nil,
+                          unlocked: model.isUnlocked && !model.lockClosing, customCached: custom != nil, enabled: showIcons)
         Group {
-            if item.kind == .card, let brand = item.properties["brand"]?.nilIfEmpty {
-                CardBrandIcon(brand: brand, size: size)
-                    .transition(.opacity)
-            } else if let host = item.host, let image = store.image(for: host) {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .padding(size * 0.16)
-                    .frame(width: size, height: size)
-                    .background(.white, in: .rect(cornerRadius: size * 0.29, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous).strokeBorder(.black.opacity(0.08)))
-                    .transition(.opacity)
+            if let image = overrideData.flatMap({ IconStore.thumbnail($0) }) ?? custom {
+                iconImage(image)
+            } else if let bundled {
+                iconImage(bundled)
+            } else if showIcons, let host = item.iconHost, let image = store.image(for: host) {
+                iconImage(image)
             } else {
                 Monogram(name: item.name, size: size)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: item.host.flatMap(store.image(for:)) != nil)
+        .animation(.easeOut(duration: 0.2), value: item.iconHost.flatMap(store.image(for:)) != nil)
         .task(id: load) {
             // A visible row can lose its image to LRU eviction or another account being locked.
-            guard load.unlocked, !load.cached, item.kind != .card, let host = load.host else { return }
+            guard load.unlocked else { return }
+            if !ignoreCustom, !item.id.isEmpty { store.requestCustom(customID) }
+            guard load.enabled, overrideData == nil, store.image(for: customID) == nil || ignoreCustom,
+                  !load.cached, let host = load.host else { return }
             store.request(host: host, environment: model.session(for: item.accountId)?.environment ?? store.fallbackEnvironment)
         }
     }
+
+    private func iconImage(_ image: NSImage) -> some View {
+        let artworkSize = size * 0.76
+        let tile = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+        return Image(nsImage: image)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: artworkSize, height: artworkSize)
+            .clipShape(RoundedRectangle(cornerRadius: artworkSize * 0.29, style: .continuous))
+            .frame(width: size, height: size)
+            .background(.white, in: tile)
+            .clipShape(tile)
+            .overlay(tile.strokeBorder(.black.opacity(0.08)))
+    }
+
 }
 
-/// Credit-card network mark for the vault list and hero avatar. Drawn to match Bitwarden's brand set.
-struct CardBrandIcon: View {
-    let brand: String
-    let size: CGFloat
-
-    private var kind: Kind {
-        switch brand.lowercased() {
-        case "visa": .visa
-        case "mastercard": .mastercard
-        case "amex", "american express": .amex
-        case "discover": .discover
-        case "jcb": .jcb
-        case "unionpay", "union pay": .unionPay
-        case "diners club", "diners": .diners
-        case "maestro": .maestro
-        default: .other
+/// The file is rasterized and bounded before saving; the original file never enters the vault cache.
+@MainActor
+enum CustomIconPicker {
+    static func png(_ image: NSImage) throws -> Data {
+        guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let data = NSBitmapImageRep(cgImage: bitmap).representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileReadCorruptFile)
         }
+        return data
     }
 
-    private enum Kind { case visa, mastercard, amex, discover, jcb, unionPay, diners, maestro, other }
-
-    var body: some View {
-        Group {
-            switch kind {
-            case .visa: visa
-            case .mastercard: mastercard
-            case .amex: amex
-            case .discover: discover
-            case .jcb: jcb
-            case .unionPay: unionPay
-            case .diners: diners
-            case .maestro: maestro
-            case .other: other
-            }
+    static func choose(maxPixels: Int = 512) async throws -> Data? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image, .svg]
+        panel.allowsMultipleSelection = false
+        guard await panel.begin() == .OK, let url = panel.url else { return nil }
+        let data = try Data(contentsOf: url)
+        guard let image = IconStore.thumbnail(data, maxPixels: maxPixels) ?? NSImage(data: data),
+              let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let png = NSBitmapImageRep(cgImage: bitmap).representation(using: .png, properties: [:]),
+              let bounded = IconStore.thumbnail(png, maxPixels: maxPixels),
+              let result = bounded.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let output = NSBitmapImageRep(cgImage: result).representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileReadCorruptFile)
         }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: size * 0.29, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous).strokeBorder(.black.opacity(0.08)))
-        .accessibilityHidden(true)
-    }
-
-    private var visa: some View {
-        ZStack {
-            Color(red: 0.10, green: 0.12, blue: 0.44)
-            Text("VISA")
-                .font(.system(size: size * 0.28, weight: .heavy, design: .rounded))
-                .italic()
-                .tracking(size * 0.02)
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var mastercard: some View {
-        ZStack {
-            Color(white: 0.96)
-            HStack(spacing: -size * 0.22) {
-                Circle().fill(Color(red: 0.92, green: 0.20, blue: 0.14))
-                Circle().fill(Color(red: 0.98, green: 0.62, blue: 0.12))
-            }
-            .frame(width: size * 0.72, height: size * 0.42)
-        }
-    }
-
-    private var amex: some View {
-        ZStack {
-            Color(red: 0.00, green: 0.44, blue: 0.81)
-            Text("AMEX")
-                .font(.system(size: size * 0.24, weight: .bold, design: .rounded))
-                .tracking(size * 0.01)
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var discover: some View {
-        ZStack {
-            Color(white: 0.96)
-            VStack(spacing: size * 0.04) {
-                Text("DISCOVER")
-                    .font(.system(size: size * 0.14, weight: .bold, design: .rounded))
-                    .tracking(-0.3)
-                    .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
-                Capsule()
-                    .fill(Color(red: 0.96, green: 0.45, blue: 0.10))
-                    .frame(width: size * 0.38, height: size * 0.14)
-            }
-        }
-    }
-
-    private var jcb: some View {
-        ZStack {
-            Color(white: 0.96)
-            HStack(spacing: size * 0.04) {
-                brandChip("J", Color(red: 0.05, green: 0.35, blue: 0.70))
-                brandChip("C", Color(red: 0.10, green: 0.55, blue: 0.30))
-                brandChip("B", Color(red: 0.80, green: 0.15, blue: 0.20))
-            }
-        }
-    }
-
-    private var unionPay: some View {
-        ZStack {
-            Color(white: 0.96)
-            HStack(spacing: -size * 0.08) {
-                Capsule().fill(Color(red: 0.85, green: 0.15, blue: 0.15)).frame(width: size * 0.28, height: size * 0.42)
-                Capsule().fill(Color(red: 0.10, green: 0.35, blue: 0.75)).frame(width: size * 0.28, height: size * 0.42)
-                Capsule().fill(Color(red: 0.05, green: 0.55, blue: 0.35)).frame(width: size * 0.28, height: size * 0.42)
-            }
-        }
-    }
-
-    private var diners: some View {
-        ZStack {
-            Color(red: 0.00, green: 0.36, blue: 0.58)
-            ZStack {
-                Circle().strokeBorder(.white, lineWidth: size * 0.045).frame(width: size * 0.48, height: size * 0.48)
-                Capsule().fill(.white).frame(width: size * 0.14, height: size * 0.36)
-            }
-        }
-    }
-
-    private var maestro: some View {
-        ZStack {
-            Color(white: 0.96)
-            HStack(spacing: -size * 0.22) {
-                Circle().fill(Color(red: 0.00, green: 0.40, blue: 0.75))
-                Circle().fill(Color(red: 0.85, green: 0.10, blue: 0.30))
-            }
-            .frame(width: size * 0.72, height: size * 0.42)
-        }
-    }
-
-    private var other: some View {
-        ZStack {
-            Color(white: 0.96)
-            Image(systemName: "creditcard.fill")
-                .font(.system(size: size * 0.42, weight: .medium))
-                .foregroundStyle(Color.black.opacity(0.45))
-        }
-    }
-
-    private func brandChip(_ letter: String, _ color: Color) -> some View {
-        Text(letter)
-            .font(.system(size: size * 0.22, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .frame(width: size * 0.24, height: size * 0.42)
-            .background(color, in: .rect(cornerRadius: size * 0.06))
+        return output
     }
 }

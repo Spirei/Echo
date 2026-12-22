@@ -239,7 +239,7 @@ public final class SecretsServer: @unchecked Sendable {
 public enum SecretsClient {
     public static func request(_ request: SecretsRunRequest, socket: URL, expectedApp: URL) throws -> SecretsRunResponse {
         guard let fd = FramedSocketServer.connect(to: socket.path) else {
-            throw SecretsFailure("Open Triwarden and unlock the required accounts. Resume the tool in Tools if it is paused.")
+            throw SecretsFailure("Open Echo and unlock the required accounts. Resume the tool in Tools if it is paused.")
         }
         defer { close(fd) }
         SecretsServer.configure(fd, seconds: 90)

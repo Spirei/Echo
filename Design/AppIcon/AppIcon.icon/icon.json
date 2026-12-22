@@ -1,38 +1,13 @@
 {
   "fill": {
-    "automatic-gradient": "extended-srgb:0.56078,0.80392,0.95294,1.00000"
+    "automatic-gradient": "extended-srgb:0.95686,0.31765,0.07451,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
-          "image-name": "7-keyhole.svg",
-          "name": "7-keyhole",
-          "glass": false
-        },
-        {
-          "image-name": "6-inner.svg",
-          "name": "6-inner",
-          "glass": false
-        },
-        {
-          "image-name": "5-middle.svg",
-          "name": "5-middle",
-          "glass": false
-        },
-        {
-          "image-name": "4-outer.svg",
-          "name": "4-outer",
-          "glass": false
-        },
-        {
-          "image-name": "3-door.svg",
-          "name": "3-door",
-          "glass": false
-        },
-        {
-          "image-name": "2-bezel.svg",
-          "name": "2-bezel",
+          "image-name": "2-key.svg",
+          "name": "2-key",
           "glass": false
         },
         {
@@ -43,7 +18,7 @@
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0
       },
       "translucency": {
         "enabled": false,

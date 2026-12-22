@@ -5,18 +5,18 @@ import Testing
 
 /// Integration tests against the seeded dev servers (see DevServer/README.md).
 ///
-///     TRIWARDEN_DEV_HOST=192.168.1.50 \
-///     TRIWARDEN_DEV_CA=$PWD/../../DevServer/data/root.crt swift test
+///     ECHO_DEV_HOST=192.168.1.50 \
+///     ECHO_DEV_CA=$PWD/../../DevServer/data/root.crt swift test
 enum DevServer {
     static let env = ProcessInfo.processInfo.environment
-    static let host = env["TRIWARDEN_DEV_HOST"]
-    static let password = env["TRIWARDEN_DEV_PASSWORD"] ?? "chiikawa-dev-password"
+    static let host = env["ECHO_DEV_HOST"]
+    static let password = env["ECHO_DEV_PASSWORD"] ?? "chiikawa-dev-password"
     static let totpSecret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
     /// Momonga's 2FA secret. Vaultwarden 1.37+ issues its own key, which seed.py saves as
-    /// `$TRIWARDEN_DEV_TOTP_DIR/<port>.totp`; older servers use the fixed demo secret.
+    /// `$ECHO_DEV_TOTP_DIR/<port>.totp`; older servers use the fixed demo secret.
     static func twoFactorSecret(port: Int) -> String {
-        guard let dir = env["TRIWARDEN_DEV_TOTP_DIR"],
+        guard let dir = env["ECHO_DEV_TOTP_DIR"],
               let saved = try? String(contentsOf: URL(filePath: dir).appending(path: "\(port).totp"), encoding: .utf8)
         else { return totpSecret }
         let key = saved.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -25,26 +25,66 @@ enum DevServer {
     static var enabled: Bool { host != nil }
 
     /// Servers that store Bitwarden's document types (6–8); none of the CI pins do yet.
-    static let documentPorts: [Int] = env["TRIWARDEN_DEV_DOCUMENT_PORTS"]?
+    static let documentPorts: [Int] = env["ECHO_DEV_DOCUMENT_PORTS"]?
         .split(separator: ",").compactMap { Int($0) } ?? []
 
     /// Latest Vaultwarden and a 1.30.x build, to cover older API shapes.
-    static let ports: [Int] = env["TRIWARDEN_DEV_PORTS"]?
+    static let ports: [Int] = env["ECHO_DEV_PORTS"]?
         .split(separator: ",").compactMap { Int($0) } ?? [18843, 18844]
 
     static func client(port: Int) throws -> VaultClient {
-        let ca = try env["TRIWARDEN_DEV_CA"].map { try Data(contentsOf: URL(filePath: $0)) }
+        let ca = try env["ECHO_DEV_CA"].map { try Data(contentsOf: URL(filePath: $0)) }
         let trust = ServerTrust(certificates: ca.map { [$0] } ?? [])
-        // `TRIWARDEN_DEV_SCHEME=http` for a plain local server (e.g. Vaultwarden in Docker on localhost).
-        let scheme = env["TRIWARDEN_DEV_SCHEME"] ?? "https"
+        // `ECHO_DEV_SCHEME=http` for a plain local server (e.g. Vaultwarden in Docker on localhost).
+        let scheme = env["ECHO_DEV_SCHEME"] ?? "https"
         return VaultClient(environment: .selfHosted(URL(string: "\(scheme)://\(host!):\(port)")!),
                                  deviceIdentifier: "6b0e4a3c-1d2e-4f50-8a6b-7c8d9e0f1a2b",
                                  session: trust.makeSession())
     }
 }
 
-@Suite(.enabled(if: DevServer.enabled, "set TRIWARDEN_DEV_HOST to run"), .serialized)
+@Suite(.enabled(if: DevServer.enabled, "set ECHO_DEV_HOST to run"), .serialized)
 struct DevServerTests {
+    @Test(.enabled(if: DevServer.env["ECHO_DEV_V2_PORT"] != nil))
+    func v2LoginSyncAndUnlock() async throws {
+        let port = try #require(DevServer.env["ECHO_DEV_V2_PORT"].flatMap(Int.init))
+        let client = try DevServer.client(port: port)
+        let email = "v2@chiikawarden.test"
+        let result = try await client.loginDetailed(email: email, password: DevServer.password)
+        try #require(result.userKey.isV2)
+        let sync = try await client.sync()
+        try sync.profile.validate(userKey: result.userKey)
+        let local = VaultClient.SSOSession(email: email, kdf: result.kdf, salt: result.salt,
+                                           protectedUserKey: result.protectedUserKey, refreshToken: nil)
+        #expect(try client.unlockSSO(local, password: DevServer.password) == result.userKey)
+
+        // Create, read, edit, and delete a V2 sealed-blob login against Vaultwarden 1.38.0.
+        let createdId = try await client.createCipher(CipherEditor.newCipher(
+            kind: .login,
+            edit: CipherEdit(name: "V2 Sealed", notes: "note", username: "v2user", password: "pw1", uri: "https://example.com"),
+            key: result.userKey
+        ))
+        let firstSyncData = try await client.syncData()
+        let firstSync = try SyncResponse.decode(firstSyncData)
+        let keyring = Keyring(userKey: result.userKey, profile: firstSync.profile)
+        let created = try #require(firstSync.ciphers.first { $0.id == createdId })
+        #expect(created.isSealedBlob)
+        let itemKey = try #require(keyring.key(for: created))
+        let unsealed = try CipherBlob.unseal(try #require(created.data), key: itemKey)
+        #expect(unsealed.name == "V2 Sealed" && unsealed.login?.password == "pw1")
+
+        let raw = try #require(CipherEditor.rawCiphers(fromSync: firstSyncData)[createdId])
+        try await client.updateCipher(id: createdId, CipherEditor.updatedCipher(
+            raw: raw, edit: CipherEdit(name: "V2 Sealed Edited", password: "pw2"), key: itemKey
+        ))
+        let secondSync = try await client.sync()
+        let edited = try #require(secondSync.ciphers.first { $0.id == createdId })
+        let reopened = try CipherBlob.unseal(try #require(edited.data), key: itemKey)
+        #expect(reopened.name == "V2 Sealed Edited" && reopened.login?.password == "pw2")
+        #expect(reopened.passwordHistory.first?.password == "pw1")
+        try await client.deleteCipher(id: createdId)
+    }
+
     /// Sites that share sign-ins: what Settings saves comes back from `settings/domains` and in sync (which matching
     /// reads), then the account's original rules are put back.
     @Test(arguments: DevServer.ports)
@@ -102,7 +142,7 @@ struct DevServerTests {
     func passwordHintRequestSucceeds(port: Int) async throws {
         // Local dev servers email through Mailpit; disposable CI servers return a synthetic hint.
         let hint = try await DevServer.client(port: port).requestPasswordHint(email: "usagi@chiikawarden.test")
-        if let expected = DevServer.env["TRIWARDEN_DEV_HINT"] { #expect(hint == expected) }
+        if let expected = DevServer.env["ECHO_DEV_HINT"] { #expect(hint == expected) }
     }
 
     @Test(arguments: DevServer.ports)
@@ -169,7 +209,7 @@ struct DevServerTests {
         let client = try DevServer.client(port: port)
         let userKey = try await client.login(email: "usagi@chiikawarden.test", password: DevServer.password)
         let token = try #require(await client.currentAccessToken)
-        let ca = try DevServer.env["TRIWARDEN_DEV_CA"].map { try Data(contentsOf: URL(filePath: $0)) }
+        let ca = try DevServer.env["ECHO_DEV_CA"].map { try Data(contentsOf: URL(filePath: $0)) }
         let session = ServerTrust(certificates: ca.map { [$0] } ?? []).makeSession()
         let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
         let live = LiveSync(environment: .selfHosted(URL(string: "https://\(DevServer.host!):\(port)")!),
@@ -258,8 +298,8 @@ struct DevServerTests {
     }
 
     /// Bank account, driver's licence and passport items (Bitwarden types 6–8). Only on servers that store them —
-    /// list their ports in `TRIWARDEN_DEV_DOCUMENT_PORTS` (comma-separated); older pins don't.
-    @Test(.enabled(if: !DevServer.documentPorts.isEmpty, "set TRIWARDEN_DEV_DOCUMENT_PORTS to run"),
+    /// list their ports in `ECHO_DEV_DOCUMENT_PORTS` (comma-separated); older pins don't.
+    @Test(.enabled(if: !DevServer.documentPorts.isEmpty, "set ECHO_DEV_DOCUMENT_PORTS to run"),
           arguments: DevServer.documentPorts)
     func documentTypesRoundTrip(port: Int) async throws {
         let client = try DevServer.client(port: port)
@@ -400,6 +440,26 @@ struct DevServerTests {
         let synced = try #require(SyncResponse.sends(try await client.syncData()).first { $0.id == created.id })
         #expect(try EncString(synced.key ?? "").decrypt(with: key) == sealed.keyMaterial)
         #expect(synced.accessCount == 1 && synced.maxAccessCount == 3 && synced.password != nil)
+
+        // Editing without typing a password must keep the existing password restriction (including on 1.38).
+        var editDraft = SendDraft(name: "Wi-Fi (guest)", content: .text("pochi-net / yaha-1234", hidden: true),
+                                  deletionDate: .now.addingTimeInterval(86_400))
+        editDraft.maxAccessCount = 3
+        let edited = try editDraft.seal(
+            userKey: key,
+            keyMaterial: sealed.keyMaterial,
+            existingAuthType: SendAuthType.stored(reported: synced.authType, hasPassword: synced.password != nil)
+        )
+        try await client.updateSend(id: created.id, body: edited.body)
+        await #expect(throws: APIError.self) { _ = try await recipient.accessSend(accessId: accessId) }
+        let reopened = try await recipient.accessSend(accessId: accessId,
+                                                      passwordHash: SendCrypto.passwordHash("open sesame", keyMaterial: material))
+        #expect(try EncString(reopened.name ?? "").decryptString(with: sendKey) == "Wi-Fi (guest)")
+
+        // Removing the password explicitly opens the link without one.
+        try await client.removeSendPassword(id: created.id)
+        let unlocked = try await recipient.accessSend(accessId: accessId)
+        #expect(try EncString(unlocked.name ?? "").decryptString(with: sendKey) == "Wi-Fi (guest)")
 
         // File Send.
         let contents = Data("ssh config backup\n".utf8) + Data(repeating: 0x5A, count: 50_000)

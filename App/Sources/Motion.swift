@@ -12,59 +12,61 @@ struct DecodingText: View {
     }
 }
 
-/// A secret that rolls into view from the left. Hiding runs that same roll from the right, into dots.
+/// Password visibility is instant by default. Users who prefer the original roll can enable it in Appearance.
 struct MaskedSecret: View {
     let secret: String
     let revealed: Bool
-    /// How many dots stand in for the secret while it is hidden.
     var dots = 12
+    @AppStorage(Pref.secretRevealAnimation) private var animateReveal = false
+    @Environment(\.reduceMotion) private var reduceMotion
 
-    @State private var shown: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var mask: String { String(repeating: "•", count: max(secret.count, dots)) }
 
-    private var mask: String {
-        // One dot per character, so the row does not shrink when the flicker finishes.
-        String(repeating: "•", count: max(secret.count, dots))
+    var body: some View {
+        if animateReveal && Motion.plays && !reduceMotion {
+            AnimatedMaskedSecret(secret: secret, mask: mask, revealed: revealed)
+        } else {
+            Text(verbatim: revealed ? secret : mask)
+                .contentTransition(.identity)
+                .transaction { $0.animation = nil }
+        }
     }
+}
+
+private struct AnimatedMaskedSecret: View {
+    let secret: String
+    let mask: String
+    let revealed: Bool
+    @State private var shown: String
     private static let glyphs = Array("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789")
 
-    init(secret: String, revealed: Bool, dots: Int = 12) {
+    init(secret: String, mask: String, revealed: Bool) {
         self.secret = secret
+        self.mask = mask
         self.revealed = revealed
-        self.dots = dots
-        let mask = String(repeating: "•", count: max(secret.count, dots))
         _shown = State(initialValue: revealed ? secret : mask)
     }
 
     var body: some View {
+        let target = revealed ? secret : mask
         Text(verbatim: shown)
-            .task(id: revealed) { await roll(to: revealed ? secret : mask, fromLeft: revealed) }
-    }
-
-    /// Same roll either way. Revealing locks the secret in from the left. Hiding locks dots in from the right.
-    /// Characters the wave has not reached yet keep flickering.
-    private func roll(to target: String, fromLeft: Bool) async {
-        guard Motion.plays, !reduceMotion, shown != target else { shown = target; return }
-        let steps = 12
-        let from = Array(shown)
-        let to = Array(target)
-        let count = max(from.count, to.count, 1)
-        for step in 0...steps {
-            let settled = count * step / steps
-            shown = String((0..<count).map { index in
-                let done = fromLeft ? index < settled : index >= count - settled
-                if done { return index < to.count ? to[index] : "•" }
-                return Self.glyphs.randomElement()!
-            })
-            try? await Task.sleep(for: .milliseconds(26))
-            if Task.isCancelled { return }
-        }
-        // Hiding must not end shorter than the roll that just played.
-        if !fromLeft, to.count < count {
-            shown = String(repeating: "•", count: count)
-        } else {
-            shown = target
-        }
+            .task(id: target) {
+                guard shown != target else { return }
+                let characters = Array(target)
+                let count = max(shown.count, characters.count, 1)
+                let steps = 12
+                for step in 0...steps {
+                    guard !Task.isCancelled else { return }
+                    let settled = count * step / steps
+                    shown = String((0..<count).map { index in
+                        let done = revealed ? index < settled : index >= count - settled
+                        if done { return index < characters.count ? characters[index] : "•" }
+                        return Self.glyphs.randomElement()!
+                    })
+                    try? await Task.sleep(for: .milliseconds(26))
+                }
+                if !Task.isCancelled { shown = target }
+            }
     }
 }
 
@@ -75,7 +77,7 @@ struct Rolling<Content: View>: View {
     var keep: Set<Character> = [" "]
     @ViewBuilder let content: (String) -> Content
     @State private var shown: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     private static var glyphs: [Character] { Array("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#$%&*+=?") }
 
@@ -144,7 +146,7 @@ extension View {
 struct ArrivalPop: ViewModifier {
     let arrived: Bool
     @State private var beat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -175,17 +177,55 @@ struct SideOverflowClip: ViewModifier {
 
 /// Off for snapshots and self-tests, which render one frame and must show everything in place.
 enum Motion {
+    /// True when either macOS Reduce Motion or Echo's in-app Reduce motion setting is on.
+    static var isReduced: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            || UserDefaults.standard.bool(forKey: Pref.reduceMotion)
+    }
+
     @MainActor static func animation(_ animation: Animation) -> Animation? {
-        plays && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? animation : nil
+        plays && !isReduced ? animation : nil
     }
     static let plays = !CommandLine.arguments.contains { $0 == "--snapshot" || $0.hasPrefix("--selftest") }
+}
+
+extension EnvironmentValues {
+    /// Effective Reduce Motion state for Echo views (macOS Reduce Motion OR Settings › General › Reduce motion).
+    @Entry var reduceMotion = false
+    /// Effective Reduce Transparency state for Echo views (macOS Reduce Transparency OR Settings › General › Reduce transparency).
+    @Entry var reduceTransparency = false
+}
+
+/// Uses a SwiftUI `Material` normally, or a solid opaque surface when Reduce transparency is enabled.
+private struct AdaptiveMaterial<S: Shape>: ViewModifier {
+    let material: Material
+    let shape: S
+    @Environment(\.reduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.background(
+                scheme == .dark ? Color(red: 0.16, green: 0.165, blue: 0.185) : Color(red: 0.975, green: 0.977, blue: 0.985),
+                in: shape
+            )
+        } else {
+            content.background(material, in: shape)
+        }
+    }
+}
+
+extension View {
+    func adaptiveMaterial<S: Shape>(_ material: Material = .regularMaterial, in shape: S) -> some View {
+        modifier(AdaptiveMaterial(material: material, shape: shape))
+    }
 }
 
 /// A block that rises into place a beat after the one above it (`index`), as a new item opens.
 struct StaggerIn: ViewModifier {
     let index: Int
     @State private var shown = !Motion.plays
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -221,7 +261,7 @@ struct StaggeredStack<Content: View>: View {
 /// A firm side-to-side shake each time `trigger` changes: the field said no.
 struct Shake<Trigger: Equatable>: ViewModifier {
     let trigger: Trigger
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if reduceMotion {
@@ -265,7 +305,7 @@ struct Burst<Trigger: Equatable>: View {
     var color: Color = .yellow
     var count = 8
     var reach: CGFloat = 16
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         if !reduceMotion {
@@ -294,16 +334,27 @@ struct Burst<Trigger: Equatable>: View {
     }
 }
 
-/// Stop inherited and implicit animations at each app surface when Reduce Motion is enabled.
+/// Stop inherited and implicit animations at each app surface when Reduce Motion is enabled
+/// (either in macOS Accessibility settings or in Echo's General settings), and propagate
+/// the effective Reduce Motion and Reduce Transparency states.
 struct ReducedMotionPolicy: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
+    @AppStorage(Pref.reduceMotion) private var appReduceMotion = false
+    @AppStorage(Pref.reduceTransparency) private var appReduceTransparency = false
+
+    private var reduced: Bool { systemReduceMotion || appReduceMotion }
+    private var opaque: Bool { systemReduceTransparency || appReduceTransparency }
 
     func body(content: Content) -> some View {
-        content.transaction { transaction in
-            if reduceMotion {
-                transaction.animation = nil
-                transaction.disablesAnimations = true
+        content
+            .environment(\.reduceMotion, reduced)
+            .environment(\.reduceTransparency, opaque)
+            .transaction { transaction in
+                if reduced {
+                    transaction.animation = nil
+                    transaction.disablesAnimations = true
+                }
             }
-        }
     }
 }

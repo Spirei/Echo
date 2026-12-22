@@ -148,7 +148,7 @@ final class SecretsController: NSObject, NSWindowDelegate {
 
     private func item(for binding: SecretsBinding) throws -> VaultItem {
         guard let model, let session = model.session(for: binding.accountID) else {
-            throw SecretsFailure(String(localized: "Unlock the selected key's account in Triwarden, then try again."))
+            throw SecretsFailure(String(localized: "Unlock the selected key's account in Echo, then try again."))
         }
         let matches = session.items.filter { $0.id == binding.itemID && !$0.isDeleted && !$0.isArchived && $0.isSupported }
         guard matches.count == 1 else {
@@ -189,7 +189,7 @@ final class SecretsController: NSObject, NSWindowDelegate {
         do {
             let sessions = try Set(request.profile.bindings.map(\.accountID)).sorted().map { accountID in
                 guard let session = model?.session(for: accountID) else {
-                    throw SecretsFailure(String(localized: "Unlock every selected key's account in Triwarden, then try again."))
+                    throw SecretsFailure(String(localized: "Unlock every selected key's account in Echo, then try again."))
                 }
                 return session
             }
@@ -277,7 +277,7 @@ final class SecretsController: NSObject, NSWindowDelegate {
         switch duration {
         case .once: reason = String(localized: "provide the selected API credentials to the saved development command once")
         case .tenMinutes: reason = String(localized: "allow the saved development command to use the selected API credentials for 10 minutes")
-        case .untilLock: reason = String(localized: "allow the saved development command to use the selected API credentials until Triwarden locks")
+        case .untilLock: reason = String(localized: "allow the saved development command to use the selected API credentials until Echo locks")
         }
         Task { [weak self] in
             let allowed = (try? await context.evaluatePolicy(.deviceOwnerAuthentication,
@@ -321,7 +321,7 @@ final class SecretsController: NSObject, NSWindowDelegate {
 
     @ObservationIgnored private var windowRequested = false
 
-    /// A single key for a verified launcher can be answered in the notch. More keys, or a launcher Triwarden
+    /// A single key for a verified launcher can be answered in the notch. More keys, or a launcher Echo
     /// couldn't verify, always get the full card.
     private func presentApproval() {
         guard let prompt = pending, !windowRequested, prompt.caller != nil, prompt.request.profile.bindings.count == 1,

@@ -1,5 +1,6 @@
 import TriCrypto
 import CryptoKit
+import Darwin
 import Foundation
 import LocalAuthentication
 import Security
@@ -7,7 +8,7 @@ import VaultwardenAPI
 
 /// What we keep on disk to unlock an account without the network. Nothing here decrypts the vault on its
 /// own: `protectedUserKey` needs the master password (or the Secure Enclave, for Touch ID).
-struct SavedAccount: Codable, Equatable, Identifiable {
+struct SavedAccount: Codable, Equatable, Identifiable, Sendable {
     /// Stable per server + email, so logging in again replaces rather than duplicates.
     var id: String
     var email: String
@@ -36,16 +37,20 @@ struct SavedAccount: Codable, Equatable, Identifiable {
         switch serverKind {
         case "bitwardenUS": "bitwarden.com"
         case "bitwardenEU": "bitwarden.eu"
-        default: (customURLs.flatMap { $0.webVault ?? $0.base ?? $0.api }?.host()) ?? URL(string: serverURL)?.host() ?? serverURL
+        default: (customURLs.flatMap { $0.webVault ?? $0.base ?? $0.api }?.host()) ?? ServerEnvironment.parseServerURL(serverURL)?.host() ?? serverURL
         }
     }
 
     var environment: ServerEnvironment? {
         switch serverKind {
-        case "bitwardenUS": .bitwardenUS
-        case "bitwardenEU": .bitwardenEU
+        case "bitwardenUS": return .bitwardenUS
+        case "bitwardenEU": return .bitwardenEU
         default:
-            if let customURLs { .custom(customURLs) } else { URL(string: serverURL).map(ServerEnvironment.selfHosted) }
+            if let customURLs {
+                return customURLs.isUsable ? .custom(customURLs) : nil
+            }
+            guard let url = ServerEnvironment.parseServerURL(serverURL), ServerEnvironment.isAllowedServerURL(url) else { return nil }
+            return .selfHosted(url)
         }
     }
 }
@@ -54,7 +59,7 @@ struct SavedAccount: Codable, Equatable, Identifiable {
 /// `Accounts/<id>/{account,vault,biometric}.json`, refresh token in the Keychain.
 enum AccountStore {
     /// Team-prefixed group: no provisioning needed on macOS.
-    static let appGroup = "FX3VR69P5K.io.github.sinhong2011.triwarden"
+    static let appGroup = "8G65UZY233.com.spire.echo"
 
     // macOS can return a group URL even when an ad hoc build cannot access it.
     // Decide once from signing entitlements, never switch stores after a transient I/O error.
@@ -67,7 +72,7 @@ enum AccountStore {
     static let storageBase: URL = {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        if localBuild { return support.appending(path: "Triwarden-Local", directoryHint: .isDirectory) }
+        if localBuild { return support.appending(path: "Echo-Local", directoryHint: .isDirectory) }
         return fm.containerURL(forSecurityApplicationGroupIdentifier: appGroup) ?? support
     }()
 
@@ -112,14 +117,13 @@ enum AccountStore {
     }
 
     static func save(_ account: SavedAccount) {
-        try? write(retainingAppearance(account))
+        try? withStorageLock(account.id) { try write(retainingAppearance(account)) }
     }
 
     /// Login writes the account so it can be unlocked later, keeping its badge and list order, then checks it is there.
     static func saveForLogin(_ account: SavedAccount) throws {
-        let account = retainingAppearance(account)
         do {
-            try write(account)
+            try withStorageLock(account.id) { try write(retainingAppearance(account)) }
         } catch {
             throw SaveFailure()
         }
@@ -130,10 +134,12 @@ enum AccountStore {
 
     /// Sets (or, with nil, resets to automatic) the letters and tint of the account's avatar.
     static func setBadge(label: String?, color: String?, _ id: String) {
-        guard var account = load(id) else { return }
-        account.badgeLabel = label
-        account.badgeColor = color
-        try? write(account)
+        try? withStorageLock(id) {
+            guard var account = load(id) else { return }
+            account.badgeLabel = label
+            account.badgeColor = color
+            try write(account)
+        }
     }
 
     /// Existing accounts keep their list order and avatar when rewritten.
@@ -155,15 +161,19 @@ enum AccountStore {
     /// Generic — never a path, email, or key.
     private struct SaveFailure: LocalizedError {
         var errorDescription: String? {
-            String(localized: "Triwarden couldn’t save this account on your Mac. Check available disk space and file permissions, then sign in again.")
+            String(localized: "Echo couldn’t save this account on your Mac. Check available disk space and file permissions, then sign in again.")
         }
     }
 
     static func erase(_ id: String) {
-        endAppSession(id)
-        setSessionPIN(nil, for: id)
-        try? FileManager.default.removeItem(at: root.appending(path: id))
-        Keychain.delete(service: refreshService(id))
+        func remove() {
+            endAppSession(id)
+            setSessionPIN(nil, for: id)
+            try? FileManager.default.removeItem(at: root.appending(path: id))
+            Keychain.delete(service: refreshService(id))
+        }
+        // Signing out must not wait for a network request or let its late response recreate the account.
+        do { try withStorageLock(id, remove) } catch { remove() }
     }
 
     /// Offline unlock: re-derive the master key; the MAC on the protected user key proves the password.
@@ -180,19 +190,101 @@ enum AccountStore {
     /// The sync payload exactly as the server sent it (every secret still encrypted).
     static func loadCache(_ id: String) -> Data? { try? Data(contentsOf: root.appending(path: id).appending(path: "vault.json")) }
     static func saveCache(_ data: Data, _ id: String) {
-        try? data.write(to: dir(id).appending(path: "vault.json"), options: writeOptions)
+        try? withStorageLock(id) {
+            try data.write(to: dir(id).appending(path: "vault.json"), options: writeOptions)
+        }
+    }
+
+    /// A network response may arrive after sign-out or another sign-in. Only the account it was opened for can save it.
+    static func saveSessionCache(_ data: Data, for account: SavedAccount) throws {
+        try withStorageLock(account.id) {
+            guard load(account.id)?.protectedUserKey == account.protectedUserKey else { throw CancellationError() }
+            try data.write(to: dir(account.id).appending(path: "vault.json"), options: writeOptions)
+        }
     }
 
     // MARK: Refresh token (Keychain)
 
     private static func refreshService(_ id: String) -> String {
-        namespace == "Accounts" ? "io.github.sinhong2011.triwarden.refresh.\(id)" : "io.github.sinhong2011.triwarden.\(namespace).refresh.\(id)"
+        namespace == "Accounts" ? "com.spire.echo.refresh.\(id)" : "com.spire.echo.\(namespace).refresh.\(id)"
     }
-    static func refreshToken(_ id: String) -> String? {
+    private static func storedRefreshToken(_ id: String) -> String? {
         Keychain.read(service: refreshService(id)).flatMap { String(data: $0, encoding: .utf8) }
     }
+
+    static func refreshToken(_ id: String) -> String? {
+        try? withStorageLock(id) { storedRefreshToken(id) }
+    }
+
     static func setRefreshToken(_ token: String?, _ id: String) {
-        if let token { Keychain.write(Data(token.utf8), service: refreshService(id)) } else { Keychain.delete(service: refreshService(id)) }
+        try? withStorageLock(id) {
+            if let token { Keychain.write(Data(token.utf8), service: refreshService(id)) }
+            else { Keychain.delete(service: refreshService(id)) }
+        }
+    }
+
+    /// Call while holding the account's vault lock. The app and AutoFill exchange a rotating token one at a time.
+    static func refreshSession(_ client: VaultClient, for account: SavedAccount) async throws {
+        let token = try withStorageLock(account.id) {
+            guard load(account.id)?.protectedUserKey == account.protectedUserKey,
+                  let token = storedRefreshToken(account.id) else {
+                throw APIError.http(status: 401, message: String(localized: "Open Echo and sign in to this account again."))
+            }
+            return token
+        }
+        await client.restore(refreshToken: token)
+        let renewed = try await client.refreshAccessToken()
+        // Even if the requesting task was cancelled, retain a rotated token for the account that still owns it.
+        try withStorageLock(account.id) {
+            guard load(account.id)?.protectedUserKey == account.protectedUserKey,
+                  storedRefreshToken(account.id) == token else { throw CancellationError() }
+            if renewed != token {
+                guard Keychain.replaceExisting(Data(renewed.utf8), service: refreshService(account.id)) else {
+                    throw APIError.http(status: -1, message: String(localized: "Couldn't save the refreshed session on this Mac."))
+                }
+            }
+        }
+        try Task.checkCancellation()
+    }
+
+    // MARK: Cross-process vault access
+
+    /// Serialize account sync and AutoFill writes across processes without blocking the main thread while waiting.
+    /// The separate storage lock is held only for short file/Keychain operations, including sign-out.
+    @MainActor
+    static func withVaultLock<T>(_ id: String, _ work: @MainActor () async throws -> T) async throws -> T {
+        let fd = try lockDescriptor(id, kind: "vault")
+        defer { Darwin.close(fd) }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            guard errno == EWOULDBLOCK || errno == EINTR, ContinuousClock.now < deadline else {
+                throw APIError.http(status: -1, message: String(localized: "The vault is busy. Try again in a moment."))
+            }
+            try await Task.sleep(for: .milliseconds(80))
+        }
+        defer { flock(fd, LOCK_UN) }
+        try Task.checkCancellation()
+        return try await work()
+    }
+
+    private static func withStorageLock<T>(_ id: String, _ work: () throws -> T) throws -> T {
+        let fd = try lockDescriptor(id, kind: "storage")
+        defer { Darwin.close(fd) }
+        while flock(fd, LOCK_EX) != 0 {
+            guard errno == EINTR else { throw APIError.http(status: -1, message: nil) }
+        }
+        defer { flock(fd, LOCK_UN) }
+        return try work()
+    }
+
+    private static func lockDescriptor(_ id: String, kind: String) throws -> Int32 {
+        let locks = root.appending(path: ".locks", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: locks, withIntermediateDirectories: true)
+        let digest = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        // Never unlink these files while another process might hold the same inode.
+        let fd = Darwin.open(locks.appending(path: "\(digest)-\(kind).lock").path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { throw APIError.http(status: -1, message: nil) }
+        return fd
     }
 
     // MARK: Touch ID (Secure Enclave)
@@ -330,7 +422,7 @@ enum AccountStore {
 
     // MARK: AutoFill while the app is unlocked
 
-    /// While Triwarden has an account open, AutoFill (passwords, codes, passkeys) uses that account without asking
+    /// While Echo has an account open, AutoFill (passwords, codes, passkeys) uses that account without asking
     /// again: the app hands the user key to the extension through the shared data-protection Keychain (this Mac, this
     /// app's signature, only while the Mac is unlocked) and takes it back when the account locks. The expiry is a
     /// backstop for an app that quit without cleaning up; the app keeps pushing it forward while it stays open.
@@ -348,7 +440,7 @@ enum AccountStore {
     }
 
     private static func appSessionService(_ id: String) -> String {
-        "io.github.sinhong2011.triwarden.\(namespace).autofill-session.\(id)"
+        "com.spire.echo.\(namespace).autofill-session.\(id)"
     }
 
     /// The app has `id` open until `expires` (or until it locks it, whichever comes first).
@@ -535,7 +627,7 @@ enum AccountStore {
             try? fm.moveItem(at: old, to: target)
             save(SavedAccount(id: id, email: legacy.email, serverKind: legacy.serverKind, serverURL: legacy.serverURL,
                               kdf: legacy.kdf, protectedUserKey: legacy.protectedUserKey))
-            let oldService = "io.github.sinhong2011.triwarden.refresh"
+            let oldService = "com.spire.echo.refresh"
             if let token = Keychain.read(service: oldService) {
                 Keychain.write(token, service: refreshService(id))
                 Keychain.delete(service: oldService)
@@ -549,7 +641,7 @@ enum AccountStore {
 /// moved over on first read.
 enum Keychain {
     /// Keychain Sharing group of the app and its AutoFill extension.
-    static let accessGroup = "FX3VR69P5K.io.github.sinhong2011.triwarden.shared"
+    static let accessGroup = "8G65UZY233.com.spire.echo.shared"
 
     private static func base(_ service: String, shared: Bool) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
@@ -587,6 +679,18 @@ enum Keychain {
     static func write(_ data: Data, service: String) {
         delete(service: service)
         if !add(data, service, shared: true) { add(data, service, shared: false) }
+    }
+
+    /// Update a rotated token in place, so an unsuccessful keychain write cannot first delete the stored value.
+    static func replaceExisting(_ data: Data, service: String) -> Bool {
+        let attributes = [kSecValueData as String: data] as CFDictionary
+        // Ad hoc builds may have no access-group entitlement at all. Use the store that actually contains the item,
+        // including the file-keychain fallback, and never replace a different item after a failed update.
+        if copy(service, shared: true) != nil {
+            return SecItemUpdate(base(service, shared: true) as CFDictionary, attributes) == errSecSuccess
+        }
+        guard copy(service, shared: false) != nil else { return false }
+        return SecItemUpdate(base(service, shared: false) as CFDictionary, attributes) == errSecSuccess
     }
 
     /// Shared keychain only, never the login-keychain fallback, and only readable while the Mac is unlocked:

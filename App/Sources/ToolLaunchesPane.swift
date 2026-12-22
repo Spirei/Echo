@@ -335,7 +335,7 @@ struct ToolLaunchesPane: View {
                 }
                 .accessibilityIdentifier("copyToolLaunchCommand")
                 .accessibilityLabel("Copy Launch for \(entry.profile.title)")
-                Text("Paste into any terminal. Triwarden asks you to approve, then starts the tool in \(entry.folder) with its keys.")
+                Text("Paste into any terminal. Echo asks you to approve, then starts the tool in \(entry.folder) with its keys.")
                     .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Divider().opacity(0.4)
                 HStack(alignment: .center, spacing: 12) {
@@ -539,7 +539,7 @@ struct ToolLaunchesPane: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Image(systemName: "terminal").font(.system(size: 26, weight: .light)).foregroundStyle(.secondary)
                     Text("Start your tools with keys from your vault").font(.system(size: 20, weight: .semibold))
-                    Text("Keep API keys out of plain .env files. Triwarden asks you to approve each launch, then gives the keys only to the tool you chose.")
+                    Text("Keep API keys out of plain .env files. Echo asks you to approve each launch, then gives the keys only to the tool you chose.")
                         .font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(spacing: 10) {

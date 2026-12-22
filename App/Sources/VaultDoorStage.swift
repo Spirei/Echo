@@ -43,7 +43,7 @@ struct VaultDoorStage: View {
     }
 
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @Environment(\.vaultDoorFrozen) private var frozen
     @Environment(\.gatePassing) private var gatePassing
     /// Opt-in: the door drifts while it waits. Off (the default), it's still art; typing still turns the tumblers.
@@ -819,12 +819,12 @@ struct LoginDoorStage: View {
                 .overlay(alignment: .trailing) { Rectangle().fill(Color.primary.opacity(dark ? 0.08 : 0.06)).frame(width: 1) }
             // The welcome: the app's icon, its name and promise, and what it keeps — centred, quiet.
             VStack(alignment: .leading, spacing: 0) {
-                Image(nsImage: BrandIcon.image)
+                Image(nsImage: ApplicationArtwork.shared.image)
                     .resizable().interpolation(.high)
                     .frame(width: 96, height: 96)
                     .shadow(color: .black.opacity(dark ? 0.45 : 0.18), radius: 18, y: 10)
                     .padding(.bottom, 22)
-                Text(verbatim: "Triwarden")
+                Text(verbatim: "Echo")
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(ink.opacity(0.6))
                     .padding(.bottom, 6)
                 Text("Every login,\nbehind one door.")

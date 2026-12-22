@@ -1,6 +1,6 @@
 import AppKit
 
-/// Keeps Triwarden's windows out of screen sharing, recordings and screenshots (Settings › Security › Privacy), so a
+/// Keeps Echo's windows out of screen sharing, recordings and screenshots (Settings › Security › Privacy), so a
 /// revealed password doesn't go out with a video call.
 @MainActor
 enum CaptureShield {

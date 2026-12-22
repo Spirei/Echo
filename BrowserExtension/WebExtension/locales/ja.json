@@ -1,20 +1,20 @@
 {
-  "extName": "Triwarden",
+  "extName": "Echo",
   "locale": "ja",
-  "extDescription": "Triwarden の保管庫からログイン情報を入力・保存します。入力時はアプリで Touch ID を求めます。",
+  "extDescription": "Echo の保管庫からログイン情報を入力・保存します。入力時はアプリで Touch ID を求めます。",
   "cmdFillLogin": "このページのログインまたはワンタイムコードを入力",
 
-  "noAnswer": "Triwarden から応答がありません。",
-  "unavailable": "Triwarden を利用できません。",
+  "noAnswer": "Echo から応答がありません。",
+  "unavailable": "Echo を利用できません。",
   "dismiss": "閉じる",
 
   "bridge": {
-    "appNotRunning": "Triwarden が起動していません — ブラウザ拡張機能を使うには Triwarden を開いてください。",
+    "appNotRunning": "Echo が起動していません — ブラウザ拡張機能を使うには Echo を開いてください。",
     "connectionDisabled": "この接続は「設定 › ブラウザ」または「デベロッパ」でオフになっています。"
   },
 
   "overlay": {
-    "fillWithTriwarden": "Triwarden で入力",
+    "fillWithEcho": "Echo で入力",
     "lookingForLogins": "ログインを検索中…",
     "noLogins": "このサイトのログインはありません。",
     "noLoginsShort": "このサイトのログインはありません",
@@ -28,7 +28,7 @@
     "hintFill": "入力",
     "hintClose": "閉じる",
     "codeValidFor": "コードはあと $1 秒有効",
-    "openToUnlock": "Triwarden を開く",
+    "openToUnlock": "Echo を開く",
     "codeCopied": "コードをコピーしました",
     "youSignInWith": "前回は$1でサインインしました",
     "signInCard": "サインイン方法"
@@ -43,7 +43,7 @@
 
   "gen": {
     "suggestPassword": "強いパスワードを提案",
-    "suggestPasswordAria": "Triwarden で強いパスワードを提案",
+    "suggestPasswordAria": "Echo で強いパスワードを提案",
     "suggestedPassword": "提案パスワード",
     "suggestedPassphrase": "提案パスフレーズ",
     "dragToMove": "ドラッグして移動",
@@ -81,11 +81,11 @@
     "increase": "$1を増やす",
     "yourEmails": "あなたのメールアドレス",
     "suggestUsername": "ユーザー名を提案",
-    "chooseEmailAria": "Triwarden でメールアドレスを選択",
-    "suggestUsernameAria": "Triwarden でユーザー名を提案",
+    "chooseEmailAria": "Echo でメールアドレスを選択",
+    "suggestUsernameAria": "Echo でユーザー名を提案",
     "lookingForEmails": "メールアドレスを検索中…",
-    "updateAppForNames": "ユーザー名とメールアドレスを提案するには Triwarden をアップデートしてください。",
-    "unlockForEmails": "メールアドレスを表示するには Triwarden のロックを解除してください。",
+    "updateAppForNames": "ユーザー名とメールアドレスを提案するには Echo をアップデートしてください。",
+    "unlockForEmails": "メールアドレスを表示するには Echo のロックを解除してください。",
     "privateAddress": "プライベートアドレス",
     "newUsername": "新しいユーザー名",
     "privateAddressDetail": "メールはいつもの受信箱に届きます",
@@ -99,11 +99,11 @@
     "updateFor": "「$1」のパスワードを更新しますか?",
     "noUsername": "ユーザー名なし",
     "rememberSignIn": "$1 でログインすることを覚えておきますか?",
-    "close": "閉じる(Triwarden に残す)",
+    "close": "閉じる(Echo に残す)",
     "notNow": "今はしない",
     "save": "保存",
     "update": "更新",
-    "saved": "Triwarden に保存しました。",
+    "saved": "Echo に保存しました。",
     "savedTo": "$1 に保存しました。",
     "toAccount": "保存先: $1",
     "chooseAccount": "保存先のアカウント",

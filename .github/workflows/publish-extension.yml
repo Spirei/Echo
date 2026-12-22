@@ -3,9 +3,9 @@ name: Publish browser extension
 # Submits the Chrome and Firefox builds of BrowserExtension/WebExtension to the Chrome Web Store and
 # Firefox Add-ons (AMO) for review. Run by hand: Actions › Publish browser extension › Run workflow.
 #
-# Builds the zips from an app release tag, with that tag's version (WXT reads TRIWARDEN_VERSION), so a store
+# Builds the zips from an app release tag, with that tag's version (WXT reads ECHO_VERSION), so a store
 # version is always a released app version. It is not run for every release: each store reviews every upload,
-# so publish only when the extension itself changed. Safari needs nothing here: it ships inside Triwarden.app.
+# so publish only when the extension itself changed. Safari needs nothing here: it ships inside Echo.app.
 #
 # After a real submission (not a dry run) the zips it sent are attached to that GitHub release, as the record of
 # what each store received. People install from the stores; the release page's footer links them.
@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: App release to submit, e.g. v0.11.0
+        description: App release to submit, e.g. echo-v0.1.0
         required: true
       dry_run:
         description: Check the store credentials and the zips, but upload nothing
@@ -61,10 +61,10 @@ jobs:
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version tag: $TAG"; exit 1; }
+          [[ $TAG =~ ^echo-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version tag: $TAG"; exit 1; }
           # Submit only released versions: the zips are attached to this release afterwards.
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null || { echo "no GitHub release $TAG"; exit 1; }
-          echo "TRIWARDEN_VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          echo "ECHO_VERSION=${TAG#echo-v}" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           version: 12
@@ -81,7 +81,7 @@ jobs:
           pnpm zip
           pnpm zip:firefox
           ls -l .output/*.zip
-          ls .output/triwarden-extension-"$TRIWARDEN_VERSION"-chrome.zip  # the zips carry the tag's version
+          ls .output/echo-extension-"$ECHO_VERSION"-chrome.zip  # the zips carry the tag's version
 
       - name: Submit
         env:
@@ -97,13 +97,13 @@ jobs:
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
         run: |
-          version=$TRIWARDEN_VERSION
+          version=$ECHO_VERSION
           args=()
           [[ $DRY_RUN == true ]] && args+=(--dry-run)
-          [[ $CHROME == true ]] && args+=(--chrome-zip ".output/triwarden-extension-${version}-chrome.zip")
+          [[ $CHROME == true ]] && args+=(--chrome-zip ".output/echo-extension-${version}-chrome.zip")
           if [[ $FIREFOX == true ]]; then
-            args+=(--firefox-zip ".output/triwarden-extension-${version}-firefox.zip"
-                   --firefox-sources-zip ".output/triwarden-extension-${version}-sources.zip")
+            args+=(--firefox-zip ".output/echo-extension-${version}-firefox.zip"
+                   --firefox-sources-zip ".output/echo-extension-${version}-sources.zip")
           fi
           [[ ${#args[@]} -gt 0 ]] || { echo "Pick at least one store."; exit 1; }
           pnpm exec wxt submit "${args[@]}"
@@ -117,8 +117,8 @@ jobs:
           FIREFOX: ${{ inputs.firefox }}
         run: |
           files=()
-          [[ $CHROME == true ]] && files+=(".output/triwarden-extension-${TRIWARDEN_VERSION}-chrome.zip")
-          [[ $FIREFOX == true ]] && files+=(".output/triwarden-extension-${TRIWARDEN_VERSION}-firefox.zip"
-                                            ".output/triwarden-extension-${TRIWARDEN_VERSION}-sources.zip")
+          [[ $CHROME == true ]] && files+=(".output/echo-extension-${ECHO_VERSION}-chrome.zip")
+          [[ $FIREFOX == true ]] && files+=(".output/echo-extension-${ECHO_VERSION}-firefox.zip"
+                                            ".output/echo-extension-${ECHO_VERSION}-sources.zip")
           gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           printf 'Attached to %s: %s\n' "$TAG" "${files[*]##*/}"

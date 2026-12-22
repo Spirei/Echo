@@ -8,7 +8,7 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Triwarden"
+            "value": "Echo"
           }
         }
       },
@@ -21,7 +21,7 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "TriwardenSafari"
+            "value": "EchoSafari"
           }
         }
       },
@@ -34,67 +34,67 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Fill and save logins from your Triwarden vault."
+            "value": "Fill and save logins from your Echo vault."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logins aus deinem Triwarden-Tresor ausfüllen und speichern."
+            "value": "Logins aus deinem Echo-Tresor ausfüllen und speichern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rellena y guarda inicios de sesión de tu caja fuerte de Triwarden."
+            "value": "Rellena y guarda inicios de sesión de tu caja fuerte de Echo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remplissez et enregistrez les identifiants de votre coffre Triwarden."
+            "value": "Remplissez et enregistrez les identifiants de votre coffre Echo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triwarden の保管庫からログインを入力・保存します。"
+            "value": "Echo の保管庫からログインを入力・保存します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triwarden 보관함의 로그인을 채우고 저장합니다."
+            "value": "Echo 보관함의 로그인을 채우고 저장합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wypełniaj i zapisuj loginy z sejfu Triwarden."
+            "value": "Wypełniaj i zapisuj loginy z sejfu Echo."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "กรอกและบันทึกข้อมูลเข้าสู่ระบบจากห้องนิรภัย Triwarden ของคุณ"
+            "value": "กรอกและบันทึกข้อมูลเข้าสู่ระบบจากห้องนิรภัย Echo ของคุณ"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "由你嘅 Triwarden 保險庫填入同儲存登入資料。"
+            "value": "由你嘅 Echo 保險庫填入同儲存登入資料。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从你的 Triwarden 保险库填充和保存登录信息。"
+            "value": "从你的 Echo 保险库填充和保存登录信息。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "從你的 Triwarden 保險庫填入及儲存登入資料。"
+            "value": "從你的 Echo 保險庫填入及儲存登入資料。"
           }
         }
       }

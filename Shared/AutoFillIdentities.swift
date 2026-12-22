@@ -42,66 +42,161 @@ enum AutoFillIdentities {
         return accounts.count == 1 ? accounts.first : nil
     }
 
-    /// `equivalents`: a login is also suggested on the domains that share its sign-in (google.com → youtube.com).
-    static func publish(_ items: [VaultItem], equivalents: EquivalentDomains = .none) {
-        guard isEnabled else { return }
-        let identities = identities(for: items, equivalents: equivalents)
-        Task { await replaceSystemIdentities(with: identities) }
-    }
+    /// Keep only public identity metadata in the comparison cache, never the decrypted vault.
+    private enum Entry: Hashable, Sendable {
+        case password(site: String, username: String, itemID: String)
+        case code(site: String, label: String, itemID: String)
+        case passkey(rp: String, username: String, credentialID: Data, userHandle: Data, accountID: String, itemID: String)
 
-    /// Extensions can be terminated as soon as they complete their request. Await the identity-store update there so
-    /// a newly saved passkey is available to the very next Safari / system AutoFill request.
-    static func publishAndWait(_ items: [VaultItem], equivalents: EquivalentDomains = .none) async {
-        guard isEnabled else { return }
-        let identities = identities(for: items, equivalents: equivalents)
-        await replaceSystemIdentities(with: identities)
-    }
-
-    private static func identities(for items: [VaultItem], equivalents: EquivalentDomains) -> [any ASCredentialIdentity] {
-        let logins = items.filter { !$0.isDeleted && !$0.isArchived && $0.kind == .login }
-        var identities: [any ASCredentialIdentity] = logins.flatMap { item -> [any ASCredentialIdentity] in
-            guard item.password != nil else { return [] }
-            var sites = Set<String>()
-            for host in item.hosts {
-                sites.insert(host)
-                for related in equivalents.related(to: host) where !EquivalentDomains.within(host, related) {
-                    sites.insert(related)
-                }
-            }
-            return sites.sorted().map { site in
+        var identity: any ASCredentialIdentity {
+            switch self {
+            case let .password(site, username, itemID):
                 ASPasswordCredentialIdentity(serviceIdentifier: ASCredentialServiceIdentifier(identifier: site, type: .domain),
-                                             user: item.username ?? "", recordIdentifier: item.id)
+                                             user: username, recordIdentifier: itemID)
+            case let .code(site, label, itemID):
+                ASOneTimeCodeCredentialIdentity(serviceIdentifier: ASCredentialServiceIdentifier(identifier: site, type: .domain),
+                                                label: label, recordIdentifier: itemID)
+            case let .passkey(rp, username, credentialID, userHandle, accountID, itemID):
+                ASPasskeyCredentialIdentity(relyingPartyIdentifier: rp, userName: username, credentialID: credentialID,
+                                             userHandle: userHandle, recordIdentifier: passkeyRecordIdentifier(accountID: accountID, itemID: itemID))
             }
         }
-        identities += logins.compactMap { item in
-            guard let host = item.hosts.first, item.totp != nil else { return nil }
-            return ASOneTimeCodeCredentialIdentity(serviceIdentifier: ASCredentialServiceIdentifier(identifier: host, type: .domain),
-                                                   label: item.name, recordIdentifier: item.id)
-        }
-        var passkeyIndex: [String: [PasskeyReference]] = [:]
-        identities += logins.flatMap { item in
-            item.passkeys.compactMap { pk -> ASPasskeyCredentialIdentity? in
-                guard let id = pk.rawId else { return nil }
-                let reference = PasskeyReference(accountID: item.accountId, itemID: item.id)
-                passkeyIndex[id.base64EncodedString(), default: []].append(reference)
-                return ASPasskeyCredentialIdentity(relyingPartyIdentifier: pk.rpId, userName: pk.userName ?? item.username ?? "",
-                                                   credentialID: id, userHandle: pk.rawUserHandle ?? Data(),
-                                                   recordIdentifier: passkeyRecordIdentifier(accountID: item.accountId, itemID: item.id))
-            }
-        }
-        if let data = try? JSONEncoder().encode(passkeyIndex) { try? data.write(to: passkeyIndexURL, options: .atomic) }
-        return identities
     }
 
-    private static func replaceSystemIdentities(with identities: [any ASCredentialIdentity]) async {
-        let store = ASCredentialIdentityStore.shared
-        guard await store.state().isEnabled else { return }
-        try? await store.replaceCredentialIdentities(identities)
+    private enum Update {
+        case replace([VaultItem], EquivalentDomains, force: Bool)
+        case clear
     }
 
+    @MainActor private static var pending: Update?
+    @MainActor private static var worker: Task<Void, Never>?
+    @MainActor private static var applied: Set<Entry>?
+
+    /// Coalesce redraws/activations into one publication and skip an identical set of credential identities.
+    @MainActor
+    static func publish(_ items: [VaultItem], equivalents: EquivalentDomains = .none, force: Bool = false) {
+        guard isEnabled else { return }
+        enqueue(.replace(items, equivalents, force: force))
+    }
+
+    @MainActor
     static func clear() {
         guard isEnabled else { return }
-        try? FileManager.default.removeItem(at: passkeyIndexURL)
-        Task { try? await ASCredentialIdentityStore.shared.removeAllCredentialIdentities() }
+        enqueue(.clear)
+    }
+
+    @MainActor
+    private static func enqueue(_ update: Update) {
+        pending = update
+        guard worker == nil else { return }
+        worker = Task {
+            while let update = pending {
+                pending = nil
+                switch update {
+                case let .replace(items, equivalents, force):
+                    let entries = await Task.detached(priority: .utility) { Self.entries(for: items, equivalents: equivalents) }.value
+                    // If another vault snapshot arrived during preparation, publish the newer one instead.
+                    guard pending == nil else { continue }
+                    do {
+                        try await AccountStore.withVaultLock("autofill-identity-store") {
+                            let store = ASCredentialIdentityStore.shared
+                            let enabled = await store.state().isEnabled
+                            guard pending == nil else { return }
+                            if !enabled {
+                                writeIndex(passkeyIndex(for: entries))
+                                applied = nil
+                                return
+                            }
+                            guard force || applied != entries else { return }
+                            try await store.replaceCredentialIdentities(entries.map(\.identity))
+                            writeIndex(passkeyIndex(for: entries))
+                            applied = entries
+                        }
+                    } catch { applied = nil }
+                case .clear:
+                    do {
+                        try await AccountStore.withVaultLock("autofill-identity-store") {
+                            try? FileManager.default.removeItem(at: passkeyIndexURL)
+                            try await ASCredentialIdentityStore.shared.removeAllCredentialIdentities()
+                        }
+                    } catch { /* Retry on the next publication. */ }
+                    applied = nil
+                }
+            }
+            worker = nil
+        }
+    }
+
+    /// Extensions can be terminated as soon as they complete. Update the saved account's identities incrementally
+    /// when supported, so saving a passkey from an extension doesn't discard other accounts' system suggestions.
+    @MainActor
+    static func publishAndWait(previous: DecodedVault, current: DecodedVault, allOpened: [VaultItem],
+                               accountID: String, equivalents: EquivalentDomains) async {
+        guard isEnabled else { return }
+        let snapshots = await Task.detached(priority: .utility) {
+            (entries(for: previous.items, equivalents: previous.equivalents),
+             entries(for: current.items, equivalents: current.equivalents),
+             entries(for: allOpened, equivalents: equivalents))
+        }.value
+        do {
+            try await AccountStore.withVaultLock("autofill-identity-store") {
+                let store = ASCredentialIdentityStore.shared
+                let state = await store.state()
+                if state.supportsIncrementalUpdates {
+                    if state.isEnabled {
+                        let removed = snapshots.0.subtracting(snapshots.1)
+                        if !removed.isEmpty { try await store.removeCredentialIdentities(removed.map(\.identity)) }
+                        if !snapshots.1.isEmpty { try await store.saveCredentialIdentities(snapshots.1.map(\.identity)) }
+                    }
+                    var index = (try? JSONDecoder().decode([String: [PasskeyReference]].self,
+                                                            from: Data(contentsOf: passkeyIndexURL))) ?? [:]
+                    index = index.compactMapValues { references in
+                        let remaining = references.filter { $0.accountID != accountID }
+                        return remaining.isEmpty ? nil : remaining
+                    }
+                    for (credential, references) in passkeyIndex(for: snapshots.1) { index[credential, default: []] += references }
+                    writeIndex(index)
+                } else {
+                    if state.isEnabled { try await store.replaceCredentialIdentities(snapshots.2.map(\.identity)) }
+                    writeIndex(passkeyIndex(for: snapshots.2))
+                }
+            }
+        } catch { /* The server and validated encrypted cache already contain the credential. */ }
+    }
+
+    private static func entries(for items: [VaultItem], equivalents: EquivalentDomains) -> Set<Entry> {
+        var entries = Set<Entry>()
+        for item in items where !item.isDeleted && !item.isArchived && item.kind == .login {
+            let hosts = item.defaultSuggestionHosts
+            if item.password != nil {
+                for host in hosts {
+                    entries.insert(.password(site: host, username: item.username ?? "", itemID: item.id))
+                    for related in equivalents.related(to: host) where !EquivalentDomains.within(host, related) {
+                        entries.insert(.password(site: related, username: item.username ?? "", itemID: item.id))
+                    }
+                }
+            }
+            if let host = hosts.first, item.totp != nil {
+                entries.insert(.code(site: host, label: item.name, itemID: item.id))
+            }
+            for passkey in item.passkeys {
+                guard let id = passkey.rawId else { continue }
+                entries.insert(.passkey(rp: passkey.rpId, username: passkey.userName ?? item.username ?? "", credentialID: id,
+                                        userHandle: passkey.rawUserHandle ?? Data(), accountID: item.accountId, itemID: item.id))
+            }
+        }
+        return entries
+    }
+
+    private static func passkeyIndex(for entries: Set<Entry>) -> [String: [PasskeyReference]] {
+        var index: [String: [PasskeyReference]] = [:]
+        for case let .passkey(_, _, credentialID, _, accountID, itemID) in entries {
+            index[credentialID.base64EncodedString(), default: []].append(PasskeyReference(accountID: accountID, itemID: itemID))
+        }
+        return index
+    }
+
+    private static func writeIndex(_ index: [String: [PasskeyReference]]) {
+        if let data = try? JSONEncoder().encode(index) { try? data.write(to: passkeyIndexURL, options: .atomic) }
     }
 }

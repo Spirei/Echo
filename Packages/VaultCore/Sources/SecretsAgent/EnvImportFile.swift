@@ -51,7 +51,7 @@ public struct EnvImportFile: Sendable, CustomStringConvertible, CustomDebugStrin
                 problem = "This value uses unsupported syntax. Use a single-line literal value."
             } else if value?.isEmpty == true {
                 problem = "This value is empty."
-            } else if value?.hasPrefix("triwarden://vault/") == true {
+            } else if value.map(EnvReferenceFile.hasReferencePrefix) == true {
                 problem = "This value is already a vault reference."
             } else if (value?.utf8.count ?? 0) > 32_768 {
                 problem = "This value exceeds 32 KiB."

@@ -149,7 +149,7 @@ struct ToolSetupGuide: View {
                                     note: "Choose an API key from an unlocked account.") { sheet = .keyPicker }
                 }
                 disclosure("Try it with a practice key") {
-                    Text("No provider account or charges. The form fills in a dummy value named TRIWARDEN_TEST_KEY.")
+                    Text("No provider account or charges. The form fills in a dummy value named ECHO_TEST_KEY.")
                     Button("Save a Practice Key…") { practice = true; sheet = .newKey }.buttonStyle(.appSecondarySmall)
                 }
             }
@@ -158,7 +158,7 @@ struct ToolSetupGuide: View {
 
     private var toolStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            lead("Choose the program and project folder that should receive this key. Triwarden saves them together so you can launch the tool again later.")
+            lead("Choose the program and project folder that should receive this key. Echo saves them together so you can launch the tool again later.")
             VStack(alignment: .leading, spacing: 10) {
                 sectionLabel("Set up a tool")
                 Text("Choose a common tool or any installed program, then check its folder and key name.")
@@ -169,7 +169,7 @@ struct ToolSetupGuide: View {
             }
             toolSelection
             disclosure("What can I set up?") {
-                Text("Claude Code, Codex CLI, Gemini CLI, Aider, a web app, or a script can all be saved as tools. Triwarden provides the key using the variable name that program expects.")
+                Text("Claude Code, Codex CLI, Gemini CLI, Aider, a web app, or a script can all be saved as tools. Echo provides the key using the variable name that program expects.")
             }
             disclosure("Practice with Python") {
                 Text("Save this as check_key.py in a test folder. Choose Python script during setup and select the file.")
@@ -178,17 +178,17 @@ struct ToolSetupGuide: View {
                 }
                 Text("It checks the practice key without printing it.")
             }
-            footnote("Triwarden checks the program, not the project's scripts or plugins, so choose a folder you trust. A tool that's already running doesn't get new keys; start it again through Triwarden.")
+            footnote("Echo checks the program, not the project's scripts or plugins, so choose a folder you trust. A tool that's already running doesn't get new keys; start it again through Echo.")
         }
     }
 
     private var helperStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            lead("tw is the small command that lets your terminal ask Triwarden for keys. Install it once and every saved tool can use it.")
+            lead("tw is the small command that lets your terminal ask Echo for keys. Install it once and every saved tool can use it.")
             card {
                 switch helper {
                 case .installed?:
-                    status(symbol: "checkmark.circle.fill", tint: .green, title: "tw is installed", note: "It links to this copy of Triwarden.")
+                    status(symbol: "checkmark.circle.fill", tint: .green, title: "tw is installed", note: "It links to this copy of Echo.")
                 case nil:
                     HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Checking…").foregroundStyle(.secondary) }
                 default:
@@ -205,13 +205,13 @@ struct ToolSetupGuide: View {
                 }
             }
             if !profiles.isEmpty { toolSelection }
-            footnote("Triwarden never edits .zshrc or .bashrc. Move Triwarden to Applications first so tw keeps working.")
+            footnote("Echo never edits .zshrc or .bashrc. Move Echo to Applications first so tw keeps working.")
         }
     }
 
     private var launchStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            lead("Run the tool once through Triwarden to see the approval card and check that everything works.")
+            lead("Run the tool once through Echo to see the approval card and check that everything works.")
             toolSelection
             if let target, toolReady, helper == .installed {
                 card {
@@ -221,7 +221,7 @@ struct ToolSetupGuide: View {
                     }
                     Divider().opacity(0.4)
                     VStack(alignment: .leading, spacing: 10) {
-                        numbered(1, "Paste and run it. Keep Triwarden open and the account unlocked.")
+                        numbered(1, "Paste and run it. Keep Echo open and the account unlocked.")
                         numbered(2, "On the approval card, check the tool, folder, and keys.")
                         numbered(3, "Choose Once for this first test, then confirm with Touch ID or your password.")
                         numbered(4, "Watch the tool's output to see that it started.")
@@ -237,7 +237,7 @@ struct ToolSetupGuide: View {
                 }
             }
             disclosure("If the launch doesn't work") {
-                Text("No approval card: check that tw is installed and Triwarden is open.")
+                Text("No approval card: check that tw is installed and Echo is open.")
                 Text("Account locked or sync failed: unlock or reconnect, then run it again.")
                 Text("Missing key: open the tool in Secrets and choose the key again.")
                 Text("Provider error: check the key in your provider account. Never paste key values into a report.")
@@ -275,7 +275,7 @@ struct ToolSetupGuide: View {
                 Spacer()
                 if target != nil {
                     Button("Save .env References…") { sheet = .export }.buttonStyle(.appSecondarySmall)
-                        .help(Text("Writes .env.triwarden with references, not values. Use it with tw, not an ordinary dotenv loader."))
+                        .help(Text("Writes .env.echo with references, not values. Use it with tw, not an ordinary dotenv loader."))
                 }
             }
             footnote("The program gets the real keys and can keep or send them. Locking or ending access stops future launches, not keys a program already has.")
@@ -441,7 +441,7 @@ struct ToolSetupGuide: View {
     }
     private var newKeyPrefill: EditItemSheet.Prefill {
         var value = EditItemSheet.Prefill(); value.apiKey = true
-        if practice { value.name = String(localized: "Triwarden practice key"); value.practiceAPIKey = true }
+        if practice { value.name = String(localized: "Echo practice key"); value.practiceAPIKey = true }
         return value
     }
     private func saved(_ profile: SecretsProfile) { selectedTool = profile.name; launchConfirmed = false; step = .helper }
@@ -453,7 +453,7 @@ struct ToolSetupGuide: View {
         do { model.copyPlain(try SavedToolCommands.launch(profile)); copied = true }
         catch { self.error = error.localizedDescription }
     }
-    private static let practiceScript = "import os\nassert os.environ.get(\"TRIWARDEN_TEST_KEY\") == \"triwarden-preview-only\"\nprint(\"Key available\")\n"
+    private static let practiceScript = "import os\nassert os.environ.get(\"ECHO_TEST_KEY\") == \"triwarden-preview-only\"\nprint(\"Key available\")\n"
 }
 
 private extension ToolGuide.Step {

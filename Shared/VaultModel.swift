@@ -4,8 +4,8 @@ import VaultwardenAPI
 
 // Shared by the app and the AutoFill extension.
 
-struct VaultItem: Identifiable, Hashable {
-    enum Kind: Int {
+struct VaultItem: Identifiable, Hashable, Sendable {
+    enum Kind: Int, Sendable {
         case unsupported = 0, login = 1, note = 2, card = 3, identity = 4, sshKey = 5
         case bankAccount = 6, driversLicense = 7, passport = 8
     }
@@ -28,6 +28,7 @@ struct VaultItem: Identifiable, Hashable {
     var uri: String?
     /// Every website on the login, in order.
     var uris: [String] = []
+    var websiteEntries: [WebsiteEntry] = []
     var favorite: Bool
     var hasPasskey = false
     var folderId: String?
@@ -68,10 +69,72 @@ struct VaultItem: Identifiable, Hashable {
         return []
     }
 
+    /// Use the first actual web address for artwork, even if an Android URI or
+    /// another non-web identifier appears first. Legacy records can have only a host.
+    var iconHost: String? {
+        let addresses = websites
+        if addresses.isEmpty { return host?.lowercased() }
+        return addresses.lazy.compactMap { address -> String? in
+            let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+            let candidate = trimmed.contains("://") ? trimmed : "https://" + trimmed
+            guard let url = URL(string: candidate), let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https", let host = url.host(), !host.isEmpty else { return nil }
+            return host.lowercased()
+        }.first
+    }
+
+    var websiteRules: [WebsiteEntry] {
+        websiteEntries.isEmpty ? websites.map { WebsiteEntry(uri: $0) } : websiteEntries
+    }
+
+    /// Match restricted URI rules only with the information available from the requesting app.
+    func matchesWebsite(host: String, url: URL? = nil, equivalents: EquivalentDomains) -> Bool {
+        if websiteRules.isEmpty {
+            return self.host.map { equivalents.matches(itemHost: $0, site: host) } ?? false
+        }
+        return websiteRules.contains { rule in
+            let address = rule.uri.contains("://") ? rule.uri : "https://" + rule.uri
+            let saved = URL(string: address)
+            switch rule.match {
+            case nil, 0:
+                return saved?.host().map { equivalents.matches(itemHost: $0, site: host) } ?? false
+            case 1:
+                guard saved?.host()?.lowercased() == host.lowercased() else { return false }
+                return saved?.port == nil || saved?.port == url?.port
+            case 2:
+                // A prefix must also stay on the saved host; never offer credentials to a lookalike domain.
+                return saved?.host()?.lowercased() == host.lowercased() && url?.absoluteString.hasPrefix(address) == true
+            case 3:
+                return url?.absoluteString == address
+            case 4:
+                guard let url else { return false }
+                return url.absoluteString.range(of: rule.uri, options: [.regularExpression, .caseInsensitive]) != nil
+            default:
+                return false
+            }
+        }
+    }
+
+    /// System domain-only suggestions cannot represent a path, regex or Never rule.
+    var defaultSuggestionHosts: [String] {
+        if websiteRules.isEmpty { return hosts }
+        return websiteRules.filter { $0.match == nil || $0.match == 0 }.compactMap {
+            URL(string: $0.uri.contains("://") ? $0.uri : "https://" + $0.uri)?.host()?.lowercased()
+        }
+    }
+
     /// The item's website as a URL to open or copy, adding https:// to a bare host. Nil when it has none.
     var websiteURL: URL? {
         guard let address = uri ?? host, !address.isEmpty else { return nil }
-        return URL(string: address.contains("://") ? address : "https://" + address)
+        return Self.webURL(address)
+    }
+
+    static func webURL(_ address: String) -> URL? {
+        guard !address.isEmpty,
+              let url = URL(string: address.contains("://") ? address : "https://" + address),
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              url.host() != nil else { return nil }
+        return url
     }
 
     /// Host of each website, for matching a page to this login.
@@ -106,26 +169,16 @@ struct VaultItem: Identifiable, Hashable {
         var url: String?
         /// Decrypts the file contents.
         var fileKey: SymmetricKeyPair
-        static func == (a: Self, b: Self) -> Bool { a.id == b.id && a.fileName == b.fileName && a.size == b.size }
         func hash(into h: inout Hasher) { h.combine(id) }
     }
 
-    /// Equal when everything shown is the same — not just the id: SwiftUI compares views' inputs with this, and an
-    /// id-only check made it skip redrawing after a favorite, archive or edit. (Hashing stays by id, for identity.)
-    static func == (a: Self, b: Self) -> Bool {
-        a.id == b.id && a.revised == b.revised && a.favorite == b.favorite && a.isDeleted == b.isDeleted
-            && a.archived == b.archived && a.name == b.name && a.username == b.username && a.password == b.password
-            && a.notes == b.notes && a.totpSecret == b.totpSecret && a.uri == b.uri && a.uris == b.uris && a.folderId == b.folderId
-            && a.folderName == b.folderName && a.organizationId == b.organizationId && a.collectionIds == b.collectionIds
-            && a.reprompt == b.reprompt && a.properties == b.properties && a.customFields == b.customFields
-            && a.attachments == b.attachments && a.passwordHistory == b.passwordHistory && a.passwordRevised == b.passwordRevised && a.deleted == b.deleted && a.reuseCount == b.reuseCount
-            && a.passkeys.map(\.credentialId) == b.passkeys.map(\.credentialId) && a.accountId == b.accountId
-    }
+    /// Synthesized equality includes every field, including URI match rules, passkey counters and attachment keys.
+    /// Hashing by ID remains useful for view identity.
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
 /// A folder, organization or collection shown in the sidebar.
-struct Grouping: Identifiable, Hashable {
+struct Grouping: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     var children: [Grouping] = []
@@ -143,7 +196,7 @@ extension Array where Element == Grouping {
     }
 }
 
-struct ItemField: Hashable, Identifiable {
+struct ItemField: Hashable, Identifiable, Sendable {
     /// Unique among an item's fields so two custom fields with the same name can both render.
     var id: String
     let label: String
@@ -215,7 +268,7 @@ extension String {
 
 /// A decrypted Send owned by one of the accounts.
 struct SendItem: Identifiable, Hashable, Sendable {
-    enum Kind: Sendable { case text, file }
+    enum Kind: Sendable { case text, file, item }
     var id: String
     var accountId: String
     var accessId: String
@@ -226,11 +279,15 @@ struct SendItem: Identifiable, Hashable, Sendable {
     var hideText: Bool
     var fileName: String?
     var sizeName: String?
+    /// Decrypted fields for an Item Send (`type == 2`), unsealed from `send.data.data`.
+    var itemFields: [ItemField] = []
     /// Goes in the link's fragment; derives the Send key.
     var keyMaterial: Data
     var accessCount: Int
     var maxAccessCount: Int?
     var hasPassword: Bool
+    /// Vaultwarden 1.38 `authType`: 0 email, 1 password, 2 none. Older servers omit it; inferred from the hash.
+    var authType: Int = SendAuthType.none
     var hideEmail = false
     var disabled: Bool
     var deletionDate: Date?

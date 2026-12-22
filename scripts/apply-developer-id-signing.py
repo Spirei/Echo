@@ -41,7 +41,7 @@ def main() -> None:
     if not profiles:
         sys.exit("no bundle/profile lines")
 
-    project = Path("Triwarden.xcodeproj/project.pbxproj")
+    project = Path("Echo.xcodeproj/project.pbxproj")
     text = project.read_text()
     seen: set[str] = set()
 

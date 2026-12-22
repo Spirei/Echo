@@ -374,6 +374,7 @@ private struct SecuritySheet<Content: View>: View {
 }
 
 private struct AuthenticatorSetupSheet: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let session: AccountSession
     let done: () -> Void
@@ -391,9 +392,9 @@ private struct AuthenticatorSetupSheet: View {
             if let secret {
                 FormField(label: "Setup key") {
                     HStack {
-                        Text(verbatim: secret.chunked(4)).font(.system(size: 14, weight: .semibold, design: .monospaced)).textSelection(.enabled)
+                        Text(verbatim: secret.chunked(4)).font(.system(size: 14, weight: .semibold, design: .monospaced))
                         Spacer()
-                        Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(secret, forType: .string) }
+                        Button("Copy") { model.copy(secret, label: String(localized: "Setup key")) }
                             .buttonStyle(.appSecondarySmall)
                     }
                 }
@@ -476,6 +477,7 @@ private struct EmailTwoFactorSheet: View {
 }
 
 private struct RecoveryCodeSheet: View {
+    @Environment(AppModel.self) private var model
     let session: AccountSession
     @State private var password = ""
     @State private var code: String?
@@ -487,7 +489,12 @@ private struct RecoveryCodeSheet: View {
                       subtitle: "Write it down and keep it somewhere safe, away from this Mac.",
                       action: "Show", busy: busy, disabled: password.isEmpty || code != nil, error: error, submit: submit) {
             if let code {
-                Text(verbatim: code.chunked(4)).font(.system(size: 16, weight: .semibold, design: .monospaced)).textSelection(.enabled)
+                HStack {
+                    Text(verbatim: code.chunked(4)).font(.system(size: 16, weight: .semibold, design: .monospaced))
+                    Spacer()
+                    Button("Copy") { model.copy(code, label: String(localized: "Recovery code")) }
+                        .buttonStyle(.appSecondarySmall)
+                }
             } else {
                 FormField(label: "Master password") {
                     PasswordField(title: "Master password", text: $password, prompt: "Master password", onSubmit: submit)

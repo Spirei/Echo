@@ -6,8 +6,6 @@ import { m } from "../paraglide/messages.js";
 const PAGE = "privacy/";
 const t = m as unknown as Record<string, (p?: Record<string, string>) => string>;
 const links = {
-  stripe: SITE.stripePrivacy,
-  resend: SITE.resendPrivacy,
   github: SITE.githubPrivacy,
   fonts: SITE.googleFontsPrivacy,
   pwned: "https://haveibeenpwned.com/Passwords",
@@ -16,7 +14,7 @@ const links = {
   email: SITE.supportEmail,
   support: SITE.support,
 };
-const sections = [1, 2, 3, 4, 5, 8, 6, 7].map((n) => [t[`privacy_s${n}_t`](), t[`privacy_s${n}_b`](links)]);
+const sections = [1, 2, 4, 5, 8].map((n) => [t[`privacy_s${n}_t`](), t[`privacy_s${n}_b`](links)]);
 ---
 <LegalShell
   page={PAGE}

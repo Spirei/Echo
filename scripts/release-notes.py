@@ -2,7 +2,7 @@
 """Release notes: written once from the pull requests merged since the last release, kept in the annotated tag.
 
     scripts/release-notes.py markdown v0.10.0 origin/main > notes.md   # the notes scripts/tag-release.sh puts in the tag
-    scripts/release-notes.py html notes.md > Triwarden-0.11.0.html    # what Sparkle's update window shows
+    scripts/release-notes.py html notes.md > Echo-0.11.0.html    # what Sparkle's update window shows
     scripts/release-notes.py --self-test
 
 Squash merges put each pull request's title on main as one first-parent commit, so the notes are those titles,
@@ -58,6 +58,25 @@ def markdown(since: str, until: str) -> str:
         ["git", "log", "--first-parent", "--format=%B%x00", f"{since}..{until}"], text=True
     )
     return entries([m for m in out.split("\0") if m.strip()])
+
+
+def changelog(text: str, version: str) -> str:
+    """Extract the exact Echo version entry, preserving subheadings."""
+    heading = re.compile(r"^##\s+" + re.escape(version) + r"(?:\s|$)")
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if line.startswith("# ") and index > 0:
+            break
+        if heading.match(line):
+            body = []
+            for entry in lines[index + 1:]:
+                if re.match(r"^#{1,2}\s", entry) or entry.strip() == "---":
+                    break
+                body.append(entry)
+            notes = "\n".join(body).strip()
+            if notes:
+                return notes
+    raise ValueError(f"No changelog entry for Echo {version}")
 
 
 # --- HTML for Sparkle ------------------------------------------------------------------------------------------------
@@ -173,6 +192,17 @@ def self_test() -> None:
     assert "<li><b>Sign up anywhere.</b> The generator is in every browser.</li>" in out, out
     print("PASS: hand-written ## headings and - bullets render too")
 
+    sample = "# Echo\n## 0.1.1 — 2026-12-24\n### Fixes\n- New\n## 0.1.0 — 2026-12-23\n- Initial\n---\n# Upstream\n## 0.1.0\n- Old\n## 9.9.9\n- Other upstream"
+    assert changelog(sample, "0.1.0") == "- Initial"
+    assert changelog(sample, "0.1.1") == "### Fixes\n- New"
+    try:
+        changelog(sample, "9.9.9")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("missing versions must fail")
+    print("PASS: exact Echo changelog extraction ignores earlier and upstream versions")
+
     assert EMPTY in page("")
     print("PASS: empty notes still render a line")
 
@@ -183,11 +213,16 @@ def main() -> None:
         self_test()
     elif len(args) == 3 and args[0] == "markdown":
         print(markdown(args[1], args[2]))
+    elif len(args) == 2 and args[0] == "changelog":
+        try:
+            print(changelog(sys.stdin.read(), args[1]))
+        except ValueError as error:
+            sys.exit(str(error))
     elif len(args) == 2 and args[0] == "html":
         with open(args[1], encoding="utf-8") as fh:
             print(page(fh.read()))
     else:
-        sys.exit("usage: release-notes.py markdown <since> <until> | html <notes.md> | --self-test")
+        sys.exit("usage: release-notes.py markdown <since> <until> | changelog <version> < CHANGELOG.md | html <notes.md> | --self-test")
 
 
 if __name__ == "__main__":

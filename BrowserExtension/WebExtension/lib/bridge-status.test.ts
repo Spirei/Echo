@@ -10,7 +10,7 @@ describe('isBridgeDown', () => {
   });
 
   it('flags structured app_not_running / connection_disabled codes', () => {
-    expect(isBridgeDown({ ok: false, code: 'app_not_running', error: 'open Triwarden' })).toBe(true);
+    expect(isBridgeDown({ ok: false, code: 'app_not_running', error: 'open Echo' })).toBe(true);
     expect(isBridgeDown({ ok: false, code: 'connection_disabled', error: 'Settings' })).toBe(true);
   });
 
@@ -18,7 +18,7 @@ describe('isBridgeDown', () => {
     expect(
       isBridgeDown({
         ok: false,
-        error: "Triwarden isn't running — open Triwarden to use the browser extension.",
+        error: "Echo isn't running — open Echo to use the browser extension.",
       }),
     ).toBe(true);
     expect(

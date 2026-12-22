@@ -66,11 +66,6 @@ Homebrew users can update with `brew upgrade --cask triwarden`.
 **Offline:** you can unlock and read the encrypted vault saved on this Mac. Creating, editing, importing and deleting
 items require a connection to the account's server; changes are not queued for later.
 
-**Official builds and payment:** personal use can continue without a paid key, with all features available and no time limit.
-After about 30 days, an unregistered official build may show a purchase reminder at launch, at most once a week.
-A one-time paid key removes the reminder and covers one person on all their Macs. Using an official build with work
-accounts requires one paid key per person. See [paid license terms](docs/LICENSE-TERMS.md). Source builds retain the GPL rights described below.
-
 ## Features
 
 **Your vault, natively**
@@ -193,22 +188,20 @@ xcode-select --install                 # command-line tools, if you haven't alre
 brew install xcodegen node pnpm
 ```
 
-**Build the latest release** (not `main`, which may contain unreleased work):
+**Build Echo** from your Echo checkout:
 
 ```bash
-git clone https://github.com/sinhong2011/triwarden.git
-cd triwarden
-git checkout "$(git describe --tags --abbrev=0)"   # newest release tag, e.g. v0.15.0
-make run                                           # generate the project, build and open the app
+cd Echo
+make version
+make run   # generate the project, build and open the app
 ```
 
 The first build downloads Swift packages and takes a few minutes. The app is at
-`build/Build/Products/Debug/Triwarden.app`.
+`build/Build/Products/Debug/Echo.app`.
 
-**Check what you built.** Open **Settings › About**. Under **Updates** you should see the release version and the
-exact source, for example `v0.15.0`, with *Built from source*. A source build never offers to update itself, so it
-can't be replaced by a download you didn't check. To update, run `git fetch --tags`, check out the new tag, and
-`make run` again.
+**Check what you built.** Open **Settings › About** to see the Echo version, build number and source revision.
+Local builds use the version declared in `project.yml`. Echo release tags use `echo-vX.Y.Z`.
+Source builds keep automatic updates disabled. Update the Echo checkout and run `make run` again.
 
 **Signing.** Without the maintainer's Apple team, `make` signs the app for this Mac only (ad-hoc, `SIGNING=adhoc`).
 The app itself (vault, sync, editing, Watchtower, Send, import/export, the SSH agent, the `tw` command) is meant to
@@ -224,7 +217,7 @@ change `DEVELOPMENT_TEAM`, the bundle identifiers and the App Group in `project.
   `sudo xcode-select -s /Applications/Xcode.app`.
 - **`requires macOS 26` / SDK errors** — the app needs the macOS 26 SDK from Xcode 26; older Xcode versions can't
   build it.
-- **Signing errors mentioning team `FX3VR69P5K`** — force an ad-hoc build with `make run SIGNING=adhoc`.
+- **Signing errors mentioning team `8G65UZY233`** — force an ad-hoc build with `make run SIGNING=adhoc`.
 - **macOS asks to let Triwarden use the login keychain** after a rebuild — each ad-hoc build has a new signature, so
   macOS asks again before it reads your saved sign-in. Choose **Always Allow**.
 - **The installed app opens instead of your build** — `make run` quits other copies first; if `/Applications`
@@ -290,7 +283,7 @@ See the [Terminal guide](docs/local-secrets-dx.md) for commands and [Local API c
 - **Off until you turn it on.** The SSH agent, the `tw` command, the browser extension, Auto-Type, update checks and
   API-key tools do nothing until enabled. Each local connection checks the other side's code signature.
 - **Verifiable.** Releases are built by GitHub Actions from tagged commits, signed with a Developer ID (team
-  `FX3VR69P5K`) and notarized by Apple. Updates carry an EdDSA signature the app checks before installing.
+  `8G65UZY233`) and notarized by Apple. Updates carry an EdDSA signature the app checks before installing.
 
 Read [How Triwarden keeps your vault safe](docs/security-overview.md) for the plain-language explanation, every
 network connection, the permissions macOS asks for, and how to verify your copy. [SECURITY.md](SECURITY.md) has the
@@ -303,9 +296,6 @@ Validation limits and remaining gaps are documented in
 [ACCESSIBILITY.md](ACCESSIBILITY.md). The app speaks English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski and ไทย.
 
 ## Support
-
-Email [support@triwarden.cc](mailto:support@triwarden.cc) for purchase or product questions. For bugs, open
-a [GitHub issue](https://github.com/sinhong2011/triwarden/issues); for security reports, see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

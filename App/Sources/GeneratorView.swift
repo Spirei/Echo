@@ -86,12 +86,10 @@ struct GeneratorView: View {
     private var page: some View {
         let wide = pageWidth >= 820
         return VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 16) {
-                Text("Generator").font(.system(size: 22, weight: .bold)).tracking(-0.3)
-                Spacer(minLength: 16)
-                modePicker.frame(maxWidth: 520)
-            }
-            .padding(.bottom, -8) // 10 pt to the result, like the vault page's search row to its list
+            modePicker
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, -8) // 10 pt to the result, like the vault page's search row to its list
             if mode == .ssh { sshHero } else { hero }
             (wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))) {
                 VStack(alignment: .leading, spacing: 16) {

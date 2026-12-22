@@ -1,5 +1,5 @@
 ---
-/** How Triwarden keeps a vault safe, for people deciding whether to trust it. The site version of
+/** How Echo keeps a vault safe, for people deciding whether to trust it. The site version of
     docs/security-overview.md; SECURITY.md stays the technical reference. Keep the three in step. */
 import LegalShell from "./LegalShell.astro";
 import Term from "./guide/Term.astro";
@@ -17,7 +17,7 @@ const links = {
   advisory: `${SITE.repo}/security/advisories/new`,
 };
 const section = (n: number) => [t[`secp_s${n}_t`](), t[`secp_s${n}_b`](links)] as const;
-const APP = "/Applications/Triwarden.app";
+const APP = "/Applications/Echo.app";
 ---
 <LegalShell
   page={PAGE}
@@ -47,7 +47,7 @@ const APP = "/Applications/Triwarden.app";
         <Term lines={[
           `codesign --verify --deep --strict --verbose=2 ${APP}`,
           `codesign -dv ${APP} 2>&1 | grep TeamIdentifier`,
-          { out: "TeamIdentifier=FX3VR69P5K" },
+          { out: "TeamIdentifier=8G65UZY233" },
           `spctl --assess --type execute --verbose ${APP}`,
           { out: `${APP}: accepted` },
           { out: "source=Notarized Developer ID" },
@@ -62,7 +62,7 @@ const APP = "/Applications/Triwarden.app";
       <div class="legal__term">
         <Term lines={[
           "brew install xcodegen node pnpm",
-          `git clone ${SITE.repo}.git && cd triwarden`,
+          `git clone ${SITE.repo}.git && cd echo`,
           "git checkout \"$(git describe --tags --abbrev=0)\"",
           "make run",
         ]} />

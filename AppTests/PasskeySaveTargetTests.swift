@@ -1,4 +1,6 @@
 import XCTest
+import TriCrypto
+import VaultwardenAPI
 
 final class PasskeySaveTargetTests: XCTestCase {
     private func login(_ id: String, user: String?, passkey: Bool = false) -> VaultItem {
@@ -31,4 +33,34 @@ final class PasskeySaveTargetTests: XCTestCase {
         XCTAssertNil(PasskeySaveTarget.suggested(userName: "me@example.com", among: [login("a", user: "me@example.com", passkey: true)]))
         XCTAssertNil(PasskeySaveTarget.suggested(userName: "", among: []))
     }
+
+    func testRetryRequiresTheSameCredentialAndPrivateKey() throws {
+        let credential = try Passkey.register(rpId: "example.com", userName: "test", userHandle: Data([1]),
+                                              clientDataHash: Data(repeating: 1, count: 32), algorithms: [-7]).credential
+        var saved = login("a", user: "test", passkey: true)
+        saved.passkeys = [credential]
+        XCTAssertEqual(PasskeySaveTarget.confirmedItem(for: credential, among: [saved])?.id, "a")
+        var different = credential
+        different.keyValue = "different-key"
+        XCTAssertNil(PasskeySaveTarget.confirmedItem(for: different, among: [saved]))
+        saved.isDeleted = true
+        XCTAssertNil(PasskeySaveTarget.confirmedItem(for: credential, among: [saved]))
+    }
+
+    func testNewPasskeyAndURLRuleAreNotHiddenByUnchangedRevision() throws {
+        let original = login("a", user: "test")
+        var current = original
+        current.websiteEntries = [WebsiteEntry(uri: "https://www.amazon.com", match: 5)]
+        XCTAssertNotEqual(original, current)
+        XCTAssertTrue(PasskeySaveTarget.canReplace(original: original, current: current))
+        let credential = try Passkey.register(rpId: "example.com", userName: "test", userHandle: Data([1]),
+                                              clientDataHash: Data(repeating: 1, count: 32), algorithms: [-7]).credential
+        current.hasPasskey = true
+        current.passkeys = [credential]
+        XCTAssertFalse(PasskeySaveTarget.canReplace(original: original, current: current))
+        var changedCounter = current
+        changedCounter.passkeys[0].counter += 1
+        XCTAssertNotEqual(current, changedCounter)
+    }
+
 }

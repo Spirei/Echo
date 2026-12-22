@@ -51,7 +51,7 @@ struct CLIProtocolTests {
     }
 
     @Test func lockedFailureHasAStableCode() throws {
-        let json = try object(.failure("The vault is locked. Unlock Triwarden first.", code: "vault_locked"))
+        let json = try object(.failure("The vault is locked. Unlock Echo first.", code: "vault_locked"))
         #expect(json["code"] as? String == "vault_locked")
     }
 
@@ -147,11 +147,11 @@ struct CLIProtocolTests {
 
 
     @Test func failureCarriesAnOptionalCode() throws {
-        let json = try object(.failure("Triwarden isn't running — open Triwarden to use the browser extension.",
+        let json = try object(.failure("Echo isn't running — open Echo to use the browser extension.",
                                        code: "app_not_running"))
         #expect(json["ok"] as? Bool == false)
         #expect(json["code"] as? String == "app_not_running")
-        #expect((json["error"] as? String)?.contains("open Triwarden") == true)
+        #expect((json["error"] as? String)?.contains("open Echo") == true)
         // Older clients that omit code still decode.
         let plain = try JSONDecoder().decode(CLIResponse.self, from: Data(#"{"ok":false,"error":"x"}"#.utf8))
         #expect(plain.code == nil)
@@ -161,7 +161,7 @@ struct CLIProtocolTests {
     @Test func unavailableMapsStaleSocketToAppNotRunning() {
         let reply = BridgeClient.unavailableResponse(errno: ECONNREFUSED, bridgeWanted: nil)
         #expect(reply.code == "app_not_running")
-        #expect(reply.error?.contains("open Triwarden") == true)
+        #expect(reply.error?.contains("open Echo") == true)
     }
 
     @Test func unavailableMapsWantedFlagToAppNotRunningEvenWithoutSocket() {

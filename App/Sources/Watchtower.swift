@@ -213,17 +213,7 @@ struct WatchtowerReport {
     /// http:// on a public host (local and private-network addresses are fine).
     static func isInsecure(_ uri: String) -> Bool {
         guard let url = URL(string: uri), url.scheme?.lowercased() == "http", let host = url.host()?.lowercased() else { return false }
-        if host == "localhost" || host.hasSuffix(".local") || host.hasSuffix(".lan") || host.hasSuffix(".home.arpa")
-            || host.hasSuffix(".internal") || !host.contains(".") { return false }
-        let octets = host.split(separator: ".").compactMap { Int($0) }
-        if octets.count == 4 {
-            switch (octets[0], octets[1]) {
-            case (10, _), (127, _), (192, 168), (169, 254): return false
-            case (172, 16...31): return false
-            default: return true
-            }
-        }
-        return true
+        return !ServerEnvironment.isLocalHost(host)
     }
 }
 
@@ -877,7 +867,7 @@ enum TwoFactorDirectory {
     static let source = URL(string: "https://api.2fa.directory/v3/totp.json")!
 
     private static var cacheURL: URL {
-        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "Triwarden")
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "Echo")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appending(path: "2fa-directory.json")
     }

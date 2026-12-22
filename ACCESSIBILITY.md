@@ -1,8 +1,7 @@
 # Accessibility
 
-Triwarden should work fully with VoiceOver, with the keyboard alone, and for people with low vision.
-If something gets in your way, please [open an issue](https://github.com/sinhong2011/triwarden/issues)
-with the `accessibility` label.
+Echo should work fully with VoiceOver, with the keyboard alone, and for people with low vision.
+If something gets in your way, report it to the Echo maintainer.
 
 ## VoiceOver
 

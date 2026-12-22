@@ -1,4 +1,4 @@
-# Triwarden browser extension
+# Echo browser extension
 
 WXT + Solid content/background scripts for Chrome, Firefox and Safari. The native app decides matches, Touch ID and saves; this package is the page UI and bridge relay.
 
@@ -12,6 +12,6 @@ Call `t('overlay.noLogins')` from `lib/i18n.ts` (falls back to English in Vitest
 
 ### Bridge errors
 
-When Triwarden is unreachable, the native host returns stable `code` values (`app_not_running`, `connection_disabled`) plus an English `error` string for logs. The extension **translates from `code`** so the Safari banner and overlay notes match the browser language. Other failures still show the app's `error` text (already localized to the app locale). See `lib/bridge-status.ts`.
+When Echo is unreachable, the native host returns stable `code` values (`app_not_running`, `connection_disabled`) plus an English `error` string for logs. The extension **translates from `code`** so the Safari banner and overlay notes match the browser language. Other failures still show the app's `error` text (already localized to the app locale). See `lib/bridge-status.ts`.
 
 Store listing copy for Chrome Web Store / Firefox Add-ons can reuse the same locale set in a separate upload step.

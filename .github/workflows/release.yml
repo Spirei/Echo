@@ -1,21 +1,21 @@
 name: Release
 
-# The tag is the release. scripts/tag-release.sh pushes an annotated vX.Y.Z tag on main whose message holds the
+# The tag is the release. scripts/tag-release.sh pushes an annotated echo-vX.Y.Z tag on main whose message holds the
 # release notes; this workflow then tests that commit again, signs, notarizes, creates the GitHub release with the
 # DMG, the zip, the Sparkle appcast (what the in-app updater reads) and the Homebrew cask, and pushes the cask to
-# sinhong2011/homebrew-tap (with a deploy key that can write to that repo only), and redeploys the website.
+# an explicitly configured Echo Homebrew tap (with a deploy key that can write to that repo only), and redeploys the website.
 # The version comes from the tag alone: release.sh stamps it into the app and its Safari extension. Chrome/Firefox
 # store zips are submitted separately for the same tag (Actions › Publish browser extension).
 run-name: ${{ format('Release {0}', github.event_name == 'push' && github.ref_name || inputs.tag) }}
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["echo-v*"]
   # Builds and uploads an existing tag again (e.g. after a failed build): Actions › Release › Run workflow.
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag to build, e.g. v0.11.0
+        description: Tag to build, e.g. echo-v0.1.0
         required: true
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: The tag is vX.Y.Z on main
+      - name: The tag is echo-vX.Y.Z on main
         id: source
         env:
           TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
@@ -83,13 +83,13 @@ jobs:
     steps:
       - name: Version
         run: |
-          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version tag: $TAG"; exit 1; }
-          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          [[ $TAG =~ ^echo-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version tag: $TAG"; exit 1; }
+          echo "VERSION=${TAG#echo-v}" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-          fetch-depth: 0 # build number = commit count
+          fetch-depth: 0 # verify the annotated release tag
 
       # checkout can leave the tag lightweight; fetch it again so its message (the release notes) is there.
       - name: Fetch the annotated tag
@@ -132,7 +132,7 @@ jobs:
       - name: Resolve packages (Sparkle tools)
         run: |
           xcodegen generate
-          xcodebuild -project Triwarden.xcodeproj -scheme Triwarden -derivedDataPath build -resolvePackageDependencies
+          xcodebuild -project Echo.xcodeproj -scheme Echo -derivedDataPath build -resolvePackageDependencies
           # In a fresh checkout Xcode adds the app's pins (Sparkle) to the local package's Package.resolved; that isn't
           # a source change, and release.sh wants a clean tree.
           git checkout -- Packages/VaultCore/Package.resolved
@@ -146,7 +146,9 @@ jobs:
         run: scripts/release.sh "$VERSION" --publish
 
       - name: Update the Homebrew tap
+        if: vars.ECHO_TAP != ''
         env:
+          ECHO_TAP: ${{ vars.ECHO_TAP }}
           TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
         run: |
           umask 077
@@ -154,16 +156,16 @@ jobs:
           # GitHub's published host key, pinned, so the push can't be redirected.
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/tap.key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
-          git clone --depth 1 git@github.com:sinhong2011/homebrew-tap.git "$RUNNER_TEMP/tap"
-          cp "dist/$VERSION/triwarden.rb" "$RUNNER_TEMP/tap/Casks/triwarden.rb"
+          git clone --depth 1 "git@github.com:$ECHO_TAP.git" "$RUNNER_TEMP/tap"
+          cp "dist/$VERSION/echo.rb" "$RUNNER_TEMP/tap/Casks/echo.rb"
           cd "$RUNNER_TEMP/tap"
-          git add Casks/triwarden.rb
+          git add Casks/echo.rb
           git diff --cached --quiet && { echo "cask unchanged"; exit 0; }
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "triwarden $VERSION"
+            commit -m "echo $VERSION"
           git push origin HEAD:main
 
-      # The release is published with Triwarden.dmg attached, so the site can bake in the new version now. Events
+      # The release is published with Echo.dmg attached, so the site can bake in the new version now. Events
       # from GITHUB_TOKEN start no workflows except workflow_dispatch, hence the explicit run.
       - name: Rebuild the website
         run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main

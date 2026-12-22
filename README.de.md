@@ -59,8 +59,6 @@ brew install --cask sinhong2011/tap/triwarden
 
 **Offline:** Du kannst den auf diesem Mac verschlüsselt gespeicherten Tresor entsperren und einsehen. Zum Erstellen, Bearbeiten, Importieren und Löschen von Einträgen ist eine Verbindung zum Server erforderlich. Änderungen werden nicht für eine spätere Übertragung vorgemerkt.
 
-**Offizielle Builds und kostenpflichtige Lizenz:** Für private Nutzung stehen alle Funktionen ohne kostenpflichtige Lizenz und ohne zeitliche Einschränkung zur Verfügung. Nach etwa 30 Tagen kann ein nicht registrierter offizieller Build beim Start eine Kauferinnerung anzeigen, höchstens einmal pro Woche. Eine einmalig erworbene Lizenz entfernt die Erinnerung und gilt für eine Person auf all ihren Macs. Die Nutzung eines offiziellen Builds mit geschäftlichen Konten erfordert eine kostenpflichtige Lizenz pro Person. Weitere Informationen findest du in den [Lizenzbedingungen](docs/LICENSE-TERMS.md). Für aus dem Quellcode erstellte Builds gelten die unten beschriebenen Rechte der GPL.
-
 ## Funktionen
 
 **Dein Tresor, nativ auf dem Mac**
@@ -129,8 +127,6 @@ Bei der Anmeldung mit Passwort und bei der Synchronisierung von V2-Konten prüft
 Triwarden bietet VoiceOver-Beschriftungen und Tastaturkurzbefehle und unterstützt die macOS-Einstellungen „Kontrast erhöhen“ und „Bewegung reduzieren“. Die App ist auf Englisch, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski und ไทย verfügbar. Bekannte Einschränkungen sind in [ACCESSIBILITY.md](ACCESSIBILITY.md) dokumentiert.
 
 ## Support und Mitarbeit
-
-Bei Fragen zum Kauf oder zum Produkt wende dich an [support@triwarden.cc](mailto:support@triwarden.cc). Fehler und Funktionswünsche kannst du als [GitHub-Issue](https://github.com/sinhong2011/triwarden/issues) melden. Issues und Pull Requests sind willkommen. Informationen zum Veröffentlichungsprozess findest du in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Lizenz
 

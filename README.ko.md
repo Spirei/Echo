@@ -60,8 +60,6 @@ brew install --cask sinhong2011/tap/triwarden
 
 **오프라인:** 이 Mac에 암호화되어 저장된 볼트는 오프라인에서도 잠금을 해제하고 읽을 수 있습니다. 항목 생성, 편집, 가져오기 및 삭제에는 서버 연결이 필요하며 변경 사항은 나중에 전송되도록 대기열에 저장되지 않습니다.
 
-**공식 빌드와 유료 라이선스:** 개인 용도에서는 유료 라이선스 없이도 모든 기능을 기간 제한 없이 사용할 수 있습니다. 등록하지 않은 공식 빌드는 약 30일이 지나면 실행할 때 구매 안내를 표시할 수 있으며, 많아야 일주일에 한 번입니다. 일회성 유료 라이선스를 등록하면 안내가 사라지고, 해당 사용자의 모든 Mac에 적용됩니다. 공식 빌드로 업무용 계정을 관리하려면 사용자 한 명당 유료 라이선스가 필요합니다. [유료 라이선스 약관](docs/LICENSE-TERMS.md)을 확인하세요.
-
 ## 기능
 
 **Mac 네이티브 볼트**
@@ -130,8 +128,6 @@ V2 계정에 마스터 암호로 로그인하거나 계정을 동기화할 때 T
 Triwarden은 VoiceOver 레이블, 키보드 단축키, 대비 증가 및 동작 줄이기를 지원합니다. English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski, ไทย를 사용할 수 있습니다. 알려진 제한 사항은 [ACCESSIBILITY.md](ACCESSIBILITY.md)에 설명되어 있습니다.
 
 ## 지원 및 기여
-
-구매 또는 제품 관련 문의는 [support@triwarden.cc](mailto:support@triwarden.cc)으로 보내 주세요. 버그 및 기능 제안은 [GitHub issue](https://github.com/sinhong2011/triwarden/issues)에 등록해 주세요. Issue와 Pull Request를 환영합니다. 릴리스 절차는 [docs/RELEASING.md](docs/RELEASING.md)를 참고하세요.
 
 ## 라이선스
 

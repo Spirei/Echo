@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.authentication-services.autofill-credential-provider</key>
+	<true/>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>8G65UZY233.com.spire.echo</string>
+	</array>
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.temporary-exception.apple-events</key>
+	<array>
+		<string>com.apple.Safari</string>
+		<string>com.apple.SafariTechnologyPreview</string>
+		<string>com.google.Chrome</string>
+		<string>com.google.Chrome.beta</string>
+		<string>com.google.Chrome.canary</string>
+		<string>com.google.chrome.for.testing</string>
+		<string>com.brave.Browser</string>
+		<string>com.microsoft.edgemac</string>
+		<string>company.thebrowser.Browser</string>
+		<string>company.thebrowser.dia</string>
+		<string>com.vivaldi.Vivaldi</string>
+		<string>org.chromium.Chromium</string>
+		<string>com.operasoftware.Opera</string>
+		<string>net.imput.helium</string>
+	</array>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spki</string>
+	</array>
+	<key>com.apple.security.temporary-exception.sbpl</key>
+	<array>
+		<string>(allow file-read-metadata (literal "/tmp") (literal "/private/tmp"))</string>
+		<string>(allow file-read* file-write* (regex "^/private/tmp/tw-[0-9]+-[0-9a-f]+$"))</string>
+		<string>(allow file-read* file-write* (regex "^/private/tmp/tw-[0-9]+-[0-9a-f]+/(cli|agent|run|autotype)[.]sock$"))</string>
+		<string>(allow network-bind (regex "^/private/tmp/tw-[0-9]+-[0-9a-f]+/(cli|agent|run|autotype)[.]sock$"))</string>
+		<string>(allow network-outbound (regex "^/private/tmp/tw-[0-9]+-[0-9a-f]+/(cli|agent|run|autotype)[.]sock$"))</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.spire.echo.shared</string>
+	</array>
+</dict>
+</plist>

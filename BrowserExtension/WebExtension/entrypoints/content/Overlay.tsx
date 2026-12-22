@@ -293,7 +293,7 @@ export default function Overlay() {
    *
    * Does not open the suggestion menu on focus. Safari and Chrome draw their system AutoFill panel under the field
    * in the browser/OS layer, which always covers our shadow UI — so focus stays icon-only. Click the mark beside
-   * the field or use the keyboard shortcut / right-click menu to open Triwarden's list (placed above the field
+   * the field or use the keyboard shortcut / right-click menu to open Echo's list (placed above the field
    * when possible). The mark sits just outside the field so it does not cover the value.
    */
   function offerFor(el: Element | null): boolean {
@@ -464,8 +464,8 @@ export default function Overlay() {
           <button
             class="key"
             type="button"
-            title={t('overlay.fillWithTriwarden')}
-            aria-label={t('overlay.fillWithTriwarden')}
+            title={t('overlay.fillWithEcho')}
+            aria-label={t('overlay.fillWithEcho')}
             style={place(target)}
             on:mousedown={(e) => e.preventDefault()}
             on:click={() => open(target)}

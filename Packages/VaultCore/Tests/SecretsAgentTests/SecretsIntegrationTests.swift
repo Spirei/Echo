@@ -49,7 +49,7 @@ struct SecretsIntegrationTests {
             try store.save(unrelated)
         }
         try store.save(p)
-        let references = root.appendingPathComponent(".env.triwarden")
+        let references = root.appendingPathComponent(".env.echo")
         if referenceFile {
             var fileProfile = p
             if staleReference { fileProfile.itemID = "not-the-saved-item" }

@@ -49,7 +49,7 @@ extension AppModel {
     func sendContextActions(_ send: SendItem) -> [ActionMenuEntry] {
         var rows: [ActionMenuEntry] = []
         if let link = sendLink(send) {
-            rows.append(ActionMenuEntry(title: String(localized: "Copy Link"), symbol: "link") { self.copyPlain(link.absoluteString) })
+            rows.append(ActionMenuEntry(title: String(localized: "Copy Link"), symbol: "link") { self.copy(link.absoluteString, label: String(localized: "Link")) })
             rows.append(ActionMenuEntry(title: String(localized: "Open Link"), symbol: "safari") { NSWorkspace.shared.open(link) })
         }
         if let text = send.text, !text.isEmpty {
@@ -61,7 +61,7 @@ extension AppModel {
         }
         if let notes = send.notes, !notes.isEmpty {
             rows.append(ActionMenuEntry(title: String(localized: "Copy Private Notes"), symbol: "note.text") {
-                self.copyPlain(notes)
+                self.copy(notes, label: String(localized: "Private Notes"))
             })
         }
         if let fileName = send.fileName, !fileName.isEmpty {
@@ -91,10 +91,13 @@ extension AppModel {
         if let notes = item.notes, !notes.isEmpty {
             rows.append(ActionMenuEntry(title: String(localized: "Copy Notes"), symbol: "note.text") { self.guarded(item) { self.copy(notes, label: String(localized: "Notes")) } })
         }
-        if let address = item.uri ?? item.host, !address.isEmpty,
-           let url = URL(string: address.contains("://") ? address : "https://" + address) {
-            rows.append(ActionMenuEntry(title: String(localized: "Open Website"), symbol: "safari", separatorBefore: true) { NSWorkspace.shared.open(url) })
-            rows.append(ActionMenuEntry(title: String(localized: "Copy Website"), symbol: "link") { self.copyPlain(url.absoluteString) })
+        if let address = item.uri ?? item.host, !address.isEmpty {
+            if let url = item.websiteURL {
+                rows.append(ActionMenuEntry(title: String(localized: "Open Website"), symbol: "safari", separatorBefore: true) { NSWorkspace.shared.open(url) })
+            }
+            rows.append(ActionMenuEntry(title: String(localized: "Copy Website"), symbol: "link") {
+                self.copy(item.websiteURL?.absoluteString ?? address, label: String(localized: "Website"))
+            })
         }
         if item.isDeleted {
             rows.append(ActionMenuEntry(title: String(localized: "Restore"), symbol: "arrow.uturn.backward", separatorBefore: true) { Task { await self.restore(item) } })

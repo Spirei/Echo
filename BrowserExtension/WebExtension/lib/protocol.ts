@@ -1,4 +1,4 @@
-/** What the Triwarden app answers (see CLIBridge.swift); the extension never decides anything itself. */
+/** What the Echo app answers (see CLIBridge.swift); the extension never decides anything itself. */
 /**
  * `totpPeriod` is set when the login has a one-time code: its period in seconds, enough to draw a countdown.
  * `icon` is the site's icon as base64 PNG, when the app has it. `code` is the current one-time code, only when asked

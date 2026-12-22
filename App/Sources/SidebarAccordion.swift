@@ -24,6 +24,8 @@ struct SidebarRow<Label: View>: View {
     var selected = false
     var dropTargeted = false
     var action: () -> Void = {}
+    var doubleAction: (() -> Void)? = nil
+    var editing = false
     @ViewBuilder let label: Label
 
     @State private var hovering = false
@@ -67,16 +69,21 @@ struct SidebarRow<Label: View>: View {
         .shadow(color: .black.opacity(selected ? (scheme == .dark ? 0.12 : 0.04) : 0), radius: 4, y: 2)
         .contentShape(.rect)
         .onHover { hovering = $0 }
-        .onTapGesture {
-            action()
-            if let expanded {
-                withAnimation(SidebarMotion.animation) { expanded.wrappedValue.toggle() }
-            }
-        }
+        .gesture(TapGesture(count: doubleAction == nil ? 1 : 2).exclusively(before: TapGesture())
+            .onEnded { result in
+                if case .first = result, let doubleAction {
+                    doubleAction()
+                } else {
+                    action()
+                    if let expanded {
+                        withAnimation(SidebarMotion.animation) { expanded.wrappedValue.toggle() }
+                    }
+                }
+            }, including: editing ? .subviews : .all)
         .animation(.easeOut(duration: 0.12), value: hovering)
         .animation(.easeOut(duration: 0.12), value: selected)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityElement(children: editing ? .contain : .combine)
+        .accessibilityAddTraits(editing ? [] : selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityValue(expanded.map { Text($0.wrappedValue ? "expanded" : "collapsed") } ?? Text(verbatim: ""))
     }
 }

@@ -38,18 +38,21 @@ struct FormHeader: View {
 
 /// A group of fields on a card.
 struct FormCard<Content: View>: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
     var title: LocalizedStringKey?
+    var spacing: CGFloat = 14
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: spacing) {
             if let title { Text(title).font(.system(size: 13, weight: .semibold)) }
             content
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.panelStrong, in: .rect(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
+        .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(pagePalette.border(in: themeScheme)))
     }
 }
 
@@ -243,6 +246,8 @@ struct SoftDateField: View {
 /// The calendar behind `SoftDateField`: a month at a time in the app's colours, and the time of day under it (a
 /// date picker alone has no time, and a Send's expiry is a moment, not a day).
 struct DateCalendar: View {
+    private var accentPreference = ButtonAccentPreference()
+    private var accent: ButtonAccent.Colors { accentPreference.colors }
     let label: LocalizedStringKey
     @Binding var date: Date
     let range: ClosedRange<Date>
@@ -326,9 +331,9 @@ struct DateCalendar: View {
         } label: {
             Text(verbatim: "\(calendar.component(.day, from: day))")
                 .font(.system(size: 12, weight: selected ? .semibold : .regular).monospacedDigit())
-                .foregroundStyle(selected ? Color.white : allowed ? Color.primary : Color.secondary.opacity(0.45))
+                .foregroundStyle(selected ? accent.ink : allowed ? Color.primary : Color.secondary.opacity(0.45))
                 .frame(maxWidth: .infinity).frame(height: 26)
-                .background(selected ? Color.brandButton : .clear, in: .rect(cornerRadius: 6, style: .continuous))
+                .background(selected ? accent.fill : .clear, in: .rect(cornerRadius: 6, style: .continuous))
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

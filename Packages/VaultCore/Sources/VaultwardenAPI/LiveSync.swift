@@ -32,15 +32,14 @@ public actor LiveSync {
         self.onChange = onChange
     }
 
+    public var isConnected: Bool { task != nil && pingTask != nil }
+
     public func start() async throws {
-        do {
-            try await connect(using: session)
-        } catch {
-            // Some HTTP proxies break WebSocket upgrades (notably plain ws:// on a LAN). Retry once direct.
-            let direct = URLSessionConfiguration.ephemeral
-            direct.connectionProxyDictionary = [:]
-            try await connect(using: URLSession(configuration: direct, delegate: session.delegate, delegateQueue: nil))
-        }
+        try Task.checkCancellation()
+        // Respect the system proxy. The periodic HTTP sync covers networks that do not support WebSockets.
+        try await connect(using: session)
+        try Task.checkCancellation()
+        guard task != nil else { throw CancellationError() }
         pingTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
@@ -61,17 +60,25 @@ public actor LiveSync {
 
     public func stop() {
         pingTask?.cancel()
+        pingTask = nil
         task?.cancel(with: .goingAway, reason: nil)
         task = nil
     }
 
     private func sendPing() async {
-        try? await task?.send(.data(Self.pingFrame))
+        guard let task else { return }
+        do { try await task.send(.data(Self.pingFrame)) }
+        catch {
+            if self.task === task { stop() }
+        }
     }
 
     private func receiveLoop() async {
         while let task {
-            guard let message = try? await task.receive() else { return }
+            guard let message = try? await task.receive() else {
+                if self.task === task { stop() }
+                return
+            }
             if case .data(let data) = message {
                 let changes = Self.changes(in: data)
                 if !changes.isEmpty { onChange(changes) }

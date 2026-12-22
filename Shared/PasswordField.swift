@@ -35,6 +35,45 @@ struct SoftFieldStyle: TextFieldStyle {
     }
 }
 
+/// Echo's visibility control: a light, rounded eye with a separated pupil and a clean diagonal slash.
+struct VisibilityGlyph: View {
+    let isVisible: Bool
+    var size: CGFloat = 19
+
+    var body: some View {
+        Canvas { context, canvas in
+            let scale = canvas.width / 24
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: x * scale, y: y * scale)
+            }
+            var outline = Path()
+            outline.move(to: point(1.7, 8.5))
+            outline.addCurve(to: point(12, 2), control1: point(4.3, 4.3), control2: point(7.8, 2))
+            outline.addCurve(to: point(22.3, 8.5), control1: point(16.2, 2), control2: point(19.7, 4.3))
+            outline.addCurve(to: point(12, 15), control1: point(19.7, 12.7), control2: point(16.2, 15))
+            outline.addCurve(to: point(1.7, 8.5), control1: point(7.8, 15), control2: point(4.3, 12.7))
+            outline.closeSubpath()
+            let iris = Path(ellipseIn: CGRect(x: 8.7 * scale, y: 5.2 * scale, width: 6.6 * scale, height: 6.6 * scale))
+            let line = StrokeStyle(lineWidth: 1.65 * scale, lineCap: .round, lineJoin: .round)
+            context.drawLayer { layer in
+                layer.stroke(outline, with: .foreground, style: line)
+                layer.stroke(iris, with: .foreground, style: line)
+                if isVisible {
+                    var slash = Path()
+                    slash.move(to: point(4, 1.5))
+                    slash.addLine(to: point(20, 15.5))
+                    var clear = layer
+                    clear.blendMode = .destinationOut
+                    clear.stroke(slash, with: .color(.black), style: StrokeStyle(lineWidth: 4.8 * scale, lineCap: .round))
+                    layer.stroke(slash, with: .foreground, style: line)
+                }
+            }
+        }
+        .frame(width: size, height: size * 17 / 24)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A password field with a show/hide button. Toggling keeps the cursor in the field.
 struct PasswordField: View {
     enum Look { case soft, rounded, plain }
@@ -99,9 +138,7 @@ struct PasswordField: View {
                 Button {
                     toggleReveal()
                 } label: {
-                    Image(systemName: revealed ? "eye.slash" : "eye")
-                        .contentTransition(.symbolEffect(.replace))
-                        .font(.system(size: 13, weight: .medium))
+                    VisibilityGlyph(isVisible: revealed)
                         .foregroundStyle(.secondary)
                         .frame(width: 26, height: 26)
                         .contentShape(.rect)

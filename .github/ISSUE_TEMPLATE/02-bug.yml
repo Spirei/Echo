@@ -7,7 +7,7 @@ body:
       value: |
         **This report is public.** Use made-up examples. Remove personal details from errors and screenshots.
         Never include emails, passwords, verification or recovery codes, tokens, keys, private URLs, vault contents, raw logs or server responses.
-        [Report a suspected security vulnerability privately](https://github.com/sinhong2011/triwarden/security/advisories/new).
+        Report suspected vulnerabilities privately to the Echo maintainer.
   - type: textarea
     id: steps
     attributes:
@@ -29,9 +29,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Triwarden and macOS versions
+      label: Echo and macOS versions
       description: Click the version number in Settings → About to copy both. If you can't open Settings, enter what you know or “unknown”.
-      placeholder: Triwarden 0.15.2, macOS 26.2
+      placeholder: Echo 0.15.2, macOS 26.2
     validations:
       required: true
   - type: input
@@ -39,4 +39,4 @@ body:
     attributes:
       label: Anything else that helps narrow it down?
       description: For browser issues, include browser and extension versions. If this started after an update, mention the last working version.
-      placeholder: Safari 26.2, worked in Triwarden 0.15.0
+      placeholder: Safari 26.2, worked in Echo 0.15.0

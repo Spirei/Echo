@@ -10,6 +10,8 @@ struct AppButtonStyle: ButtonStyle {
     var small = false
     /// Full-width form buttons (same height as the login button).
     var large = false
+    private var accentPreference = ButtonAccentPreference()
+    private var accent: ButtonAccent.Colors { accentPreference.colors }
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var scheme
     /// Increase Contrast: navy on the light tail sky (7.9:1) instead of white on the deeper sky.
@@ -30,7 +32,8 @@ struct AppButtonStyle: ButtonStyle {
             .background {
                 switch kind {
                 case .primary:
-                    Capsule().fill(contrast == .increased ? Color.brandFill : Color.brandButton)
+                    Capsule().fill(contrast == .increased ? accent.brightFill : accent.fill)
+                        .overlay(Capsule().strokeBorder(accent.needsOutline ? Color.primary.opacity(0.14) : .clear, lineWidth: 0.5))
                         .overlay(Capsule().fill(Color.black.opacity(configuration.isPressed ? 0.12 : 0)))
                 case .secondary:
                     Capsule().fill(Color.primary.opacity(configuration.isPressed ? (dark ? 0.16 : 0.10) : (dark ? 0.10 : 0.06)))
@@ -47,7 +50,7 @@ struct AppButtonStyle: ButtonStyle {
 
     private func foreground(_ dark: Bool, _ kind: Kind) -> Color {
         switch kind {
-        case .primary: contrast == .increased ? Color.onBrandFill : .white
+        case .primary: contrast == .increased ? accent.brightInk : accent.ink
         case .secondary: dark ? .white : Color(red: 0.07, green: 0.09, blue: 0.16)
         case .destructive: .red
         }
@@ -100,6 +103,9 @@ extension ButtonStyle where Self == HoverButtonStyle {
 /// A switch at the end of its row, like the app's other inputs (label on the left, control on the right).
 struct TrailingSwitchStyle: ToggleStyle {
     var size: ControlSize = .small
+    private var accentPreference = ButtonAccentPreference()
+    private var accent: ButtonAccent.Colors { accentPreference.colors }
+    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .center, spacing: 12) {
@@ -108,7 +114,7 @@ struct TrailingSwitchStyle: ToggleStyle {
             Toggle("", isOn: configuration.$isOn)
                 .toggleStyle(.switch)
                 .controlSize(size)
-                .tint(.brand) // on = the brand fill; other system controls stay graphite
+                .tint(accent.tint(in: scheme))
                 .labelsHidden()
         }
         .contentShape(.rect)
@@ -143,8 +149,12 @@ extension LabeledContentStyle where Self == CenteredRowStyle {
 
 /// The system switch, filled with the brand colour when on (for forms, where rows lay it out themselves).
 struct BrandSwitchStyle: ToggleStyle {
+    private var accentPreference = ButtonAccentPreference()
+    private var accent: ButtonAccent.Colors { accentPreference.colors }
+    @Environment(\.colorScheme) private var scheme
+
     func makeBody(configuration: Configuration) -> some View {
-        Toggle(configuration).toggleStyle(.switch).tint(.brand)
+        Toggle(configuration).toggleStyle(.switch).tint(accent.tint(in: scheme))
     }
 }
 
@@ -232,6 +242,8 @@ private struct SegmentWidthKey: PreferenceKey {
 
 /// An on/off chip (e.g. "A-Z"): tail-sky fill when on, outline when off.
 struct ToggleChip: View {
+    private var accentPreference = ButtonAccentPreference()
+    private var accent: ButtonAccent.Colors { accentPreference.colors }
     let title: String
     @Binding var isOn: Bool
     @Environment(\.colorScheme) private var scheme
@@ -242,9 +254,9 @@ struct ToggleChip: View {
                 Image(systemName: isOn ? "checkmark" : "plus").font(.system(size: 10, weight: .bold))
                 Text(verbatim: title).font(.system(size: 13, weight: .semibold, design: .monospaced))
             }
-            .foregroundStyle(isOn ? Color.onBrandFill : .secondary)
+            .foregroundStyle(isOn ? accent.brightInk : .secondary)
             .padding(.horizontal, 12).frame(height: 30)
-            .background(isOn ? Color.brandFill : .clear, in: .capsule)
+            .background(isOn ? accent.brightFill : .clear, in: .capsule)
             .overlay(Capsule().strokeBorder(isOn ? Color.clear : Color.primary.opacity(scheme == .dark ? 0.18 : 0.14)))
             .contentShape(.capsule)
         }

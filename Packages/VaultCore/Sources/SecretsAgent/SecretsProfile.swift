@@ -131,7 +131,7 @@ public struct SecretsProfileStore: Sendable {
     public init(directory: URL) { self.directory = directory }
 
     public static var shared: Self {
-        let group = "FX3VR69P5K.io.github.sinhong2011.triwarden"
+        let group = "8G65UZY233.com.spire.echo"
         let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Group Containers/" + group)
         return Self(directory: root.appendingPathComponent("Secrets", isDirectory: true))
@@ -167,7 +167,7 @@ public struct SecretsProfileStore: Sendable {
         let fd = open(fileURL.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else {
             if errno == ENOENT { return [] }
-            throw SecretsFailure("Cannot read the saved tools. Open Tools in Triwarden to review the error.")
+            throw SecretsFailure("Cannot read the saved tools. Open Tools in Echo to review the error.")
         }
         defer { close(fd) }
         var info = stat()
@@ -193,7 +193,7 @@ public struct SecretsProfileStore: Sendable {
 
     public func load() throws -> SecretsProfile {
         let profiles = try loadAll()
-        guard profiles.count == 1 else { throw SecretsFailure("Copy the required launch command from Tools in Triwarden.") }
+        guard profiles.count == 1 else { throw SecretsFailure("Copy the required launch command from Tools in Echo.") }
         return profiles[0]
     }
 
@@ -247,12 +247,12 @@ public struct SecretsProfileStore: Sendable {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let temporary = directory.appendingPathComponent(UUID().uuidString)
         let fd = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw SecretsFailure("Cannot create the private tool file. Open Tools in Triwarden to review the error.") }
+        guard fd >= 0 else { throw SecretsFailure("Cannot create the private tool file. Open Tools in Echo to review the error.") }
         defer { close(fd); unlink(temporary.path) }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try FileHandle(fileDescriptor: fd, closeOnDealloc: false).write(contentsOf: encoder.encode(Catalog(profiles: profiles.sorted { $0.name < $1.name })))
         guard fsync(fd) == 0, rename(temporary.path, fileURL.path) == 0 else {
-            throw SecretsFailure("Cannot save the tool settings. Open Tools in Triwarden to review the error.")
+            throw SecretsFailure("Cannot save the tool settings. Open Tools in Echo to review the error.")
         }
         return intendedRevision
     }

@@ -4,24 +4,25 @@ import ServiceManagement
 import SwiftUI
 import SSHAgent
 import UniformTypeIdentifiers
+import VaultwardenAPI
 
 /// Settings with a sidebar, like System Settings: sections on the left, the chosen page on the right.
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
         // Everyday first, then who and how it's protected, then the keys, the connection, the tools, and about.
-        case general, accounts, security, shortcuts, server, browser, developer, secrets, license, about
+        case general, appearance, accounts, security, shortcuts, server, browser, developer, secrets, about
         var id: Self { self }
         var title: String {
             switch self {
             case .accounts: String(localized: "Accounts")
             case .general: String(localized: "General")
+            case .appearance: String(localized: "Appearance")
             case .shortcuts: String(localized: "Shortcuts")
             case .security: String(localized: "Security")
             case .browser: String(localized: "Browser")
             case .developer: String(localized: "Developer")
             case .secrets: String(localized: "Secrets")
             case .server: String(localized: "Server")
-            case .license: String(localized: "License")
             case .about: String(localized: "About")
             }
         }
@@ -29,13 +30,13 @@ struct SettingsView: View {
             switch self {
             case .accounts: "person.2"
             case .general: "gearshape"
+            case .appearance: "paintpalette"
             case .shortcuts: "keyboard"
             case .security: "lock.shield"
             case .browser: "safari"
             case .developer: "terminal"
             case .secrets: "key.horizontal"
             case .server: "server.rack"
-            case .license: "checkmark.seal"
             case .about: "info.circle"
             }
         }
@@ -74,13 +75,13 @@ struct SettingsView: View {
                 switch pane {
                 case .accounts: AccountsSettings()
                 case .general: GeneralSettings()
+                case .appearance: AppearanceSettings()
                 case .shortcuts: ShortcutsSettings()
                 case .security: SecuritySettings()
                 case .browser: BrowserSettings()
                 case .developer: DeveloperSettings()
                 case .secrets: SecretsSettings()
                 case .server: ServerSettings()
-                case .license: LicenseSettings()
                 case .about: AboutSettings()
                 }
             }
@@ -91,8 +92,107 @@ struct SettingsView: View {
         }
         // The active pane's title sits at the leading edge of the detail column.
         .toolbar(removing: .title)
+        .background { SettingsWindowAnchor() }
+        .onChange(of: model.canOpenSettings) { _, allowed in
+            if !allowed { model.closeSettings() }
+        }
         // Opens roomy and resizes freely; forms scroll when the window is shorter than their content.
         .frame(minWidth: 680, idealWidth: 820, maxWidth: .infinity, minHeight: 460, idealHeight: 640, maxHeight: .infinity)
+    }
+}
+
+/// Track the settings scene separately from the vault and close it before a lock.
+private struct SettingsWindowAnchor: NSViewRepresentable {
+    @Environment(AppModel.self) private var model
+
+    func makeNSView(context: Context) -> NSView {
+        let view = Anchor()
+        view.model = model
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        (view as? Anchor)?.register()
+    }
+
+    private final class Anchor: NSView {
+        weak var model: AppModel?
+        private weak var trackedWindow: NSWindow?
+        private var positioned = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            register()
+        }
+
+        func register() {
+            guard let window, let model else { return }
+            model.settingsWindow = window
+            if trackedWindow !== window {
+                NotificationCenter.default.removeObserver(self)
+                trackedWindow = window
+                positioned = false
+                NotificationCenter.default.addObserver(self, selector: #selector(becameKey),
+                    name: NSWindow.didBecomeKeyNotification, object: window)
+                NotificationCenter.default.addObserver(self, selector: #selector(moved),
+                    name: NSWindow.didMoveNotification, object: window)
+                NotificationCenter.default.addObserver(self, selector: #selector(closed),
+                    name: NSWindow.willCloseNotification, object: window)
+                DispatchQueue.main.async { [weak self] in self?.placeIfNeeded() }
+            }
+            if !model.canOpenSettings {
+                DispatchQueue.main.async { [weak model, weak window] in
+                    if model?.canOpenSettings == false, window === model?.settingsWindow {
+                        model?.closeSettings()
+                    }
+                }
+            }
+        }
+
+        @objc private func becameKey() { placeIfNeeded() }
+
+        private func placeIfNeeded() {
+            guard !positioned, let window = trackedWindow, window.isVisible,
+                  let model, model.canOpenSettings else { return }
+            let size = window.frame.size
+            let parent = model.mainWindow
+            let fallback = parent?.screen ?? window.screen ?? NSScreen.main
+            let centerFrame = parent?.frame ?? fallback?.visibleFrame ?? window.frame
+            let centered = NSPoint(x: centerFrame.midX - size.width / 2, y: centerFrame.midY - size.height / 2)
+
+            var origin = centered
+            var screen = fallback
+            if let saved = UserDefaults.standard.array(forKey: Pref.settingsWindowOrigin) as? [Double],
+               saved.count == 2, saved.allSatisfy(\.isFinite) {
+                let candidate = NSPoint(x: saved[0], y: saved[1])
+                let frame = NSRect(origin: candidate, size: size)
+                if let display = NSScreen.screens.max(by: {
+                    let first = $0.visibleFrame.intersection(frame)
+                    let second = $1.visibleFrame.intersection(frame)
+                    return first.width * first.height < second.width * second.height
+                }), display.visibleFrame.intersects(frame) {
+                    origin = candidate
+                    screen = display
+                }
+            }
+            if let visible = screen?.visibleFrame {
+                origin.x = min(max(origin.x, visible.minX), max(visible.minX, visible.maxX - size.width))
+                origin.y = min(max(origin.y, visible.minY), max(visible.minY, visible.maxY - size.height))
+            }
+            positioned = true
+            window.setFrameOrigin(origin)
+        }
+
+        @objc private func moved() {
+            guard positioned, let window = trackedWindow, window.isVisible else { return }
+            UserDefaults.standard.set([Double(window.frame.minX), Double(window.frame.minY)],
+                                      forKey: Pref.settingsWindowOrigin)
+        }
+
+        @objc private func closed() {
+            moved()
+            positioned = false
+        }
     }
 }
 
@@ -168,6 +268,8 @@ extension View {
 private struct AccountsSettings: View {
     @Environment(AppModel.self) private var model
     @State private var shown: SavedAccount?
+    /// "account:<id>" (the palette's "Unlock with PIN"): open that account's details, then settle on Accounts.
+    @AppStorage(SettingsView.paneKey) private var paneRaw = SettingsView.Pane.accounts.rawValue
 
     var body: some View {
         Form {
@@ -196,6 +298,12 @@ private struct AccountsSettings: View {
         .scrollContentBackground(.hidden)
         .thinScroller()
         .sheet(item: $shown) { account in AccountDetailsSheet(accountId: account.id) }
+        .onChange(of: paneRaw, initial: true) { _, raw in
+            guard raw.hasPrefix("account:") else { return }
+            let id = String(raw.dropFirst("account:".count))
+            if let account = model.accounts.first(where: { $0.id == id }) { shown = account }
+            paneRaw = SettingsView.Pane.accounts.rawValue
+        }
     }
 }
 
@@ -210,6 +318,7 @@ private struct AccountListRow: View {
         let count = model.items.filter { $0.accountId == account.id && !$0.isDeleted }.count
         HStack(spacing: 12) {
             AccountAvatar(account: account, size: 34, showsLock: true)
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: account.email).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                 HStack(spacing: 4) {
@@ -267,10 +376,6 @@ struct AccountDetailsSheet: View {
 
 private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
-    @AppStorage(Pref.appearance) private var appearance = AppearanceSetting.system
-    @State private var selectedAppearance = AppearanceSetting.current
-    @AppStorage(Pref.fullDoorAnimation) private var fullDoorAnimation = false
-    @AppStorage(Pref.lockScreen) private var lockScreen = LockScreenStyle.classic.rawValue
     @State private var autoFillOn: Bool?
     @State private var autoFillFollowsApp = AccountStore.autoFillFollowsApp
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -286,48 +391,11 @@ private struct GeneralSettings: View {
             Section {
                 LanguagePicker()
             } footer: {
-                Text("Triwarden is available in English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski and ไทย. The AutoFill panel follows the system's language.")
+                Text("Echo is available in English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski and ไทย. The AutoFill panel follows the system's language.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
-                LabeledContent("Appearance") {
-                    AppSegmented(options: [
-                        (AppearanceSetting.system, "System"),
-                        (.light, "Light"),
-                        (.dark, "Dark"),
-                    ], selection: $selectedAppearance, compact: true)
-                    .accessibilityLabel(Text("Appearance"))
-                    .frame(width: 210)
-                    .onChange(of: selectedAppearance) { _, selected in
-                        // Commit the picker movement before invalidating all themed windows.
-                        DispatchQueue.main.async {
-                            guard selectedAppearance == selected else { return }
-                            appearance = selected
-                        }
-                    }
-                    .onChange(of: appearance) { _, value in
-                        if selectedAppearance != value { selectedAppearance = value }
-                    }
-                }
-                LabeledContent {
-                    AppSegmented(options: LockScreenStyle.allCases.map { ($0.rawValue, $0.title) },
-                                 selection: $lockScreen, compact: true)
-                        .accessibilityLabel(Text("Lock screen"))
-                        .frame(width: 210)
-                } label: {
-                    Text("Lock screen")
-                    Text("Classic: a frosted layer with the vault door, opening like a gate. Transparent: the desktop shows through, blurred.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if LockScreenStyle.showsDoor(style: lockScreen) {
-                    Toggle(isOn: $fullDoorAnimation) {
-                        Text("Full vault-door animation")
-                        Text("The door drifts while it waits, turns its rings into line and comes apart before the gate opens, and builds itself again when you lock. Enabling this increases CPU usage and power consumption.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         do {
@@ -341,15 +409,10 @@ private struct GeneralSettings: View {
                 if let loginError {
                     Text(verbatim: loginError).font(.caption).foregroundStyle(.red)
                 }
-            } footer: {
-                if LockScreenStyle.showsDoor(style: lockScreen) {
-                    Text("With Reduce Motion on, the lock screen fades in and out instead of sliding.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
             }
 
             Section {
-                Toggle("Show Triwarden in the menu bar", isOn: $showMenuBar)
+                Toggle("Show Echo in the menu bar", isOn: $showMenuBar)
                     .onChange(of: showMenuBar) { _, on in if !on { closeToMenuBar = false } }
                 Toggle("Keep running in the menu bar when the window is closed", isOn: $closeToMenuBar)
                     .disabled(!showMenuBar)
@@ -357,15 +420,15 @@ private struct GeneralSettings: View {
                 Text("Menu Bar")
             } footer: {
                 Text(showMenuBar
-                     ? "With the window closed, Triwarden leaves the Dock and waits in the menu bar. Shortcuts, AutoFill and the command palette keep working."
-                     : "Without the menu bar icon, open Triwarden from the Dock, Spotlight or its shortcuts.")
+                     ? "With the window closed, Echo leaves the Dock and waits in the menu bar. Shortcuts, AutoFill and the command palette keep working."
+                     : "Without the menu bar icon, open Echo from the Dock, Spotlight or its shortcuts.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
                 Toggle(isOn: $rememberPalettePosition) {
                     Text("Remember where the palette was moved")
-                    Text("Off: the palette opens in the middle of the screen under the pointer. On: it opens where you last dragged it.")
+                    Text("From the vault window, the palette opens in the center of that window. For global shortcuts, it follows the pointer or the remembered position.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .onChange(of: rememberPalettePosition) { _, on in
@@ -388,7 +451,7 @@ private struct GeneralSettings: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Off until you turn it on. The menu bar and the command palette can then read the address of the front browser tab and put that site's logins first. Only an http or https address is kept. The page is not read, and nothing in the browser is clicked or changed.")
                     Text("Works with Safari and supported Chromium browsers (Chrome, Brave, Edge, Arc, Dia, Vivaldi, Opera, Helium, and Chromium). Firefox and Zen cannot share their front tab address with other apps, so use the browser extension there.")
-                    Text("Turning this on does not grant access by itself. The next time the menu bar or command palette opens over a browser, macOS asks to let Triwarden control that browser. The system says this Automation permission can reach documents and data and perform actions there. That describes the permission, which is broader than this request. Triwarden asks one question: the address of the front tab. Each browser asks once. Don't Allow leaves the rest of Triwarden working; that browser's tab is not matched. Turning this off stops the question. To remove a permission already given, use System Settings › Privacy & Security › Automation.")
+                    Text("Turning this on does not grant access by itself. The next time the menu bar or command palette opens over a browser, macOS asks to let Echo control that browser. The system says this Automation permission can reach documents and data and perform actions there. That describes the permission, which is broader than this request. Echo asks one question: the address of the front tab. Each browser asks once. Don't Allow leaves the rest of Echo working; that browser's tab is not matched. Turning this off stops the question. To remove a permission already given, use System Settings › Privacy & Security › Automation.")
                 }
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -416,7 +479,7 @@ private struct GeneralSettings: View {
                     }
                 }
                 Toggle(isOn: $autoFillFollowsApp) {
-                    Text("Don't ask again while Triwarden is unlocked")
+                    Text("Don't ask again while Echo is unlocked")
                     Text("Passwords, codes and passkeys fill straight away while the account is open here. Once it locks — after inactivity, on sleep or when you quit — AutoFill asks again.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -425,37 +488,18 @@ private struct GeneralSettings: View {
                     model.syncAutoFillSessions()
                 }
             } footer: {
-                Text("Fill passwords, verification codes and passkeys in Safari, Chrome and apps. Turn on Triwarden in System Settings › General › AutoFill & Passwords.")
+                Text("Fill passwords, verification codes and passkeys in Safari, Chrome and apps. Turn on Echo in System Settings › General › AutoFill & Passwords.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .task {
                 autoFillOn = await ASCredentialIdentityStore.shared.state().isEnabled
-                if autoFillOn == true { AutoFillIdentities.publish(model.items, equivalents: model.equivalentDomains) }
+                if autoFillOn == true { AutoFillIdentities.publish(model.items, equivalents: model.equivalentDomains, force: true) }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 Task { autoFillOn = await ASCredentialIdentityStore.shared.state().isEnabled }
             }
 
-            Section {
-                Toggle("Show website icons", isOn: Binding(
-                    get: { IconStore.enabled },
-                    set: { on in
-                        UserDefaults.standard.set(on, forKey: Pref.showIcons)
-                        if !on { IconStore.shared.clear() }
-                    }))
-            } footer: {
-                Text("Icons come from your own server (or Bitwarden for bitwarden.com accounts), so no one else learns which sites you use. Cached icons are encrypted.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
 
-            Section {
-                Toggle("Use standard macOS lists", isOn: Binding(
-                    get: { AssistiveTech.shared.systemListsOn },
-                    set: { AssistiveTech.shared.systemListsOn = $0 }))
-            } footer: {
-                Text("Shows the item list and sidebar the way Mail and Finder do. They turn on by themselves while VoiceOver or Switch Control is running. Groups open with the standard arrow and some animations are simpler.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
 
         }
         .formStyle(.grouped)
@@ -538,17 +582,17 @@ private struct SecuritySettings: View {
             } header: {
                 Text("Clipboard")
             } footer: {
-                Text("Copied secrets are marked as concealed, so clipboard managers skip them.")
+                Text("Copied secrets are marked as concealed. Locking Echo also clears a secret it copied if it is still on the clipboard.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
-                Toggle("Hide Triwarden from screen sharing and screenshots", isOn: $hideFromCapture)
+                Toggle("Hide Echo from screen sharing and screenshots", isOn: $hideFromCapture)
                     .onChange(of: hideFromCapture) { CaptureShield.applyAll() }
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("Meeting apps, recordings and screenshots show an empty space where Triwarden's windows are, so a password on screen doesn't go out with the call.")
+                Text("Meeting apps, recordings and screenshots show an empty space where Echo's windows are, so a password on screen doesn't go out with the call.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -573,11 +617,10 @@ private struct BrowserSettings: View {
     /// cannot read the browsers' folders, so it keeps its own note.
     @AppStorage("browserHosts") private var recordedHosts = Data()
     /// Browsers whose store page was opened from here, so the row moves on to Connect (the app cannot see what is installed in a browser).
-    @AppStorage("browserInstallOpened") private var installOpened = Data()
     /// Browsers on this Mac that `NativeHost.browsers` doesn't list, Chromium-based (Vivaldi, Helium, Opera…) and
     /// Firefox-based (LibreWolf, Waterfox, Floorp…), found from the apps that open web pages.
     @State private var discovered: [NativeHost.Browser] = []
-    /// Profile folders the person picked with "Choose Folder…" for a browser Triwarden didn't find by itself.
+    /// Profile folders the person picked with "Choose Folder…" for a browser Echo didn't find by itself.
     @AppStorage("browserCustomFolders") private var customFoldersData = Data()
     @State private var problem: String?
     /// Offer Open at login once when Browser is turned on and it is not already registered.
@@ -613,7 +656,7 @@ private struct BrowserSettings: View {
                     Text("Every time").tag(0)
                     Text("Once per minute").tag(60)
                     Text("Once per 10 minutes").tag(600)
-                    Text("Until Triwarden locks").tag(-1)
+                    Text("Until Echo locks").tag(-1)
                 }
                 .disabled(!browserEnabled)
                 LabeledContent("When locked, unlock in") {
@@ -629,7 +672,7 @@ private struct BrowserSettings: View {
             } header: {
                 Text("Browser extension")
             } footer: {
-                Text("Suggestions show names only; filling asks for Touch ID, saving asks you first. When the vault is locked, filling opens the window, the command palette, or the menu bar panel so you can unlock and try again. “Copy one-time code after filling” puts the code on the clipboard when the page has no code field — same approval, clears on the usual timer. The extension only works while Triwarden is running — turning this on also turns on Open at login (change that anytime in General).")
+                Text("Suggestions show names only; filling asks for Touch ID, saving asks you first. When the vault is locked, filling opens the window, the command palette, or the menu bar panel so you can unlock and try again. “Copy one-time code after filling” puts the code on the clipboard when the page has no code field — same approval, clears on the usual timer. The extension only works while Echo is running — turning this on also turns on Open at login (change that anytime in General).")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -639,7 +682,7 @@ private struct BrowserSettings: View {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Safari-Extensions-Settings")!)
                     }
                 }
-                // The browsers on this Mac first, by name, whether Triwarden lists them or found them.
+                // The browsers on this Mac first, by name, whether Echo lists them or found them.
                 ForEach(installedBrowsers) { browser in
                     if customBrowsers.contains(browser) {
                         row(browser)
@@ -663,7 +706,7 @@ private struct BrowserSettings: View {
             } header: {
                 Text("Connect a browser")
             } footer: {
-                Text("Install the extension from the browser’s store, then press Connect: Triwarden asks you to confirm the browser’s folder and adds one small file there. Safari needs no setup beyond turning Triwarden on in Safari. Other browsers, like Vivaldi, Helium or LibreWolf, show up here when they're installed. A browser shows Connected once its extension has reached Triwarden. Press Connect again if you move Triwarden.")
+                Text("Enable Echo in Safari settings. For other browsers, load the Echo extension from this project before connecting.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -682,7 +725,7 @@ private struct BrowserSettings: View {
         .scrollContentBackground(.hidden)
         .thinScroller()
         .onAppear(perform: refresh)
-        .confirmationDialog("Open Triwarden at login?", isPresented: $askOpenAtLogin, titleVisibility: .visible) {
+        .confirmationDialog("Open Echo at login?", isPresented: $askOpenAtLogin, titleVisibility: .visible) {
             Button("Open at login") {
                 do {
                     try SMAppService.mainApp.register()
@@ -693,27 +736,19 @@ private struct BrowserSettings: View {
             }
             Button("Not now", role: .cancel) {}
         } message: {
-            Text("Triwarden could not turn on Open at login automatically. The browser extension only works while the app is running — turn this on so it stays available after a restart.")
+            Text("Echo could not turn on Open at login automatically. The browser extension only works while the app is running — turn this on so it stays available after a restart.")
         }
     }
 
     @ViewBuilder private func row(_ browser: NativeHost.Browser) -> some View {
         let state = states[browser.id] ?? .notInstalled
         let seen = model.cli.seenBrowsers[browser.bundleID]
-        let store = NativeHost.storeURL(for: browser)
-        // Not connected yet: first Install, then (once the store page was opened) Connect.
-        let needsInstall = state == .notConnected && !openedStore(browser)
         LabeledContent {
             HStack(spacing: 10) {
-                status(state, seen: seen, openedStore: openedStore(browser))
+                status(state, seen: seen)
                 if state != .notInstalled {
-                    if needsInstall {
-                        Button("Install") { installFromStore(browser, store) }
-                            .disabled(!browserEnabled)
-                    } else {
-                        Button(state == .connected ? "Reconnect" : "Connect") { connect(browser) }
-                            .disabled(!browserEnabled)
-                    }
+                    Button(state == .connected ? "Reconnect" : "Connect") { connect(browser) }
+                        .disabled(!browserEnabled)
                 }
             }
         } label: {
@@ -734,25 +769,9 @@ private struct BrowserSettings: View {
         }
     }
 
-    private func openedStore(_ browser: NativeHost.Browser) -> Bool {
-        ((try? JSONDecoder().decode(Set<String>.self, from: installOpened)) ?? []).contains(browser.id)
-    }
-
-    private func installFromStore(_ browser: NativeHost.Browser, _ url: URL) {
-        var opened = (try? JSONDecoder().decode(Set<String>.self, from: installOpened)) ?? []
-        opened.insert(browser.id)
-        installOpened = (try? JSONEncoder().encode(opened)) ?? Data()
-        // Open the store page in that browser, not the default one.
-        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.bundleID) {
-            NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
-        } else {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
     /// What the row says about the connection: a green check and "Connected" once the browser's extension has reached
-    /// Triwarden (with when), a note when it was connected but the app has moved, otherwise nothing.
-    @ViewBuilder private func status(_ state: NativeHost.State, seen: CLIBridge.Seen?, openedStore: Bool) -> some View {
+    /// Echo (with when), a note when it was connected but the app has moved, otherwise nothing.
+    @ViewBuilder private func status(_ state: NativeHost.State, seen: CLIBridge.Seen?) -> some View {
         // Not installed: nothing here, the "Not installed" section header already says so.
         if state == .notInstalled {
             EmptyView()
@@ -770,11 +789,11 @@ private struct BrowserSettings: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
             .font(.caption).foregroundStyle(.secondary)
-        } else if state == .notConnected, openedStore {
+        } else if state == .notConnected {
             Text("Add it in the browser, then connect").font(.caption).foregroundStyle(.secondary)
         } else if case .movedApp = state {
             Label {
-                Text("Triwarden moved · connect again")
+                Text("Echo moved · connect again")
             } icon: {
                 Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.orange)
             }
@@ -834,7 +853,7 @@ private struct BrowserSettings: View {
         let start = browser.flatMap { records[$0.id]?.folder } ?? browser?.dataFolder ?? ""
         let panel = NSOpenPanel()
         panel.message = browser.map {
-            String(localized: "Choose \($0.title)’s profile folder — the one that contains a file named “Local State”. Triwarden adds one small file inside it.")
+            String(localized: "Choose \($0.title)’s profile folder — the one that contains a file named “Local State”. Echo adds one small file inside it.")
         } ?? String(localized: "Choose the browser’s profile folder in Application Support — the one that contains a file named “Local State”, such as “Vivaldi”.")
         panel.prompt = String(localized: "Allow")
         panel.canChooseFiles = false
@@ -885,7 +904,7 @@ private struct BrowserSettings: View {
             problem = String(localized: "Couldn't prepare the file for \(browser.title)."); return
         }
         // Firefox-based browsers mostly share Mozilla's folder: once one of them is connected to this copy of
-        // Triwarden, the file there already serves the others, so don't ask for that folder again.
+        // Echo, the file there already serves the others, so don't ask for that folder again.
         let sharedReady = browser.family == .firefox && browser.hostFolder == NativeHost.mozillaHostFolder
             && (NativeHost.browsers + discovered).contains { other in
                 other.family == .firefox && other.hostFolder == NativeHost.mozillaHostFolder && records[other.id]?.tool == tool
@@ -893,15 +912,15 @@ private struct BrowserSettings: View {
         if !sharedReady {
             // Brave on Mac reads Chrome's native-messaging folder, so Connect asks for that path.
             let message = browser.id == "brave"
-                ? String(localized: "Brave on Mac looks for Triwarden in Chrome’s native-messaging folder. Allow Triwarden to add its file there.")
+                ? String(localized: "Brave on Mac looks for Echo in Chrome’s native-messaging folder. Allow Echo to add its file there.")
                 : browser.hostFolder == NativeHost.mozillaHostFolder
-                    ? String(localized: "\(browser.title) looks for Triwarden in Firefox’s shared native-messaging folder. Allow Triwarden to add its file there.")
-                    : String(localized: "Allow Triwarden to add its file to \(browser.title)'s native-messaging folder.")
+                    ? String(localized: "\(browser.title) looks for Echo in Firefox’s shared native-messaging folder. Allow Echo to add its file there.")
+                    : String(localized: "Allow Echo to add its file to \(browser.title)'s native-messaging folder.")
             guard write(data, into: browser.hostFolder, message: message) else { return }
         }
         // Some Firefox-based browsers (Zen, for one) read their own folder instead: offer a copy there. Cancel skips it.
         if let own = NativeHost.ownHostFolder(browser) {
-            _ = write(data, into: own, message: String(localized: "Some Firefox-based browsers look in their own folder instead. Allow Triwarden to add a copy in \(browser.title)’s folder too, or press Cancel to skip this."), optional: true)
+            _ = write(data, into: own, message: String(localized: "Some Firefox-based browsers look in their own folder instead. Allow Echo to add a copy in \(browser.title)’s folder too, or press Cancel to skip this."), optional: true)
         }
         var notes = records
         notes[browser.id] = Record(tool: tool, extensionID: chromeID)
@@ -1004,7 +1023,7 @@ private struct DeveloperSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                Toggle("Use Triwarden as SSH agent", isOn: $enabled)
+                Toggle("Use Echo as SSH agent", isOn: $enabled)
                     .onChange(of: enabled) { _, on in
                         if on {
                             agent.start()
@@ -1018,7 +1037,7 @@ private struct DeveloperSettings: View {
             } header: {
                 Text("SSH agent")
             } footer: {
-                Text("SSH key items from unlocked accounts are offered to ssh and git. New approvals require Touch ID or your Mac login password. Review temporary and Always Allowed permissions in Access. Private keys stay in Triwarden.")
+                Text("SSH key items from unlocked accounts are offered to ssh and git. New approvals require Touch ID or your Mac login password. Review temporary and Always Allowed permissions in Access. Private keys stay in Echo.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -1076,54 +1095,16 @@ private struct DeveloperSettings: View {
 // MARK: Accounts
 
 /// How the account shows itself when several are open: the letters in its avatar and their tint. Empty letters and
-/// "Automatic" keep what Triwarden picks (unique letters from the email, a tint by the account's place in the list).
+/// "Automatic" keep what Echo picks (unique letters from the email, a tint by the account's place in the list).
 private struct AccountBadgeSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
     let accountId: String
-    @State private var letters = ""
-    @FocusState private var lettersFocused: Bool
-
     private var account: SavedAccount? { model.accounts.first { $0.id == accountId } }
-
-    private static var isComposingIME: Bool {
-        (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true
-    }
 
     var body: some View {
         if let account {
             Section {
-                LabeledContent {
-                    TextField("Letters", text: $letters,
-                              prompt: Text(verbatim: AccountIdentity.automaticInitials(account, among: model.accounts)))
-                        .labelsHidden()
-                        .multilineTextAlignment(.center)
-                        .frame(width: 64)
-                        .focused($lettersFocused)
-                        .onChange(of: letters) { _, new in
-                            // Don't clip while an IME is composing (e.g. Pinyin/Romaji > 3 letters for 1–3 CJK characters).
-                            guard !Self.isComposingIME else { return }
-                            let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
-                            let clipped = String(trimmed.prefix(AccountIdentity.maxLabelLength))
-                            if new.count > AccountIdentity.maxLabelLength {
-                                letters = clipped
-                                return
-                            }
-                            if clipped != (account.badgeLabel ?? "") {
-                                model.setBadge(label: clipped, color: account.badgeColor, for: accountId)
-                            }
-                        }
-                        .onChange(of: lettersFocused) { _, focused in
-                            if !focused { letters = account.badgeLabel ?? "" }
-                        }
-                        .onSubmit {
-                            letters = account.badgeLabel ?? ""
-                        }
-                } label: {
-                    Text("Badge letters")
-                    Text("Up to three characters, shown when several accounts are open. Leave empty for automatic.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
                 LabeledContent("Badge color") {
                     HStack(spacing: 4) {
                         swatch(nil, color: AccountIdentity.automaticTint(account, among: model.accounts),
@@ -1135,7 +1116,6 @@ private struct AccountBadgeSection: View {
                     }
                 }
             }
-            .task(id: accountId) { letters = account.badgeLabel ?? "" }
         }
     }
 
@@ -1179,7 +1159,16 @@ private struct AccountSettingsPage: View {
         Form {
             Section {
                 HStack(spacing: 14) {
-                    AccountAvatar(account: account, size: 48)
+                    ArtworkPickerButton(
+                        kind: .avatar,
+                        hasCustom: IconStore.shared.hasCustomIcon(for: "account-avatar:" + account.id),
+                        apply: { image in
+                            guard model.accounts.contains(where: { $0.id == account.id }) else { return }
+                            try IconStore.shared.setCustom(image.map(CustomIconPicker.png), for: "account-avatar:" + account.id)
+                        }
+                    ) {
+                        AccountAvatar(account: account, size: 48)
+                    }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: account.email).font(.system(size: 15, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                             .textSelection(.enabled)
@@ -1222,7 +1211,7 @@ private struct AccountSettingsPage: View {
                     Toggle(isOn: Binding(get: { !model.isPINPersistent(account.id) },
                                          set: { model.setPINPersistent(!$0, for: account.id) })) {
                         Text("Ask for the master password after a restart")
-                        Text("The PIN then works only until Triwarden quits, and is never written to disk.")
+                        Text("The PIN then works only until Echo quits, and is never written to disk.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -1402,26 +1391,37 @@ private struct ServerSettings: View {
 
             Section {
                 ForEach($headers) { $header in
-                    HStack {
-                        TextField("Name", text: $header.name, prompt: Text(verbatim: "CF-Access-Client-Id"))
-                        PasswordField(title: "Value", text: $header.value, look: .plain, prompt: "Value")
-                        Button(role: .destructive) {
-                            // A blank row just goes; one with something in it asks first.
-                            if header.name.isEmpty && header.value.isEmpty { headers.removeAll { $0.id == header.id } } else { removingHeader = header.id }
-                        } label: { Image(systemName: "minus.circle").accessibilityLabel(Text("Remove")) }
-                            .buttonStyle(.borderless)
-                            .help(Text("Remove"))
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("Server address", text: Binding(
+                            get: { header.serverAddress ?? "" },
+                            set: { header.serverAddress = $0 }
+                        ), prompt: Text(verbatim: "https://vault.example.com"))
+                        if ServerEnvironment.parseServerURL(header.serverAddress ?? "").map(ServerEnvironment.isAllowedServerURL) != true {
+                            Text("This header is inactive until a valid server address is set.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            TextField("Name", text: $header.name, prompt: Text(verbatim: "CF-Access-Client-Id"))
+                            PasswordField(title: "Value", text: $header.value, look: .plain, prompt: "Value")
+                            Button(role: .destructive) {
+                                if header.name.isEmpty && header.value.isEmpty { headers.removeAll { $0.id == header.id } } else { removingHeader = header.id }
+                            } label: { Image(systemName: "minus.circle").accessibilityLabel(Text("Remove")) }
+                                .buttonStyle(.borderless)
+                                .help(Text("Remove"))
+                        }
+                        .labelsHidden()
                     }
-                    .labelsHidden()
                 }
                 HStack {
                     Spacer()
-                    Button("Add Header") { headers.append(CustomHeader(name: "", value: "")) }
+                    Button("Add Header") {
+                        headers.append(CustomHeader(name: "", value: "", serverAddress: HeaderStore.defaultServerAddress))
+                    }
                 }
             } header: {
                 Text("Extra request headers")
             } footer: {
-                Text("Sent with every request, e.g. Cloudflare Access service tokens. Stored in your Keychain.")
+                Text("Headers are sent only to the specified server origin, including its protocol and port. Values are stored in your Keychain.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -1469,7 +1469,7 @@ private struct ServerSettings: View {
 
     private func saveCAs() {
         Connection.trustedCAs = cas
-        model.resetClient()
+        model.resetClient(certificatesChanged: true)
     }
 
     /// Asks each signed-in server for its version. `/api/config` needs no password.
@@ -1522,7 +1522,6 @@ private struct AboutSettings: View {
     @State private var copiedVersion = false
 
     private static let repo = URL(string: "https://github.com/sinhong2011/triwarden")!
-    private static let support = URL(string: "mailto:support@triwarden.cc")!
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
     private var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
 
@@ -1532,14 +1531,14 @@ private struct AboutSettings: View {
             // Who we are.
             Section {
                 VStack(spacing: 8) {
-                    Image(nsImage: BrandIcon.image)
+                    Image(nsImage: ApplicationArtwork.shared.image)
                         .resizable().frame(width: 84, height: 84)
                         .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
-                    Text(verbatim: "Triwarden").font(.system(size: 24, weight: .bold)).tracking(-0.3)
+                    Text(verbatim: "Echo").font(.system(size: 24, weight: .bold)).tracking(-0.3)
                     Text("A native Mac client for Vaultwarden and Bitwarden.")
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                     Button {
-                        model.copyPlain("Triwarden \(version) (\(build))\(updates.sourceDescription.map { ", source \($0)" } ?? ""), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+                        model.copyPlain("Echo \(version) (\(build))\(updates.sourceDescription.map { ", source \($0)" } ?? ""), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
                         withAnimation(.snappy) { copiedVersion = true }
                         Task { try? await Task.sleep(for: .seconds(1.5)); withAnimation(.snappy) { copiedVersion = false } }
                     } label: {
@@ -1593,28 +1592,12 @@ private struct AboutSettings: View {
             } header: {
                 Text("Updates")
             } footer: {
-                Text("Updates come from this project's GitHub releases. Each one is signed; Triwarden checks the signature and Apple's notarization before installing, then relaunches.")
+                Text("Updates come from this project's GitHub releases. Each one is signed; Echo checks the signature and Apple's notarization before installing, then relaunches.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
-                link("What's New in \(version)", "sparkles", Self.repo.appending(path: "releases/tag/v\(version)"))
-                link("Source Code", "chevron.left.forwardslash.chevron.right", Self.repo)
-                link("Report a Problem", "exclamationmark.bubble", Self.repo.appending(path: "issues/new/choose"))
-                Link(destination: Self.support) {
-                    HStack {
-                        Label("Contact", systemImage: "envelope").labelStyle(SecondaryIconLabelStyle())
-                        Spacer()
-                        Text(verbatim: "support@triwarden.cc")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
-                    }
-                    .foregroundStyle(.primary)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+                link("Upstream source", "chevron.left.forwardslash.chevron.right", Self.repo)
                 link("License", "doc.text", URL(string: "https://www.gnu.org/licenses/gpl-3.0.html")!)
                 Button { showingNotices = true } label: {
                     row("Acknowledgements", "heart.text.square", trailing: "chevron.right")
@@ -1810,7 +1793,7 @@ private struct ShortcutRecorder: View {
 private struct ShortcutsSettings: View {
     /// The menu commands and their keys, as the app's menus define them.
     private static let inApp: [(LocalizedStringKey, String)] = [
-        ("Triwarden Help", "⌘?"), ("Keyboard Shortcuts", "⌃⇧/"),
+        ("Echo Help", "⌘?"), ("Keyboard Shortcuts", "⌃⇧/"),
         ("New Login", "⌘N"), ("New Secure Note", "⇧⌘N"), ("New Card", "⌥⌘B"), ("New Identity", "⌥⌘I"),
         ("New SSH Key", "⌥⌘K"), ("New Send", "⌥⌘S"), ("New Folder", "⌥⌘N"),
         ("Edit", "⌘E"), ("Copy Username", "⇧⌘C"), ("Copy Password", "⌥⌘C"), ("Copy One-Time Code", "⌃⌘C"),
@@ -1834,7 +1817,7 @@ private struct ShortcutsSettings: View {
             } header: {
                 Text("Anywhere")
             } footer: {
-                Text("Works in every app. Called over a browser or an app, the palette puts its logins first, and ↵ types the username and password in (⌃↵ username, ⌥↵ password, ⇧ & submit). Typing needs Accessibility for “Triwarden Auto-Type”, a small helper inside the app, so Triwarden itself stays sandboxed. The palette's shortcut works inside the vault window too.")
+                Text("Works in every app. Called over a browser or an app, the palette puts its logins first, and ↵ types the username and password in (⌃↵ username, ⌥↵ password, ⇧ & submit). Typing needs Accessibility for “Echo Auto-Type”, a small helper inside the app, so Echo itself stays sandboxed. The palette's shortcut works inside the vault window too.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -1843,10 +1826,10 @@ private struct ShortcutsSettings: View {
                     LabeledContent(entry.0) { Keycap(keys: entry.1) }
                 }
             } header: {
-                Text("In Triwarden")
+                Text("In Echo")
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("To change one, add Triwarden in System Settings › Keyboard › Keyboard Shortcuts › App Shortcuts and type the menu item's name exactly.")
+                    Text("To change one, add Echo in System Settings › Keyboard › Keyboard Shortcuts › App Shortcuts and type the menu item's name exactly.")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("Open Keyboard Settings") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {

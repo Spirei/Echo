@@ -117,7 +117,7 @@ flowchart TB
 
 **Official releases** are built by GitHub Actions from a tagged commit on `main`
 ([.github/workflows/release.yml](../.github/workflows/release.yml)). They are signed with the Developer ID of team
-`FX3VR69P5K` and notarized by Apple. To check a copy you downloaded:
+`8G65UZY233` and notarized by Apple. To check a copy you downloaded:
 
 ```bash
 codesign --verify --deep --strict --verbose=2 /Applications/Triwarden.app
@@ -125,7 +125,7 @@ codesign --display --verbose=2 /Applications/Triwarden.app 2>&1 | grep -E "Autho
 spctl --assess --type execute --verbose /Applications/Triwarden.app   # "accepted, source=Notarized Developer ID"
 ```
 
-`TeamIdentifier` should be `FX3VR69P5K`. The Homebrew cask pins the DMG's SHA-256 too.
+`TeamIdentifier` should be `8G65UZY233`. The Homebrew cask pins the DMG's SHA-256 too.
 
 **Updates** come from the appcast attached to the latest GitHub release. Before installing, Triwarden checks the
 update's EdDSA signature against the public key built into the app, and macOS checks Apple's notarization. Update
@@ -155,5 +155,5 @@ The full threat model is in [SECURITY.md › Threat model](../SECURITY.md#threat
 ## Found a problem?
 
 Please report it privately through
-[GitHub › Security › Report a vulnerability](https://github.com/sinhong2011/triwarden/security/advisories/new),
+the Echo maintainer,
 not in a public issue. You should get an answer within a week.

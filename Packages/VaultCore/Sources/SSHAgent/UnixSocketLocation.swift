@@ -35,7 +35,7 @@ public enum UnixSocketLocation: Sendable {
         }
     }
 
-    public static let appGroupID = "FX3VR69P5K.io.github.sinhong2011.triwarden"
+    public static let appGroupID = "8G65UZY233.com.spire.echo"
     public static let tokenFileName = "socket-dir.id"
     /// Darwin `sun_path` capacity in bytes. The path passed to bind/connect must be strictly shorter.
     public static var sunPathCapacity: Int { MemoryLayout.size(ofValue: sockaddr_un().sun_path) }

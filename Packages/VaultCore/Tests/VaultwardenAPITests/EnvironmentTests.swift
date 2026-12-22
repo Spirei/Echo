@@ -16,6 +16,65 @@ import Testing
         #expect(env.identityURL.absoluteString == trimmed + "/identity/")
     }
 
+    @Test(arguments: [" https://vault.example.com:18520", "vault.example.com:18520/", "\t\nhttps://vault.example.com:18520/\n"])
+    func normalizedServerAddress(address: String) throws {
+        let url = try #require(ServerEnvironment.parseServerURL(address))
+        let environment = ServerEnvironment.selfHosted(url)
+        #expect(environment.apiURL.absoluteString == "https://vault.example.com:18520/api/")
+        #expect(environment.identityURL.absoluteString == "https://vault.example.com:18520/identity/")
+    }
+
+    @Test(arguments: ["", "  ", "https:/", "ftp://vault.example.com", "https://",
+                      "https://user:secret@vault.example.com", "https://vault.example.com/?token=example",
+                      "https://vault.example.com/#fragment"])
+    func malformedServerAddress(address: String) {
+        #expect(ServerEnvironment.parseServerURL(address) == nil)
+    }
+
+    @Test func httpServerRestrictionsAndOrigins() throws {
+        let local = ["http://192.168.28.1", "http://vault.local", "http://[::1]", "http://[fd12::1]"]
+        let publicHosts = ["http://example.com", "http://8.8.8.8", "http://[2001:4860:4860::8888]"]
+        for address in local {
+            let url = try #require(ServerEnvironment.parseServerURL(address))
+            #expect(ServerEnvironment.isAllowedServerURL(url), "Local server rejected: \(address)")
+        }
+        for address in publicHosts {
+            let url = try #require(ServerEnvironment.parseServerURL(address))
+            #expect(!ServerEnvironment.isAllowedServerURL(url), "Public HTTP server accepted: \(address)")
+        }
+        #expect(ServerEnvironment.requestOrigin(URL(string: "https://vault.example.com:443/api/")!) == "https://vault.example.com")
+        #expect(ServerEnvironment.requestOrigin(URL(string: "https://vault.example.com:18520/api/")!) == "https://vault.example.com:18520")
+    }
+
+    @Test func headersAreScopedToAnExactOrigin() async throws {
+        let environment = ServerEnvironment.custom(CustomURLs(
+            api: URL(string: "https://vault.example.com:18520/api"),
+            identity: URL(string: "https://vault.example.com/identity")))
+        let client = VaultClient(environment: environment, deviceIdentifier: "test",
+                                 scopedHeaders: ["https://vault.example.com:18520": ["X-Test-Secret": "test-value"]])
+        let api = try await client.request(environment.apiURL, "sync")
+        let identity = try await client.request(environment.identityURL, "connect/token")
+        #expect(api.value(forHTTPHeaderField: "X-Test-Secret") == "test-value")
+        #expect(identity.value(forHTTPHeaderField: "X-Test-Secret") == nil)
+    }
+
+    @Test func redirectsNeverForwardVaultCredentialsAcrossOrigins() {
+        let source = URL(string: "https://vault.example.com:18520/api")!
+        var redirected = URLRequest(url: URL(string: "https://other.example.net/file")!)
+        redirected.setValue("Bearer test", forHTTPHeaderField: "Authorization")
+        redirected.setValue("test", forHTTPHeaderField: "X-Test-Secret")
+        #expect(VaultRedirectPolicy().redirectedRequest(from: source, to: redirected) == nil)
+        let publicDownload = VaultRedirectPolicy(permitsFileRedirects: true).redirectedRequest(from: source, to: redirected)
+        #expect(publicDownload?.url == redirected.url)
+        #expect(publicDownload?.value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(publicDownload?.value(forHTTPHeaderField: "X-Test-Secret") == nil)
+        #expect(publicDownload?.httpShouldHandleCookies == false)
+        redirected.url = URL(string: "http://other.example.net/file")!
+        #expect(VaultRedirectPolicy(permitsFileRedirects: true).redirectedRequest(from: source, to: redirected) == nil)
+        redirected.url = URL(string: "https://vault.example.com:443/api")!
+        #expect(VaultRedirectPolicy().redirectedRequest(from: source, to: redirected) == nil)
+    }
+
     @Test func customEnvironmentDerivation() {
         // Only a base: every service derives from it.
         let base = ServerEnvironment.custom(CustomURLs(base: URL(string: "https://vault.example.com/")))
@@ -66,7 +125,7 @@ import Testing
     }
 
     /// Live call to api.pwnedpasswords.com (sends only 5-char hash prefixes).
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["TRIWARDEN_NETWORK_TESTS"] != nil))
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ECHO_NETWORK_TESTS"] != nil))
     func knownBreachedPassword() async throws {
         let random = UUID().uuidString + UUID().uuidString
         let result = try await PwnedPasswords.check(["password", random])

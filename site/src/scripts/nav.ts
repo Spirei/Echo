@@ -1,4 +1,5 @@
 import { gsap, reduce, $, $$ } from "./motion";
+import { SITE } from "../config";
 
 /* ── Light / dark: the toggle flips away from whatever is showing now and remembers it. ── */
 const root = document.documentElement;
@@ -23,14 +24,14 @@ const showStars = (count: number) => {
   starLinks.forEach((link) => link.setAttribute("aria-label", (link.dataset.starLabel ?? "").replace("{count}", String(count))));
 };
 let cachedStars: string | null = null;
-try { cachedStars = sessionStorage.getItem("stars"); } catch {}
+try { cachedStars = sessionStorage.getItem(`echo-stars:${SITE.repo}`); } catch {}
 if (cachedStars !== null && Number.isFinite(Number(cachedStars))) showStars(Number(cachedStars));
-else if (starLinks.length) fetch("https://api.github.com/repos/sinhong2011/triwarden", { headers: { Accept: "application/vnd.github+json" } })
+else if (SITE.api && starLinks.length) fetch(SITE.api, { headers: { Accept: "application/vnd.github+json" } })
   .then((response) => response.ok ? response.json() : null)
   .then((data) => {
     if (typeof data?.stargazers_count !== "number") return;
     showStars(data.stargazers_count);
-    try { sessionStorage.setItem("stars", String(data.stargazers_count)); } catch {}
+    try { sessionStorage.setItem(`echo-stars:${SITE.repo}`, String(data.stargazers_count)); } catch {}
   }).catch(() => {});
 
 /* ── Language menu: pops open from the button, fades away on close; outside click or Escape closes it. ── */

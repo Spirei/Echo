@@ -113,7 +113,7 @@ struct SecretsApprovalView: View {
     private var caveats: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("A terminal or an AI agent may have asked for this launch. Allow it only if you just started it.", systemImage: "info.circle")
-            Text("The tool and anything it starts can read and keep these keys. Locking Triwarden can't take them back, and approving doesn't check the project's code.")
+            Text("The tool and anything it starts can read and keep these keys. Locking Echo can't take them back, and approving doesn't check the project's code.")
                 .padding(.leading, 20)
         }
         .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -199,7 +199,7 @@ struct SecretsApprovalView: View {
 
     private var durationDescription: LocalizedStringKey {
         switch duration {
-        case .once: "Triwarden asks again the next time this tool starts."
+        case .once: "Echo asks again the next time this tool starts."
         case .tenMinutes: "Starts from this same terminal window won't ask again for 10 minutes, or until the vault locks. End it early in Access."
         case .untilLock: "Starts from this same terminal window won't ask again until the vault locks. End it early in Access."
         }

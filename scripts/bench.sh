@@ -1,5 +1,5 @@
 #!/bin/bash
-# Measures how fast Triwarden starts, how little memory it holds, and how long an unlock takes, and writes the
+# Measures how fast Echo starts, how little memory it holds, and how long an unlock takes, and writes the
 # results to docs/benchmarks.md. `make bench` runs it; `make bench RUNS=10` takes more samples.
 #
 #   scripts/bench.sh [--runs N] [--idle SECONDS] [--no-build] [--interactive N] [--out FILE]
@@ -10,7 +10,7 @@
 #   • memory at idle          — phys_footprint (Activity Monitor's "Memory") after sitting idle, via footprint(1)
 #   • master-password unlock  — derive key, stretch, decrypt the user key, for Bitwarden's default PBKDF2 and Argon2id
 # Each launch is a fresh process (macOS keeps the binary in the file cache, so this is a "warm" cold start: the
-# usual case when you open an app). The app prints its own timing marks when TRIWARDEN_BENCH=1 (App/Sources/Bench.swift).
+# usual case when you open an app). The app prints its own timing marks when ECHO_BENCH=1 (App/Sources/Bench.swift).
 #
 # --interactive N also times N real unlocks (Touch ID or master password) on this Mac's own accounts: the app opens
 # normally, you lock (⇧⌘L or the lock button) and unlock N times, and the script reads the app's marks.
@@ -36,18 +36,18 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-APP=build/bench/Build/Products/Release/Triwarden.app
-BIN=$APP/Contents/MacOS/Triwarden
+APP=build/bench/Build/Products/Release/Echo.app
+BIN=$APP/Contents/MacOS/Echo
 if [ "$BUILD" = 1 ]; then
     echo "Building (Release with isolated benchmark fixtures) into build/bench…"
     xcodegen generate -q
-    xcodebuild -project Triwarden.xcodeproj -scheme Triwarden -configuration Release -derivedDataPath build/bench \
+    xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Release -derivedDataPath build/bench \
         -allowProvisioningUpdates ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
         SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG build 2>&1 \
         | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
 fi
 test -x "$BIN" || { echo "No build at $BIN" >&2; exit 1; }
-if pgrep -fq "$BIN"; then echo "Quit the bench build of Triwarden first." >&2; exit 1; fi
+if pgrep -fq "$BIN"; then echo "Quit the bench build of Echo first." >&2; exit 1; fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -60,7 +60,7 @@ stats() { sort -n | awk '{ v[NR] = $1 } END { if (NR == 0) { print "– – –"
 : > "$TMP/first"; : > "$TMP/ready"; : > "$TMP/mem"
 for i in $(seq 1 "$RUNS"); do
     log=$TMP/run$i.log
-    TRIWARDEN_BENCH=1 "$BIN" --demo-full 2> "$log" > /dev/null &
+    ECHO_BENCH=1 "$BIN" --demo-full 2> "$log" > /dev/null &
     pid=$!
     for _ in $(seq 1 300); do # up to 30 s
         [ -n "$(mark "$log" vault-ready)" ] && break
@@ -93,8 +93,8 @@ echo "PBKDF2 ${pbkdf2} ms, Argon2id ${argon} ms"
 touch_rows=""
 if [ "$INTERACTIVE" -gt 0 ]; then
     log=$TMP/interactive.log
-    echo "Opening Triwarden with your own accounts. Lock and unlock it $INTERACTIVE times (Touch ID or password)."
-    TRIWARDEN_BENCH=1 "$BIN" 2> "$log" > /dev/null &
+    echo "Opening Echo with your own accounts. Lock and unlock it $INTERACTIVE times (Touch ID or password)."
+    ECHO_BENCH=1 "$BIN" 2> "$log" > /dev/null &
     pid=$!
     while [ "$(grep -cE 'BENCH unlock-(touchid|password)-open' "$log" || true)" -lt "$INTERACTIVE" ]; do
         kill -0 "$pid" 2>/dev/null || break
@@ -121,10 +121,10 @@ mkdir -p "$(dirname "$OUT")"
 cat > "$OUT" <<EOF
 # Benchmarks
 
-How quickly Triwarden opens, how little memory it keeps, and how long an unlock takes, measured on one Mac by
+How quickly Echo opens, how little memory it keeps, and how long an unlock takes, measured on one Mac by
 \`make bench\` (\`scripts/bench.sh\`). Re-run it on yours: numbers depend on the machine, and on what else it's doing.
 
-## Triwarden $version ($commit)
+## Echo $version ($commit)
 
 $(date +%Y-%m-%d) · $chip ($model), ${ram} GB · macOS $os · Release configuration with isolated benchmark fixtures · demo vault of 200+ items
 
@@ -146,7 +146,7 @@ apps, and take the median of five tries. Please don't publish numbers you didn't
 
 1. **Launch to window.** Quit Bitwarden (⌘Q). Start a screen recording (⇧⌘5), click Bitwarden in the Dock, and
    count frames from the click to the window's first frame (QuickTime Player steps a frame at a time with ← →).
-   Do the same for Triwarden for a like-for-like number.
+   Do the same for Echo for a like-for-like number.
 2. **Launch to vault ready.** With the vault unlocked at quit (or "Never lock"), count frames until the item list is
    filled.
 3. **Memory at idle.** Unlock, leave it 10 seconds, then add up every Bitwarden process — Electron runs a main

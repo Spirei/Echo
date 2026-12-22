@@ -1,4 +1,6 @@
-# Website copy audit — 2026-10-10
+# Upstream Triwarden website copy audit — 2026-10-10
+
+Historical upstream analysis. Echo has removed the commercial licensing service and related website pages.
 
 ## Scope and result
 

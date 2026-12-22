@@ -179,28 +179,28 @@ Lock and revoke stop future delivery. They cannot recover keys that a program al
 2. Open its menu (…).
 3. Select **Save .env References…**.
 4. Select **Save File…**. Check the destination in the file picker.
-5. Keep the `.env.triwarden` suffix. Save the file in your project.
+5. Keep the `.env.echo` suffix. Save the file in your project.
 6. Select **Copy Launch**. Paste the command into Terminal.
 
 The command has this form:
 
 ```sh
-tw run --env-file '/path/to/project/.env.triwarden'
+tw run --env-file '/path/to/project/.env.echo'
 ```
 
 You can use a relative path from your terminal:
 
 ```sh
-tw run --env-file .env.triwarden
+tw run --env-file .env.echo
 ```
 
 The exported file contains vault references and no key values:
 
 ```dotenv
-# triwarden-env: 1
+# echo-env: 1
 # tool: tool-example
-API_KEY=triwarden://vault/account-id/item-id/hidden/api-key
-SECOND_KEY=triwarden://vault/account-id/other-item-id/password
+API_KEY=echo://vault/account-id/item-id/hidden/api-key
+SECOND_KEY=echo://vault/account-id/other-item-id/password
 ```
 
 The app creates these references. You do not need to type vault IDs.
@@ -227,7 +227,7 @@ The target program receives the raw key values through its environment.
 ### Format and limits
 
 - Use UTF-8. Keep the file at 256 KiB or less.
-- Include one `# triwarden-env: 1` header and one `# tool: ID` header.
+- Include one `# echo-env: 1` header and one `# tool: ID` header.
 - Include all 1 to 16 bindings from the selected tool. Each variable name must be unique.
 - Blank lines, separate comment lines, CRLF, and matching quotes around a reference are accepted.
 - Literal values, shell expansion, shell commands, and comments after an assignment are rejected.
@@ -313,4 +313,4 @@ Check old shell settings and other copies separately. This import does not remov
 
 Automatic source cleanup is not part of this slice.
 The source parser is for migration. It does not turn `tw run --env-file` into a literal dotenv loader.
-Export a separate `.env.triwarden` file from the saved tool if you want reference-based launches.
+Export a separate `.env.echo` file from the saved tool if you want reference-based launches.

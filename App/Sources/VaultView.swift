@@ -47,7 +47,7 @@ struct VaultView: View {
     /// Search text to start with (snapshots).
     var initialQuery = ""
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var section: SidebarSelection = .section(.all)
     @AppStorage("itemSort") private var sortRaw = ItemSort.title.rawValue
@@ -99,8 +99,6 @@ struct VaultView: View {
         }
     }
 
-    /// An item's detail is showing, with its actions in the header.
-    private var detailHasActions: Bool { isItemSection && model.selectedItem != nil && (!compact || depth == 2) }
     private var isItemSection: Bool { ![.codes, .generator, .sends, .watchtower, .toolLaunches, .access].contains(section) }
     private var maxDepth: Int { isItemSection ? (model.selectedItem == nil && model.newItemForm == nil ? 1 : 2) : 1 }
 
@@ -125,21 +123,21 @@ struct VaultView: View {
         // those and not the whole vault.
         newItemFormHandling(content)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: WindowGeometry.self) { geo in
-                WindowGeometry(width: geo.size.width, midY: geo.frame(in: .global).midY)
-            } action: { geometry in
-                let old = initialMeasure ? 1120 : metrics.width
-                metrics.width = geometry.width
-                metrics.midY = geometry.midY
-                resized(from: old, to: geometry.width)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY.rounded() } action: { midY in
+                DispatchQueue.main.async { if metrics.midY != midY { metrics.midY = midY } }
             }
-            .background { WindowModeObserver(metrics: metrics) }
+            .background {
+                WindowModeObserver(metrics: metrics) { width in
+                    let old = initialMeasure ? 1120 : metrics.width
+                    guard initialMeasure || metrics.width != width else { return }
+                    metrics.width = width
+                    resized(from: old, to: width)
+                }
+            }
+            // The header stays in the toolbar while locked so the layout does not move on unlock, but AppKit still
+            // draws the overflow chevron when that header does not fit. Hide it for as long as the lock is up.
+            .background { LockToolbarOverflowGuard(locked: !vaultOpen) }
             .environment(metrics)
-    }
-
-    private struct WindowGeometry: Equatable {
-        let width: CGFloat
-        let midY: CGFloat
     }
 
     /// An item form opens in the detail panel: from a tool page, go to the items; on a narrow window, slide to
@@ -275,9 +273,28 @@ struct VaultView: View {
         return NavigationSplitView(columnVisibility: $columns) {
             Sidebar(section: sidebarSection)
                 .modifier(SidebarWidth())
-                // Narrow windows navigate with the strip's own back button; one sidebar control is enough. None under
-                // the lock layer (the toolbar itself stays, so the window keeps its controls and the layout doesn't move).
-                .toolbar(removing: compact || !vaultOpen ? .sidebarToggle : nil)
+                .toolbar(removing: .sidebarToggle)
+                .toolbar {
+                    if !compact && vaultOpen && columns != .detailOnly {
+                        ToolbarItem(placement: .navigation) {
+                            HStack(spacing: 0) {
+                                Button {
+                                    withAnimation { columns = .detailOnly }
+                                } label: {
+                                    Image(systemName: "sidebar.left")
+                                        .font(.system(size: 15, weight: .medium))
+                                        .frame(width: 32, height: 32)
+                                        .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text("Hide Sidebar"))
+                                // Keep the SwiftUI control so AppKit does not substitute its tooltip-bearing toolbar item.
+                                Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+                            }
+                        }
+                        .sharedBackgroundVisibility(.hidden)
+                    }
+                }
         } detail: {
             ZStack {
                 if compact {
@@ -296,7 +313,9 @@ struct VaultView: View {
             }
             .animation(compact ? nil : pageAnimation, value: compact ? nil : section)
             .padding(8)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { metrics.detailX = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX.rounded() } action: { detailX in
+                DispatchQueue.main.async { if metrics.detailX != detailX { metrics.detailX = detailX } }
+            }
             .background(WindowBackdrop())
             .toolbar(removing: .title)
             // The header stays clear over the backdrop (a wide item in it would otherwise bring up a tinted bar).
@@ -305,7 +324,9 @@ struct VaultView: View {
                 // Back (narrow windows) and search at the header's start.
                 ToolbarItem(placement: .navigation) {
                     VaultHeader(compact: compact, narrow: narrowHeader, phoneDetail: phoneDetail,
-                                depth: depth, open: vaultOpen) { depth = max(depth - 1, 0) }
+                                depth: depth, open: vaultOpen, sidebarVisible: columns != .detailOnly,
+                                toggleSidebar: { withAnimation { columns = columns == .detailOnly ? .all : .detailOnly } },
+                                back: { depth = max(depth - 1, 0) })
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -444,7 +465,6 @@ struct VaultView: View {
 /// The detail column: a new item's form, the selected item, or nothing.
 private struct VaultDetailPane: View {
     @Environment(AppModel.self) private var model
-
     var body: some View {
         if let request = model.newItemForm {
             // New, clone, and edit all happen right here, where the item shows.
@@ -580,6 +600,9 @@ enum VaultSection: Hashable, CaseIterable {
 /// a click anywhere on a group's row opens or closes it. From the keyboard, ↑ and ↓ move between rows, → opens a
 /// group and ← closes it (or, on a row inside one, goes up to it); Space or Return opens or closes the row's group.
 private struct Sidebar: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
     @Environment(AppModel.self) private var model
     @Binding var section: SidebarSelection
 
@@ -587,6 +610,7 @@ private struct Sidebar: View {
     @AppStorage("sidebarFoldersExpanded") private var foldersExpanded = true
     /// Folders, shared vaults and shared folders that are closed (each starts open), by `SidebarEntry.key`.
     @State private var closed: Set<String> = []
+    @State private var sidebarSize = CGSize(width: 250, height: 600)
     @FocusState private var focused: Bool
     /// The row the standard list has just selected, until `section` catches up (see `listSelection`).
     @State private var shownRow: SidebarSelection??
@@ -725,20 +749,50 @@ private struct Sidebar: View {
         // The vault shown, worked out once for every row's count (with a vault filter on, it's a filtered copy).
         let items = model.vaultItems
         let count = { (selection: SidebarSelection) in Self.count(selection, in: items) }
-        Group {
-            // VoiceOver or Switch Control running (or the user's choice): a standard source list. See AssistiveTech.
-            if AssistiveTech.shared.prefersNativeLists {
-                nativeList(folders: folders, items: items, count: count)
-            } else {
-                drawnList(folders: folders, items: items, count: count)
+        VStack(spacing: 0) {
+            // A non-scrolling strip keeps the macOS window controls clear even at the top of a scrolled list.
+            Color.clear.frame(height: 8).accessibilityHidden(true)
+            Group {
+                if AssistiveTech.shared.prefersNativeLists {
+                    nativeList(folders: folders, items: items, count: count)
+                } else {
+                    drawnList(folders: folders, items: items, count: count)
+                }
+            }
+            .thinScroller()
+            .safeAreaBar(edge: .top, spacing: 0) { Color.clear.frame(height: 8).accessibilityHidden(true) }
+            .safeAreaBar(edge: .bottom, spacing: 0) { Color.clear.frame(height: 8).accessibilityHidden(true) }
+            .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+            .scrollEdgeEffectHidden(reduceTransparency, for: [.top, .bottom])
+            .clipped()
+            .frame(maxHeight: .infinity)
+
+            SidebarAccountCard(
+                popoverWidth: min(246, max(180, sidebarSize.width - 24)),
+                popoverHeight: min(420, max(200, sidebarSize.height - 86))
+            )
+            .padding(.horizontal, 10)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { sidebarSize = $0 }
+        .background {
+            if pagePalette == .gradient && !reduceTransparency {
+                pagePalette.sidebarGradient(in: themeScheme).ignoresSafeArea()
+            } else if pagePalette == .graphite && themeScheme == .dark && !reduceTransparency {
+                LinearGradient(stops: [
+                    .init(color: Color(red: 29 / 255, green: 31 / 255, blue: 36 / 255), location: 0),
+                    .init(color: pagePalette.surfaces(in: themeScheme).sidebar, location: 0.52),
+                    .init(color: Color(red: 27 / 255, green: 28 / 255, blue: 30 / 255), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            } else if pagePalette.usesCustomSurfaces {
+                pagePalette.surfaces(in: themeScheme).sidebar.ignoresSafeArea()
             }
         }
-        .thinScroller() // the app's slim scroller, not the system's wide track
         .environment(\.sidebarCurrent, section)
-        // Switching accounts or vaults: sections and counts move rather than jump.
         .animation(.snappy(duration: 0.3), value: model.focusedAccountID)
         .animation(.snappy(duration: 0.3), value: model.vaultFilter)
-        .safeAreaInset(edge: .bottom) { SidebarAccountCard().padding(10) }
     }
 
     /// The app's own sidebar: groups fold like an accordion (SidebarAccordion.swift).
@@ -906,66 +960,68 @@ private struct SidebarEntry {
 /// switcher: every account (or all of them together), the locked ones a click from unlocking, and the rest.
 private struct SidebarAccountCard: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
+    let popoverWidth: CGFloat
+    let popoverHeight: CGFloat
     @State private var hovering = false
     @State private var switching = false
 
-    /// The account the card stands for: the one in focus, the only one, or none (several together).
-    private var account: (index: Int, account: SavedAccount)? {
-        let id = model.focusedAccountID ?? (model.accounts.count == 1 ? model.accounts.first?.id : nil)
-        return model.accounts.enumerated().first { $0.element.id == id }.map { ($0.offset, $0.element) }
+    /// Show one representative avatar when browsing all accounts, while retaining the all-account status.
+    private var account: SavedAccount? {
+        let id = model.focusedAccountID ?? model.defaultAccountId
+        return model.accounts.first { $0.id == id } ?? model.accounts.first
     }
 
     private var title: String {
-        if let account { return account.account.email }
-        let open = model.sessions.count
-        return open == 0 ? String(localized: "Vault") : String(localized: "All accounts")
+        if let id = model.focusedAccountID, let focused = model.accounts.first(where: { $0.id == id }) {
+            return focused.email
+        }
+        if model.accounts.count == 1, let account { return account.email }
+        return String(localized: "All accounts")
+    }
+
+    private var connected: Bool {
+        if model.previewUnlocked { return true }
+        guard let id = model.focusedAccountID else { return model.isOnline }
+        guard let session = model.session(for: id) else { return false }
+        return session.lastSyncError == nil && (session.lastSynced.map { Date.now.timeIntervalSince($0) < 330 } ?? false)
     }
 
     var body: some View {
-        let dark = scheme == .dark
-        HStack(spacing: 10) {
+        TimelineView(.periodic(from: .now, by: 30)) { _ in
             Button { switching.toggle() } label: {
-                HStack(spacing: 10) {
+                Group {
                     if let account {
-                        AccountAvatar(account: account.account, size: 30)
+                        AccountAvatar(account: account, size: 34)
                     } else {
-                        AccountAvatarStack(accounts: model.accounts, size: 24)
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 34, height: 34)
+                            .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 10))
                     }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: title).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                            .contentTransition(.opacity)
-                        SyncStatusText().font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer(minLength: 6)
-                    // The switcher's pop-up mark, centred on the card's right end.
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 18)
                 }
-                .contentShape(.rect)
+                .overlay(alignment: .bottomTrailing) {
+                    Circle()
+                        .fill(connected ? Color.green : Color(nsColor: .systemGray))
+                        .frame(width: 8, height: 8)
+                        .overlay(Circle().strokeBorder(Color.windowBase, lineWidth: 1.5))
+                        .offset(x: 1, y: 1)
+                }
+                .padding(5)
+                .background(Color.primary.opacity(hovering || switching ? 0.07 : 0), in: .rect(cornerRadius: 13))
+                .contentShape(.rect(cornerRadius: 13))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Accounts"))
-            .accessibilityValue(Text(verbatim: title))
+            .accessibilityValue(Text(verbatim: title + " · " + (connected ? String(localized: "Connected") : String(localized: "Offline"))))
+            .help(Text(verbatim: title + " · " + (connected ? String(localized: "Connected") : String(localized: "Offline"))))
             .popover(isPresented: $switching, arrowEdge: .top) {
-                AccountSwitcher(close: { switching = false })
+                AccountSwitcher(close: { switching = false }, width: popoverWidth, maxHeight: popoverHeight)
             }
+            .onHover { hovering = $0 }
         }
-        .padding(.leading, 8).padding(.trailing, 8).padding(.vertical, 8)
-        .background {
-            // Frosted underneath: rows scrolling below the card blur away instead of showing through its text.
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(dark ? Color.white.opacity(hovering || switching ? 0.09 : 0.06) : Color.white.opacity(hovering || switching ? 0.75 : 0.55))
-                .background(.thickMaterial, in: .rect(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(dark ? 0.08 : 0.05)))
-                .shadow(color: .black.opacity(dark ? 0.25 : 0.06), radius: 8, y: 2)
-        }
-        .onHover { h in withAnimation(.snappy(duration: 0.15)) { hovering = h } }
-        .animation(.snappy(duration: 0.25), value: model.focusedAccountID)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
-
 }
 
 /// The window's footer, under the panels: Sync Now and Lock at the right end, in the header's pill style.
@@ -1014,7 +1070,7 @@ struct FloatingChrome: ViewModifier {
         content
             .background {
                 Capsule().fill(dark ? Color.white.opacity(0.08) : Color.white.opacity(0.7))
-                    .background(.regularMaterial, in: .capsule)
+                    .adaptiveMaterial(.regularMaterial, in: .capsule)
                     .shadow(color: .black.opacity(dark ? 0.35 : 0.12), radius: 10, y: 3)
             }
             .overlay {
@@ -1028,6 +1084,7 @@ struct FloatingChrome: ViewModifier {
 /// The footer's Sync Now: spins while syncing, then shows a tick for a moment when a sync you asked for is done.
 private struct SyncFooterButton: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.reduceMotion) private var reduceMotion
     let action: () -> Void
     @State private var asked = false
     @State private var done = false
@@ -1040,7 +1097,7 @@ private struct SyncFooterButton: View {
             Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
                 .font(.system(size: 12, weight: done ? .semibold : .medium))
                 .foregroundStyle(.secondary)
-                .symbolEffect(.rotate, isActive: model.isSyncing)
+                .symbolEffect(.rotate, isActive: model.isSyncing && Motion.plays && !reduceMotion)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 26, height: 26)
                 .contentShape(.rect)
@@ -1079,26 +1136,26 @@ private struct SidebarWidth: ViewModifier {
 struct AccountSwitcher: View {
     @Environment(AppModel.self) private var model
     let close: () -> Void
+    var width: CGFloat = 246
+    var maxHeight: CGFloat = 420
     private static let stackSize: CGFloat = 22
     private static let rowAvatarSize: CGFloat = 30
 
-    /// Shared leading column: wide enough for the "All accounts" stack *and* a single 30pt row avatar,
-    /// so every row's text lines up. Stack width comes from `AccountAvatarStack` (still caps at 3 circles
-    /// when there are many accounts — 2 avatars + "+N").
-    private var leadingWidth: CGFloat {
-        max(
-            Self.rowAvatarSize,
-            AccountAvatarStack.width(forAccountCount: model.accounts.count, size: Self.stackSize)
-        )
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            contents.fixedSize(horizontal: false, vertical: true)
+            ScrollView { contents }.thinScroller()
+        }
+        .padding(6)
+        .frame(width: width)
+        .frame(maxHeight: maxHeight)
     }
 
-    var body: some View {
-        let leading = leadingWidth
+    private var contents: some View {
         VStack(alignment: .leading, spacing: 2) {
             if model.accounts.count > 1 {
                 row(selected: model.focusedAccountID == nil, action: { focus(nil) }) {
                     AccountAvatarStack(accounts: model.accounts, size: Self.stackSize)
-                        .frame(width: leading, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("All accounts").font(.system(size: 13, weight: .semibold))
                         Text("\(model.sessions.count) of \(model.accounts.count) unlocked")
@@ -1111,7 +1168,6 @@ struct AccountSwitcher: View {
                 let open = model.isUnlocked(account.id)
                 row(selected: model.focusedAccountID == account.id || model.accounts.count == 1, action: { focus(account.id) }) {
                     AccountAvatar(account: account, size: Self.rowAvatarSize, showsLock: true)
-                        .frame(width: leading, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: account.email).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                         HStack(spacing: 4) {
@@ -1142,8 +1198,6 @@ struct AccountSwitcher: View {
                 model.confirmLogOut(model.focusedAccountID ?? (model.sessions.count == 1 ? model.sessions[0].account.id : nil))
             }
         }
-        .padding(6)
-        .frame(width: 300)
     }
 
     private func focus(_ id: String?) {
@@ -1214,30 +1268,6 @@ private struct SwitcherAction: View {
         }
         .buttonStyle(.plain)
         .onHover { h in withAnimation(.snappy(duration: 0.12)) { hovering = h } }
-    }
-}
-
-private struct SyncStatusText: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if model.isSyncing {
-            Text("Syncing…")
-        } else if model.hasSyncError {
-            Text("Couldn't sync")
-        } else if model.previewUnlocked {
-            Text("Synced just now") // the demo vault (screenshots, UI tests): there's no server to be offline from
-        } else if let date = model.lastSynced {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-                if context.date.timeIntervalSince(date) < 60 {
-                    Text("Synced just now")
-                } else {
-                    Text("Synced \(date, format: .relative(presentation: .named))")
-                }
-            }
-        } else {
-            Text("Offline · saved vault")
-        }
     }
 }
 
@@ -1327,19 +1357,27 @@ private struct FolderRow: View {
     let count: (SidebarSelection) -> Int
     let open: (String) -> Binding<Bool>
     @State private var targeted = false
+    @State private var inlineEditing = false
 
     var body: some View {
         let destination = SidebarSelection.folder(node.path)
         let expanded = open("folder:" + node.path)
         VStack(spacing: 0) {
             SidebarRow(depth: depth, expanded: node.children.isEmpty ? nil : expanded, selected: section == destination,
-                       dropTargeted: targeted, action: { pick(destination) }) {
-                SidebarLabel(verbatim: node.name, symbol: node.folderIds.isEmpty ? "folder.badge.questionmark" : "folder",
-                             tag: destination, count: count(destination))
+                       dropTargeted: targeted, action: { pick(destination) },
+                       doubleAction: { inlineEditing = true }, editing: inlineEditing) {
+                if inlineEditing {
+                    InlineFolderName(node: node, editing: $inlineEditing)
+                } else {
+                    SidebarLabel(verbatim: node.name, symbol: node.folderIds.isEmpty ? "folder.badge.questionmark" : "folder",
+                                 tag: destination, count: count(destination))
+                }
             }
             .sidebarContextMenu(model.sidebarActions(for: destination), selection: destination)
-            .dropDestination(for: String.self) { ids, _ in
+            .dropDestination(for: VaultItemDrag.self) { payloads, _ in
                 guard !node.folderIds.isEmpty else { return false }
+                let ids = payloads.flatMap(\.itemIDs)
+                guard !ids.isEmpty else { return false }
                 Task { await model.move(itemIDs: ids, toFolderIn: node.folderIds) }
                 return true
             } isTargeted: { targeted = $0 }
@@ -1423,16 +1461,26 @@ private struct NativeFolderRow: View {
     let count: (SidebarSelection) -> Int
     let open: (String) -> Binding<Bool>
     @State private var targeted = false
+    @State private var inlineEditing = false
 
     private var label: some View {
         let destination = SidebarSelection.folder(node.path)
-        return SidebarLabel(verbatim: node.name, symbol: node.folderIds.isEmpty ? "folder.badge.questionmark" : "folder",
-                            tag: destination, count: count(destination))
-            .accessibilityElement(children: .combine) // "Favorites, 14" as one, as in the drawn sidebar
+        return Group {
+            if inlineEditing {
+                InlineFolderName(node: node, editing: $inlineEditing)
+            } else {
+                SidebarLabel(verbatim: node.name, symbol: node.folderIds.isEmpty ? "folder.badge.questionmark" : "folder",
+                             tag: destination, count: count(destination))
+                    .onTapGesture(count: 2) { inlineEditing = true }
+            }
+        }
+            .accessibilityElement(children: inlineEditing ? .contain : .combine) // "Favorites, 14" as one, as in the drawn sidebar
             .sidebarContextMenu(model.sidebarActions(for: destination), selection: destination)
             .background(targeted ? Color.brand.opacity(0.18) : .clear, in: .rect(cornerRadius: 8, style: .continuous))
-            .dropDestination(for: String.self) { ids, _ in
+            .dropDestination(for: VaultItemDrag.self) { payloads, _ in
                 guard !node.folderIds.isEmpty else { return false }
+                let ids = payloads.flatMap(\.itemIDs)
+                guard !ids.isEmpty else { return false }
                 Task { await model.move(itemIDs: ids, toFolderIn: node.folderIds) }
                 return true
             } isTargeted: { targeted = $0 }
@@ -1451,6 +1499,57 @@ private struct NativeFolderRow: View {
     }
 }
 
+/// Folder rename in place. The account scope is captured when editing starts.
+private struct InlineFolderName: View {
+    @Environment(AppModel.self) private var model
+    let node: FolderNode
+    @Binding var editing: Bool
+    @State private var name = ""
+    @State private var accountIDs: [String] = []
+    @State private var saving = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "folder").foregroundStyle(.secondary)
+            TextField("Name", text: $name)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .padding(.horizontal, 4)
+                .frame(height: 22)
+                .background(Color.formInputFill, in: .rect(cornerRadius: 5))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.2)))
+                .focused($focused)
+                .disabled(saving)
+                .onSubmit(save)
+                .onKeyPress(.escape) {
+                    if !saving { editing = false }
+                    return .handled
+                }
+        }
+        .task {
+            name = node.name
+            accountIDs = model.folderAccountIDs(for: node.path)
+            focused = true
+        }
+        .onChange(of: focused) { wasFocused, isFocused in
+            if wasFocused && !isFocused && !saving { editing = false }
+        }
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !saving, !trimmed.isEmpty, !trimmed.contains("/"), !accountIDs.isEmpty else { return }
+        if trimmed == node.name { editing = false; return }
+        saving = true
+        Task {
+            let success = await model.renameFolder(node.path, to: trimmed, accountIDs: accountIDs)
+            saving = false
+            if success { editing = false } else { focused = true }
+        }
+    }
+}
+
 // MARK: Search
 
 /// Toolbar command palette (its global shortcut, ⇧⌘Space by default); ⌘F focuses the separate vault-list filter.
@@ -1460,6 +1559,8 @@ private struct PaletteTrigger: View {
     static let height: CGFloat = 32
     /// A narrow header: just "Search".
     var compactLabel = false
+    var iconOnly = false
+    var showShortcut = true
     @State private var hovering = false
 
     /// The palette's global shortcut (Settings › Shortcuts), nil when turned off.
@@ -1471,13 +1572,15 @@ private struct PaletteTrigger: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .medium))
             // The short label whenever the long one would be cut off (the shortcut hint can be wide: ⇧⌘Space).
-            ViewThatFits(in: .horizontal) {
-                if !compactLabel { Text("Find items or run commands") }
-                Text("Commands")
+            if !iconOnly {
+                ViewThatFits(in: .horizontal) {
+                    if !compactLabel { Text("Find items or run commands") }
+                    Text("Commands")
+                }
+                .font(.system(size: 13)).lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .font(.system(size: 13)).lineLimit(1)
-            Spacer(minLength: 0)
-            if let shortcut {
+            if showShortcut, let shortcut {
                 Text(verbatim: shortcut)
                     .font(.system(size: 10, weight: .medium))
                     .padding(.horizontal, 5).padding(.vertical, 1.5)
@@ -1548,7 +1651,7 @@ struct BelowPopover<Content: View>: NSViewRepresentable {
         context.coordinator.isPresented = $isPresented
         if isPresented {
             let popover = context.coordinator.makePopover()
-            context.coordinator.host?.rootView = AnyView(content())
+            context.coordinator.host?.rootView = AnyView(content().modifier(ReducedMotionPolicy()))
             guard !popover.isShown, !context.coordinator.pendingShow, nsView.window != nil else { return }
             context.coordinator.pendingShow = true
             DispatchQueue.main.async {
@@ -1675,7 +1778,7 @@ private struct SSHRequestsButton: View {
 /// The request list for the header bell: the waiting signature, other notices, trusts, and the recent log.
 private struct SSHRequestsPopover: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     var emergency: [EmergencyNotice]
     var close: () -> Void
     var reloadEmergency: () async -> Void
@@ -2006,7 +2109,7 @@ private struct BellSectionHeader: View {
 
 /// One interaction for both pointer drags and trackpad scrolls inside the notification popover.
 private struct SwipeDismissRow<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     var dismiss: () -> Void
     @ViewBuilder var content: () -> Content
     @State private var restingOffset: CGFloat = 0
@@ -2833,6 +2936,9 @@ final class TableRotor: NSObject, NSAccessibilityCustomRotorItemSearchDelegate {
 }
 
 private struct ItemColumn: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
+    @Environment(\.reduceTransparency) private var reduceTransparency
     let items: [VaultItem]
     /// The Trash: a note on when its items go for good.
     var isTrash = false
@@ -2846,6 +2952,16 @@ private struct ItemColumn: View {
     @Environment(AppModel.self) private var model
     @FocusState private var filterFocused: Bool
     @FocusState private var listFocused: Bool
+
+    private var emptySymbol: String {
+        switch listID {
+        case .section(let section): section == .all ? "tray" : section.symbol
+        case .folder, .folders, .collection: "folder"
+        case .myVault, .account: "person.crop.circle"
+        case .organization: "building.2"
+        default: "tray"
+        }
+    }
 
     private func picked(_ item: VaultItem) -> Bool {
         model.multiSelection.isEmpty ? item.id == selection : model.multiSelection.contains(item.id)
@@ -2905,7 +3021,9 @@ private struct ItemColumn: View {
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(item.id == selection ? [.isButton, .isSelected] : .isButton)
                             .accessibilityAction { selection = item.id }
-                            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+                            .draggable(VaultItemDrag(dragging: item.id, multiSelection: model.multiSelection, ordered: items.map(\.id))) {
+                                VaultItemDragPreview(item: item, count: VaultItemDrag.count(dragging: item.id, multiSelection: model.multiSelection))
+                            }
                             .appContextMenu(model.itemContextActions(item))
                             // Trashed, archived or deleted: the row slips out; restored ones fade back in.
                             .transition(.asymmetric(insertion: .opacity,
@@ -3049,12 +3167,17 @@ private struct ItemColumn: View {
                 }
             }
             .thinScroller() // the app's slim scroller: on hover and while scrolling
-            .background(Color.panel, in: .rect(cornerRadius: 18, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(pagePalette == .gradient && !reduceTransparency
+                          ? AnyShapeStyle(pagePalette.canvasGradient(in: themeScheme))
+                          : AnyShapeStyle(pagePalette.usesCustomSurfaces ? pagePalette.surfaces(in: themeScheme).canvas : Color.panel))
+            }
             .overlay {
                 if items.isEmpty {
                     let searching = !query.isEmpty || model.hasSearchFilters
                     ContentUnavailableView {
-                        Label(searching ? "No Results" : "No Items", systemImage: searching ? "magnifyingglass" : "tray")
+                        Label(searching ? "No Results" : "No Items", systemImage: searching ? "magnifyingglass" : emptySymbol)
                     } description: {
                         if model.hasSearchFilters { Text("Filters are on.") }
                     } actions: {
@@ -3111,8 +3234,68 @@ private struct NativeItemLine: View {
     var body: some View {
         ItemRow(item: item, isSelected: isSelected, highlight: highlight)
             .accessibilityElement(children: .combine)
-            .draggable(item.id) { ItemRow(item: item, isSelected: true).frame(width: 260) }
+            .draggable(VaultItemDrag(dragging: item.id, multiSelection: model.multiSelection)) {
+                VaultItemDragPreview(item: item, count: VaultItemDrag.count(dragging: item.id, multiSelection: model.multiSelection))
+            }
             .appContextMenu(model.itemContextActions(item))
+    }
+}
+
+/// Carries one or more vault item IDs in a single drag gesture onto a sidebar folder.
+struct VaultItemDrag: Codable, Transferable, Sendable, Equatable {
+    let itemIDs: [String]
+
+    init(itemIDs: [String]) {
+        self.itemIDs = itemIDs
+    }
+
+    init(dragging itemID: String, multiSelection: Set<String>, ordered: [String] = []) {
+        self.itemIDs = Self.itemIDs(dragging: itemID, multiSelection: multiSelection, ordered: ordered)
+    }
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .json)
+    }
+
+    static func itemIDs(dragging itemID: String, multiSelection: Set<String>, ordered: [String] = []) -> [String] {
+        guard multiSelection.count > 1, multiSelection.contains(itemID) else { return [itemID] }
+        let inOrder = ordered.filter { multiSelection.contains($0) }
+        return inOrder.count == multiSelection.count ? inOrder : Array(multiSelection)
+    }
+
+    static func count(dragging itemID: String, multiSelection: Set<String>) -> Int {
+        multiSelection.count > 1 && multiSelection.contains(itemID) ? multiSelection.count : 1
+    }
+}
+
+/// Drag preview for one or multiple vault items; shows a compact count badge when dragging a multi-selection.
+private struct VaultItemDragPreview: View {
+    let item: VaultItem
+    let count: Int
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if count > 1 {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(Color.panelStrong.opacity(0.75))
+                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.panelEdge))
+                    .frame(width: 260, height: 54)
+                    .offset(x: 4, y: 4)
+            }
+            ItemRow(item: item, isSelected: true)
+                .frame(width: 260)
+            if count > 1 {
+                Text("\(count)")
+                    .font(.system(size: 11, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 20)
+                    .background(Color.brand, in: .capsule)
+                    .offset(x: 6, y: -6)
+            }
+        }
+        .padding(.top, count > 1 ? 6 : 0)
+        .padding(.trailing, count > 1 ? 6 : 0)
+        .padding(.bottom, count > 1 ? 4 : 0)
     }
 }
 
@@ -3210,14 +3393,20 @@ final class WindowMetrics {
     var detailX: CGFloat = 0
     /// True only for the system's zoomed or full-screen window states, not merely for a manually wide window.
     var expanded = false
+
+    /// Reserve space for traffic lights, native toolbar margins and item spacing.
+    var availableToolbarWidth: CGFloat { max(0, width - max(detailX, 94) - 64) }
+
+
 }
 
 /// Tracks the two system window states that center the palette. Repeated resize notifications are harmless: the
 /// observable value is written only when the state actually changes, so a live resize does not rebuild the header.
 private struct WindowModeObserver: NSViewRepresentable {
     let metrics: WindowMetrics
+    let resized: (CGFloat) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(metrics: metrics) }
+    func makeCoordinator() -> Coordinator { Coordinator(metrics: metrics, resized: resized) }
 
     func makeNSView(context: Context) -> WindowView {
         let view = WindowView()
@@ -3226,6 +3415,7 @@ private struct WindowModeObserver: NSViewRepresentable {
     }
 
     func updateNSView(_ view: WindowView, context: Context) {
+        context.coordinator.resized = resized
         context.coordinator.attach(to: view.window)
     }
 
@@ -3236,34 +3426,49 @@ private struct WindowModeObserver: NSViewRepresentable {
 
     @MainActor final class Coordinator {
         private let metrics: WindowMetrics
+        var resized: (CGFloat) -> Void
         private weak var window: NSWindow?
         private var notifications: [NSObjectProtocol] = []
+        private var updateScheduled = false
 
-        init(metrics: WindowMetrics) { self.metrics = metrics }
+        init(metrics: WindowMetrics, resized: @escaping (CGFloat) -> Void) {
+            self.metrics = metrics
+            self.resized = resized
+        }
 
         func attach(to window: NSWindow?) {
             guard self.window !== window else { return }
             notifications.forEach(NotificationCenter.default.removeObserver)
             notifications.removeAll()
             self.window = window
-            guard let window else { update(nil); return }
+            guard let window else { scheduleUpdate(); return }
             let names: [Notification.Name] = [
                 NSWindow.didResizeNotification,
                 NSWindow.didEnterFullScreenNotification,
                 NSWindow.didExitFullScreenNotification,
             ]
             notifications = names.map { name in
-                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] note in
-                    let changedWindow = note.object as? NSWindow
-                    MainActor.assumeIsolated { self?.update(changedWindow) }
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.scheduleUpdate() }
                 }
             }
-            update(window)
+            scheduleUpdate()
         }
 
-        private func update(_ window: NSWindow?) {
-            let expanded = window.map { $0.isZoomed || $0.styleMask.contains(.fullScreen) } ?? false
-            if metrics.expanded != expanded { metrics.expanded = expanded }
+        /// Read the native window width, not the view's proposed layout width. Update SwiftUI state after AppKit
+        /// finishes its constraint pass, folding repeated resize notifications into the latest geometry.
+        private func scheduleUpdate() {
+            guard !updateScheduled else { return }
+            updateScheduled = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                updateScheduled = false
+                guard let window else { return }
+                let expanded = window.isZoomed || window.styleMask.contains(.fullScreen)
+                if metrics.expanded != expanded { metrics.expanded = expanded }
+                let width = window.contentRect(forFrameRect: window.frame).width.rounded()
+                if width > 0 { resized(width) }
+            }
         }
     }
 
@@ -3276,6 +3481,116 @@ private struct WindowModeObserver: NSViewRepresentable {
     }
 }
 
+/// While the vault is locked, keep the native toolbar overflow chevron off the lock screen.
+/// The header is only invisible (`opacity`), so AppKit still overflows it at some widths and draws ».
+private struct LockToolbarOverflowGuard: NSViewRepresentable {
+    var locked: Bool
+
+    func makeNSView(context: Context) -> GuardView {
+        let view = GuardView()
+        view.locked = locked
+        return view
+    }
+
+    func updateNSView(_ view: GuardView, context: Context) {
+        view.locked = locked
+        view.apply()
+    }
+
+    static func dismantleNSView(_ view: GuardView, coordinator: ()) {
+        view.stop()
+    }
+
+    final class GuardView: NSView {
+        var locked = false
+        private var savedMenus: [ObjectIdentifier: (item: NSToolbarItem, menu: NSMenuItem)] = [:]
+        private var hiddenOverflow: [NSView] = []
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard let window else { return }
+            let names: [Notification.Name] = [
+                NSWindow.didResizeNotification,
+                NSWindow.didEndLiveResizeNotification,
+                NSWindow.didBecomeKeyNotification,
+            ]
+            observers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.apply() }
+                }
+            }
+            apply()
+            // Toolbar items are often installed after this view first lands in the window.
+            DispatchQueue.main.async { [weak self] in self?.apply() }
+        }
+
+        func apply() {
+            guard locked, let window, let toolbar = window.toolbar else {
+                restore()
+                return
+            }
+            for item in toolbar.items {
+                if let menu = item.menuFormRepresentation {
+                    savedMenus[ObjectIdentifier(item)] = (item, menu)
+                    item.menuFormRepresentation = nil
+                }
+            }
+            hideOverflow(in: window)
+        }
+
+        private func restore() {
+            for (_, entry) in savedMenus where entry.item.menuFormRepresentation == nil {
+                entry.item.menuFormRepresentation = entry.menu
+            }
+            savedMenus.removeAll()
+            hiddenOverflow.forEach { $0.isHidden = false }
+            hiddenOverflow.removeAll()
+        }
+
+        func stop() {
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers.removeAll()
+            restore()
+        }
+
+        /// AppKit draws the overflow chevron in the title-bar view tree, above the lock overlay.
+        private func hideOverflow(in window: NSWindow) {
+            hiddenOverflow.removeAll { view in
+                if view.window !== window { view.isHidden = false; return true }
+                return false
+            }
+            if let root = window.contentView?.superview {
+                collectOverflow(in: root, excluding: window.contentView)
+            }
+        }
+
+        private func collectOverflow(in view: NSView, excluding content: NSView?) {
+            // Only the title bar, not buttons or content inside the vault.
+            guard view !== content else { return }
+            if isOverflowControl(view), !view.isHidden {
+                view.isHidden = true
+                hiddenOverflow.append(view)
+            }
+            for child in view.subviews { collectOverflow(in: child, excluding: content) }
+        }
+
+        private func isOverflowControl(_ view: NSView) -> Bool {
+            let typeName = String(describing: type(of: view))
+            if typeName.localizedCaseInsensitiveContains("Overflow")
+                || typeName.localizedCaseInsensitiveContains("ClippedItems") {
+                return true
+            }
+            guard let button = view as? NSButton else { return false }
+            let label = [button.accessibilityLabel(), button.toolTip, button.identifier?.rawValue]
+                .compactMap { $0 }.joined(separator: " ")
+            return label.localizedCaseInsensitiveContains("overflow")
+                || label.localizedCaseInsensitiveContains("more toolbar")
+        }
+    }
+}
+
 /// The window's header: back (narrow windows), new item, the palette's trigger, and the SSH requests.
 private struct VaultHeader: View {
     @Environment(WindowMetrics.self) private var metrics
@@ -3284,26 +3599,49 @@ private struct VaultHeader: View {
     let phoneDetail: Bool
     let depth: Int
     let open: Bool
+    let sidebarVisible: Bool
+    let toggleSidebar: () -> Void
     let back: () -> Void
 
-    /// The palette's trigger width. It changes only at the header's breakpoints (compact, and narrow within that) —
-    /// never continuously with the window — so nothing in the header moves while the window is being dragged.
+    private var hasNavigationButton: Bool { (!compact && !sidebarVisible) || (compact && depth > 0) }
+
+    private var searchBudget: CGFloat {
+        let controls: CGFloat = 2 * PaletteTrigger.height + 16 + VaultView.plusInset
+            + (hasNavigationButton ? 44 : 0)
+        return max(40, metrics.availableToolbarWidth - controls)
+    }
+
     private var searchWidth: CGFloat {
-        compact ? (narrow ? 150 : 228) : 300
+        let preferred: CGFloat = compact ? (narrow ? 150 : 228) : 300
+        return min(preferred, searchBudget)
     }
 
     private var searchLeadingPadding: CGFloat {
         guard !compact else { return 0 }
-        guard metrics.expanded else {
-            return VaultView.listWidth + ItemDetail.detailInset - VaultView.plusInset - NewItemButton.size
+        let desired: CGFloat
+        if !metrics.expanded {
+            desired = VaultView.listWidth + ItemDetail.detailInset - VaultView.plusInset
+                - NewItemButton.size - (sidebarVisible ? 0 : 44)
+        } else {
+            desired = metrics.width / 2 - metrics.detailX - VaultView.headerSlotInset - searchWidth / 2
+                - VaultView.plusInset - NewItemButton.size - (sidebarVisible ? 8 : 52)
         }
-        return max(0, metrics.width / 2 - metrics.detailX - VaultView.headerSlotInset - searchWidth / 2
-                   - VaultView.plusInset - NewItemButton.size - 8)
+        return min(max(0, desired), max(0, searchBudget - searchWidth))
     }
 
     var body: some View {
         HStack(spacing: 8) {
-            if compact && depth > 0 {
+            if !compact && !sidebarVisible {
+                Button(action: toggleSidebar) {
+                    Image(systemName: "sidebar.left")
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 36, height: 36)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .modifier(HeaderChrome(shape: .circle))
+                .accessibilityLabel(Text("Show Sidebar"))
+            } else if compact && depth > 0 {
                 Button(action: back) {
                     Image(systemName: depth == 1 ? "sidebar.left" : "chevron.left").font(.system(size: 14, weight: .medium))
                         .contentTransition(.symbolEffect(.replace))
@@ -3321,7 +3659,7 @@ private struct VaultHeader: View {
                 // cards start below it: after the list, the pane gap, and the detail's own leading inset.
                 NewItemButton()
                     .padding(.leading, VaultView.plusInset) // its edge over the list's
-                PaletteTrigger(compactLabel: searchWidth < 260)
+                PaletteTrigger(compactLabel: searchWidth < 260, iconOnly: searchWidth < 100, showShortcut: searchWidth >= 150)
                     .frame(width: searchWidth)
                     .padding(.leading, searchLeadingPadding)
                 SSHRequestsButton()
@@ -3353,6 +3691,8 @@ struct WindowCentered: ViewModifier {
 }
 
 struct ItemDetail: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
     /// The item's type for the details block: what the user saved it as, in plain words.
     private var itemType: (label: String, symbol: String) {
         if item.isAPIKey && model.showsAPIKeyTools { return (String(localized: "API Key"), "key.horizontal") }
@@ -3377,6 +3717,10 @@ struct ItemDetail: View {
     @Environment(AppModel.self) private var model
     let item: VaultItem
     @State private var revealToggle = false
+    /// Normal login passwords are visible by default; the explicit hide toggle belongs to this selected item.
+    @AppStorage(Pref.showPasswordsByDefault) private var showPasswordsByDefault = true
+    @State private var passwordVisibilityOverride: Bool?
+    @State private var choosingAttachments = false
     /// ⌥ peek, after a short hold. Releasing ⌥ waits a moment, then the secret rolls back into dots.
     @State private var optionPeek = false
     @State private var peekWait: Task<Void, Never>?
@@ -3387,7 +3731,19 @@ struct ItemDetail: View {
     var previewSecretProfiles: [SecretsProfile]?
     #endif
     /// Revealed by the eye, or by holding ⌥.
-    private var secretsVisible: Bool { revealToggle || optionPeek }
+    private var secretsVisible: Bool { canShowActions && model.isRepromptPassed(item) && (revealToggle || optionPeek) }
+    private var passwordVisible: Bool {
+        model.isRepromptPassed(item)
+            && ((passwordVisibilityOverride ?? (showPasswordsByDefault && !item.reprompt)) || optionPeek)
+            && canShowActions
+    }
+
+    private func togglePasswordVisibility() {
+        peekWait?.cancel()
+        optionPeek = false
+        if passwordVisible { passwordVisibilityOverride = false }
+        else { model.guarded(item) { passwordVisibilityOverride = true } }
+    }
     private struct SecretUse: Identifiable {
         let profile: SecretsProfile
         let variables: [String]
@@ -3540,6 +3896,10 @@ struct ItemDetail: View {
         }
     }
 
+    private var canShowActions: Bool {
+        showsToolbar && model.isUnlocked && !model.lockClosing && model.accountDoor == nil
+    }
+
     var body: some View {
         ScrollView {
             StaggeredStack(spacing: 18) {
@@ -3566,9 +3926,11 @@ struct ItemDetail: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Color.panelStrong, in: .rect(cornerRadius: 18))
+                    .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 18))
                 }
-                HeroCard(item: item, reveal: secretsVisible)
+                HeroCard(item: item, passwordVisible: passwordVisible, togglePassword: togglePasswordVisibility) {
+                    if canShowActions { actions }
+                }
 
                 if model.showsAPIKeyTools, item.isAPIKey, !item.isDeleted, !item.isArchived {
                     if !secretUses.isEmpty { secretUsageCard }
@@ -3646,7 +4008,7 @@ struct ItemDetail: View {
                                 """)
                             }
                             .buttonStyle(.borderless)
-                            .help(Text("Commands that make git sign commits with this key through the Triwarden SSH agent"))
+                            .help(Text("Commands that make git sign commits with this key through the Echo SSH agent"))
                         }
                     }
                     if item.hasPasskey {
@@ -3661,7 +4023,7 @@ struct ItemDetail: View {
                                 }
                                 .foregroundStyle(.secondary)
                             } else {
-                                Text("Stored with a key type Triwarden can't use").foregroundStyle(.secondary)
+                                Text("Stored with a key type Echo can't use").foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -3709,11 +4071,11 @@ struct ItemDetail: View {
                         .overlay(alignment: .top) { Divider().opacity(0.6) }
                     }
                 }
-                .background(Color.panelStrong, in: .rect(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
+                .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(pagePalette.border(in: themeScheme)))
 
                 if item.isSupported && (!item.attachments.isEmpty || !item.isDeleted) {
-                    AttachmentsSection(item: item)
+                    AttachmentsSection(item: item, choosing: $choosingAttachments)
                 }
 
                 // When it was made and changed, and the passwords it had before.
@@ -3721,7 +4083,8 @@ struct ItemDetail: View {
                     ItemHistoryCard(item: item)
                 }
             }
-            .padding(.leading, Self.detailInset)
+            // Reserve the trailing gutter for ThinScroller so the thumb never overlays the cards.
+            .padding(.horizontal, Self.detailInset)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
         }
@@ -3748,16 +4111,6 @@ struct ItemDetail: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: dropping)
-        .toolbar {
-            // Item actions sit in the header, top right (Liquid layout) — only while this detail is in view, and not
-            // under the lock layer.
-            if showsToolbar, model.phase.id == AppModel.Phase.vault.id, model.accountDoor == nil {
-                ToolbarSpacer(.flexible)
-                // Inset by the detail's own side padding, so the pill's edge lines up with the cards below.
-                ToolbarItem { actions }
-                    .sharedBackgroundVisibility(.hidden)
-            }
-        }
         .confirmationDialog("Delete “\(item.name)” forever?", isPresented: $confirmDelete) {
             Button("Delete Forever", role: .destructive) { Task { await model.deleteForever(item) } }
         } message: {
@@ -3780,48 +4133,60 @@ struct ItemDetail: View {
     }
 
     private var actions: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 5) {
             if !item.isSupported {
                 Label("Unsupported item", systemImage: "lock")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).padding(.horizontal, 10)
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
             } else if item.isDeleted {
                 toolbarButton("arrow.uturn.backward", help: "Restore", effect: .wiggleBack) { Task { await model.restore(item) } }
                 toolbarButton("trash.slash", help: "Delete Forever", effect: .bounce) { confirmDelete = true }
                     .foregroundStyle(.red)
             } else {
-                // Reveal, then a divider, whenever the item has anything secret (password, private key, card code…).
-                if item.password != nil || item.fields.contains(where: \.secret) {
-                    toolbarButton(secretsVisible ? "eye.slash" : "eye", help: secretsVisible ? "Hide" : "Reveal (hold ⌥)",
-                                  spoken: secretsVisible ? "Hide" : "Reveal") {
+                // Password visibility has its own control in the password row. Other secret fields stay protected.
+                if item.fields.contains(where: \.secret) {
+                    Button {
                         if secretsVisible {
                             revealToggle = false
                             optionPeek = false
                             peekWait?.cancel()
-                        } else {
-                            model.guarded(item) { revealToggle = true }
-                        }
+                        } else { model.guarded(item) { revealToggle = true } }
+                    } label: {
+                        VisibilityGlyph(isVisible: secretsVisible)
+                            .frame(width: 30, height: 28).contentShape(.rect)
                     }
-                    Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 16).padding(.horizontal, 3)
-                }
-                toolbarButton(item.isArchived ? "archivebox.fill" : "archivebox", help: item.isArchived ? "Unarchive" : "Archive",
-                              spoken: item.isArchived ? "Unarchive" : "Archive", effect: .bounceDown) {
-                    Task { await model.setArchived(item, !item.isArchived) }
+                    .buttonStyle(HeaderIconStyle())
+                    .help(secretsVisible ? Text("Hide hidden values") : Text("Show hidden values"))
+                    .accessibilityLabel(secretsVisible ? Text("Hide hidden values") : Text("Show hidden values"))
                 }
                 toolbarButton(item.favorite ? "star.fill" : "star", help: "Favorite", effect: .bounce) {
                     if !item.favorite { starBurst += 1 }
                     Task { await model.toggleFavorite(item) }
                 }
-                    .foregroundStyle(item.favorite ? .yellow : .primary)
+                    .foregroundStyle(item.favorite ? .yellow : .secondary)
                     .overlay { Burst(trigger: starBurst) }
+                toolbarButton("paperclip", help: "Add Files…") { choosingAttachments = true }
                 toolbarButton("paperplane", help: "Share by Link…", spoken: "Share by Link") { model.shareItemByLink(item) }
-                toolbarButton("pencil", help: "Edit (⌘E)", spoken: "Edit", effect: .wiggle) { model.guarded(item) { model.beginEditing(EditRequest(mode: .edit(item))) } }
+                toolbarButton(item.isArchived ? "archivebox.fill" : "archivebox", help: item.isArchived ? "Unarchive" : "Archive",
+                              spoken: item.isArchived ? "Unarchive" : "Archive", effect: .bounceDown) {
+                    Task { await model.setArchived(item, !item.isArchived) }
+                }
                 toolbarButton("trash", help: "Move to Trash… (⌘⌫)", spoken: "Move to Trash", effect: .bounce) { model.confirmTrash(item) }
+                Button { model.guarded(item) { model.beginEditing(EditRequest(mode: .edit(item))) } } label: {
+                    Label("Edit", systemImage: "pencil")
+                        .font(.system(size: 12, weight: .medium))
+                        .padding(.horizontal, 10)
+                        .frame(height: 28)
+                        .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 8))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help(Text("Edit (⌘E)"))
+                .accessibilityLabel(Text("Edit"))
             }
         }
+        .foregroundStyle(.secondary)
         .accessibilityElement(children: .contain)
-        .padding(.horizontal, 3)
-        .frame(height: 32)
-        .modifier(HeaderChrome(shape: .capsule))
+        .accessibilityIdentifier("Item detail actions")
     }
 
     /// `spoken`: the VoiceOver label when the tooltip carries a shortcut hint, e.g. "Edit" for "Edit (⌘E)".
@@ -3833,64 +4198,103 @@ struct ItemDetail: View {
 }
 
 extension HeroCard {
-    /// The password and one-time-code tiles. `stacked`: one above the other, each the column's full width.
-    @ViewBuilder func tiles(_ style: HeroStyle, stacked: Bool = false) -> some View {
-        if let password = item.password {
-            Tile(style: style) {
-                passwordArmed = model.copyCount
-                model.copyPassword(item)
-            } content: {
-                let strength = StrengthMeter(password: password).level
-                HStack(spacing: 6) {
-                    Text("Password")
-                    Spacer(minLength: 6)
-                    Text(strength.1)
-                    CopyStatusIcon(copied: passwordCopied)
-                }
-                .font(.system(size: 12)).foregroundStyle(style.muted)
-                MaskedSecret(secret: password, revealed: reveal)
-                    .font(.system(size: 16, weight: .semibold, design: .monospaced))
-                    .tracking(0.5)
-                    .lineLimit(1)
-                    .frame(height: 24, alignment: .leading)
-                // Same place and size as the code's countdown bar, so the tiles line up.
-                LevelBar(level: strength.0, color: strength.0 <= 1 ? .red : strength.0 == 2 ? .orange : .green)
+    /// A credential card joins the username and password rows, with one hairline separator.
+    private var credentials: some View {
+        VStack(spacing: 0) {
+            if item.kind == .login, let username = item.username, !username.isEmpty {
+                FieldLine(item: item, field: ItemField(label: String(localized: "Username"), value: username),
+                          reveal: passwordVisible, rowCopies: true)
             }
-            .help(Text("Copy password"))
-            .accessibilityLabel(Text("Copy Password"))
-            .copyTick(armed: $passwordArmed, copied: $passwordCopied)
+            if let password = item.password {
+                if item.kind == .login, item.username?.isEmpty == false {
+                    Divider().opacity(0.6).padding(.leading, 16)
+                }
+                passwordRow(password)
+            }
         }
-        if let totp = item.totp {
-            // The code and ring read the app's shared clock; the tile itself never ticks.
-            Tile(style: style) {
-                codeArmed = model.copyCount
-                model.guarded(item) { model.copy(totp.code(at: .now), label: String(localized: "Code")) }
-            } content: {
+        .background(pagePalette.panel(in: scheme), in: .rect(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(pagePalette.border(in: scheme)))
+    }
+
+    private func passwordRow(_ password: String) -> some View {
+        let strength = StrengthMeter(password: password).level
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                Button {
+                    passwordArmed = model.copyCount
+                    model.copyPassword(item)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Password").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                        MaskedSecret(secret: password, revealed: passwordVisible)
+                            .font(.system(size: 15, weight: .medium, design: .monospaced))
+                            .lineLimit(2).truncationMode(.middle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Copy Password"))
+                .accessibilityValue(passwordCopied ? Text("Copied") : Text(""))
+                .help(Text("Copy password"))
+                Spacer(minLength: 0)
                 HStack(spacing: 6) {
+                    Text(strength.1).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    Button(action: togglePassword) {
+                        VisibilityGlyph(isVisible: passwordVisible)
+                            .frame(width: 28, height: 28).contentShape(.rect)
+                    }
+                    .buttonStyle(HeaderIconStyle())
+                    .foregroundStyle(.secondary)
+                    .help(passwordVisible ? Text("Hide password") : Text("Show password"))
+                    .accessibilityLabel(passwordVisible ? Text("Hide password") : Text("Show password"))
+                    Button {
+                        passwordArmed = model.copyCount
+                        model.copyPassword(item)
+                    } label: {
+                        CopyStatusIcon(copied: passwordCopied)
+                            .frame(width: 28, height: 28).contentShape(.rect)
+                    }
+                    .buttonStyle(HeaderIconStyle())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("Copy password to clipboard"))
+                    .accessibilityValue(passwordCopied ? Text("Copied") : Text(""))
+                    .help(Text("Copy password"))
+                }
+            }
+            LevelBar(level: strength.0, color: strength.0 <= 1 ? .red : strength.0 == 2 ? .orange : .green)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .copyTick(armed: $passwordArmed, copied: $passwordCopied)
+    }
+
+    private func codeTile(_ totp: TOTP, style: HeroStyle) -> some View {
+        Tile(style: style) {
+            codeArmed = model.copyCount
+            model.guarded(item) { model.copy(totp.code(at: .now), label: String(localized: "Code")) }
+        } content: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text("One-time code")
-                    Spacer(minLength: 6)
-                    CopyStatusIcon(copied: codeCopied)
-                }
-                .font(.system(size: 12)).foregroundStyle(style.muted)
-                // The row takes the tile's slack and sits at its bottom, level with the password's strength bar.
-                HStack(alignment: .center, spacing: 12) {
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(style.muted)
                     LiveOTPCode(totp: totp, size: 22)
-                    // The ring sits at the tile's trailing edge, under the copy icon, at any tile width.
-                    Spacer(minLength: 12)
-                    LiveCountdownRing(totp: totp, size: 24, digits: 0.38)
                 }
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, 2)
+                Spacer(minLength: 4)
+                HStack(spacing: 10) {
+                    LiveCountdownRing(totp: totp, size: 28, digits: 0.38, lively: false)
+                    CopyStatusIcon(copied: codeCopied)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(codeCopied ? Color.green : style.muted)
+                        .frame(width: 32, height: 32)
+                        .background(Color.primary.opacity(codeCopied ? 0.07 : 0), in: .rect(cornerRadius: 8))
+                }
+                .fixedSize()
             }
-            // Beside the password it keeps its own width, as before. Stacked, it takes the column's width instead:
-            // hugging there left the ring floating mid-column with a gap after it.
-            .frame(minWidth: stacked || item.password == nil ? nil : 220,
-                   maxWidth: stacked || item.password == nil ? .infinity : nil)
-            .fixedSize(horizontal: !stacked && item.password != nil, vertical: false)
-            .help(Text("Copy one-time code"))
-            .accessibilityLabel(Text("Copy One-time code"))
-            .copyTick(armed: $codeArmed, copied: $codeCopied)
         }
+        .help(Text("Copy one-time code"))
+        .accessibilityLabel(Text("Copy One-time code"))
+        .copyTick(armed: $codeArmed, copied: $codeCopied)
     }
 }
 
@@ -3922,62 +4326,71 @@ private struct HeroStyle {
     var secondaryButton: Color { dark ? .white.opacity(0.14) : Color.primary.opacity(0.06) }
 }
 
-private struct HeroCard: View {
-    @Environment(AppModel.self) private var model
+private struct HeroCard<Actions: View>: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
     @Environment(\.colorScheme) private var scheme
+    @Environment(AppModel.self) private var model
     let item: VaultItem
-    let reveal: Bool
+    let passwordVisible: Bool
+    let togglePassword: () -> Void
+    @ViewBuilder let actions: Actions
     @State var passwordArmed: Int?
     @State var passwordCopied = false
     @State var codeArmed: Int?
     @State var codeCopied = false
 
-    var body: some View {
-        let style = HeroStyle(dark: scheme == .dark)
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
-                // Same icon as the list row (website icon, else the letter tile).
+    private var identity: some View {
+        HStack(spacing: 14) {
+            ArtworkPickerButton(
+                kind: .item,
+                hasCustom: IconStore.shared.hasCustomIcon(for: IconStore.customKey(account: item.accountId, itemID: item.id)),
+                refresh: item.iconHost.flatMap { host in
+                    guard WebsiteLogoLibrary.assetName(for: host) == nil else { return nil }
+                    return { IconStore.shared.refresh(host: host, environment: model.session(for: item.accountId)?.environment ?? IconStore.shared.fallbackEnvironment) }
+                },
+                apply: { image in
+                    guard model.isUnlocked(item.accountId) else { return }
+                    try IconStore.shared.setCustom(image.map(CustomIconPicker.png), for: IconStore.customKey(account: item.accountId, itemID: item.id))
+                }
+            ) {
                 ItemIcon(item: item, size: 52)
-                    .shadow(color: .black.opacity(style.dark ? 0.3 : 0.08), radius: 6, y: 3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name).font(.system(size: 30, weight: .heavy)).tracking(-0.8).lineLimit(1)
-                    let subtitle = item.isAPIKey && model.showsAPIKeyTools ? item.apiKeyService : item.kind == .login ? (item.host ?? "")
-                        : [item.username, item.host].compactMap { $0 }.joined(separator: " · ")
-                    if !subtitle.isEmpty {
-                        Text(verbatim: subtitle).foregroundStyle(style.muted).lineLimit(1)
-                            .textSelection(.enabled)
-                    }
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.18 : 0.06), radius: 5, y: 2)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.name).font(.system(size: 25, weight: .bold)).tracking(-0.35).lineLimit(1)
+                let subtitle = item.isAPIKey && model.showsAPIKeyTools ? item.apiKeyService : item.kind == .login ? (item.iconHost ?? item.host ?? "")
+                    : [item.username, item.host].compactMap { $0 }.joined(separator: " · ")
+                if !subtitle.isEmpty {
+                    Text(verbatim: subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                        .textSelection(.enabled)
                 }
             }
-            .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                Color.panelStrong
-                    .clipShape(.rect(cornerRadius: 24, style: .continuous))
+        }
+    }
+
+    private var hasCredentials: Bool { item.password != nil || (item.kind == .login && item.username?.isEmpty == false) }
+
+    var body: some View {
+        let style = HeroStyle(dark: scheme == .dark)
+        VStack(alignment: .leading, spacing: 16) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    identity.frame(minWidth: 140, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
+                    actions.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    identity
+                    actions.frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(style.dark ? Color.white.opacity(0.08) : Color.panelEdge))
-            .shadow(color: .black.opacity(style.dark ? 0.3 : 0.07), radius: style.dark ? 24 : 18, y: style.dark ? 16 : 8)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("Item Hero Header")
 
-            if item.kind == .login, let username = item.username, !username.isEmpty {
-                FieldLine(item: item, field: ItemField(label: String(localized: "Username"), value: username),
-                          reveal: reveal, rowCopies: true)
-                    .background(Color.panelStrong, in: .rect(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(style.dark ? Color.white.opacity(0.08) : Color.panelEdge))
-            }
-
-            if item.password != nil || item.totp != nil {
-                // Tiles share one height: the row sizes to the tallest, each tile fills it. Stacked when narrow.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 10) { tiles(style) }
-                        .frame(minWidth: 0, idealWidth: 440, maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 10) { tiles(style, stacked: true) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
+            if hasCredentials { credentials }
+            if let totp = item.totp { codeTile(totp, style: style) }
         }
         .foregroundStyle(style.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -3985,6 +4398,8 @@ private struct HeroCard: View {
 }
 
 private struct Tile<Content: View>: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
     let style: HeroStyle
     let action: () -> Void
     @ViewBuilder let content: Content
@@ -3994,9 +4409,9 @@ private struct Tile<Content: View>: View {
             VStack(alignment: .leading, spacing: 6) { content }
                 .padding(.horizontal, 16).padding(.vertical, 14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.panelStrong, in: .rect(cornerRadius: 16, style: .continuous))
+                .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(style.dark ? Color.white.opacity(0.08) : Color.panelEdge))
+                    .strokeBorder(pagePalette.usesCustomSurfaces ? pagePalette.border(in: themeScheme) : style.dark ? Color.white.opacity(0.08) : Color.panelEdge))
                 .contentShape(.rect)
         }
         .buttonStyle(RowPressHighlight())
@@ -4015,6 +4430,8 @@ private struct RowPressHighlight: ButtonStyle {
 /// Custom fields as one card. Its own view type so StaggeredStack's Group(subviews:)
 /// does not flatten the rows — same-named fields would then share a Subview id.
 private struct ItemFieldsCard: View {
+    @AppStorage(Pref.pagePalette) private var pagePalette = PagePalette.original
+    @Environment(\.colorScheme) private var themeScheme
     let item: VaultItem
     let fields: [ItemField]
     let reveal: Bool
@@ -4027,8 +4444,8 @@ private struct ItemFieldsCard: View {
                     .overlay(alignment: .top) { if index > 0 { Divider().opacity(0.6).padding(.leading, 16) } }
             }
         }
-        .background(Color.panelStrong, in: .rect(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.panelEdge))
+        .background(pagePalette.panel(in: themeScheme), in: .rect(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(pagePalette.border(in: themeScheme)))
     }
 }
 
@@ -4224,7 +4641,7 @@ struct ToastView: View {
 /// counting down. Clicking clears it now.
 private struct ClipboardCountdown: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
     @Environment(\.windowVisible) private var windowVisible
     @State private var hovering = false
     @State private var labelWidth: CGFloat = 0
@@ -4419,7 +4836,7 @@ private struct AttachmentsSection: View {
     @Environment(AppModel.self) private var model
     let item: VaultItem
     @State private var pendingDelete: VaultItem.Attachment?
-    @State private var choosing = false
+    @Binding var choosing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -4515,7 +4932,7 @@ struct HeaderChrome: ViewModifier {
                     shape.fill(fill)
                 } else {
                     shape.fill(fill)
-                        .background(.ultraThinMaterial, in: shape)
+                        .adaptiveMaterial(.ultraThinMaterial, in: shape)
                         .shadow(color: .black.opacity(hovering ? 0.06 : 0.03), radius: 3, y: 1)
                 }
             }
@@ -4565,23 +4982,38 @@ struct RenameFolderSheet: View {
     private var hasSubfolders: Bool { model.visibleFolders.contains { $0.name.hasPrefix(path + "/") } }
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 16) {
-                FormHeader(symbol: "folder", title: "Rename Folder", subtitle: "“\(path)”")
-                FormCard {
-                    FormField(label: "Name", note: hasSubfolders ? "Its subfolders move with it." : nil) {
-                        TextField("Name", text: $name, prompt: Text(verbatim: current))
-                            .textFieldStyle(SoftFieldStyle())
-                            .focused($focused)
-                            .onSubmit(save)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Rename “\(current)”")
+                .font(.system(size: 14, weight: .bold))
+            Text("Folders are private to your account and help you organize your items.")
+                .font(.system(size: 13))
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("Name", text: $name, prompt: Text(verbatim: current))
+                .textFieldStyle(SoftFieldStyle(height: 30))
+                .focused($focused)
+                .onSubmit(save)
+            if hasSubfolders {
+                Text("Its subfolders move with it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                Button("Cancel") { dismiss() }
+                    .buttonStyle(AppButtonStyle(kind: .secondary, large: true))
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(saving)
+                Button(action: save) {
+                    HStack(spacing: 6) {
+                        if saving { ProgressView().controlSize(.small).tint(.white) }
+                        Text("Rename")
                     }
                 }
+                .buttonStyle(AppButtonStyle(kind: .primary, large: true))
+                .keyboardShortcut(.defaultAction)
+                .disabled(saving || trimmed.isEmpty || trimmed == current || trimmed.contains("/"))
             }
-            .padding(20)
-            FormFooter(action: "Rename", busy: saving, disabled: trimmed.isEmpty || trimmed == current || trimmed.contains("/"),
-                       cancel: { dismiss() }, submit: save)
         }
-        .frame(width: 440)
+        .padding(20)
+        .frame(width: 310)
         .background(Color.windowBase)
         .onAppear { name = current; focused = true }
     }
@@ -4701,7 +5133,7 @@ private struct VaultPickerRow: View {
     var only: (() -> Void)?
     let action: () -> Void
     @State private var hovering = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -4834,9 +5266,7 @@ struct PasswordHistorySheet: View {
                 }
                 Spacer()
                 Button(revealed.count == entries.count ? "Hide All" : "Reveal All") {
-                    withAnimation(.snappy(duration: 0.2)) {
-                        revealed = revealed.count == entries.count ? [] : Set(entries.indices)
-                    }
+                    revealed = revealed.count == entries.count ? [] : Set(entries.indices)
                 }
                 .buttonStyle(.appSecondarySmall)
             }
@@ -4881,7 +5311,8 @@ struct PasswordHistorySheet: View {
                 .font(.system(size: 14, design: .monospaced))
                 .lineLimit(1).truncationMode(.middle)
                 .textSelection(.enabled)
-                .contentTransition(.opacity)
+                .contentTransition(.identity)
+                .transaction { $0.animation = nil }
                 if let date = past.date {
                     Text("Replaced \(date.formatted(date: .abbreviated, time: .shortened))")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -4889,9 +5320,9 @@ struct PasswordHistorySheet: View {
             }
             Spacer(minLength: 8)
             Button {
-                withAnimation(.snappy(duration: 0.2)) { if shown { revealed.remove(index) } else { revealed.insert(index) } }
+                if shown { revealed.remove(index) } else { revealed.insert(index) }
             } label: {
-                Image(systemName: shown ? "eye.slash" : "eye").frame(width: 26, height: 26).contentShape(.rect)
+                VisibilityGlyph(isVisible: shown).frame(width: 26, height: 26).contentShape(.rect)
             }
             .buttonStyle(.borderless)
             .help(shown ? Text("Hide") : Text("Reveal"))
