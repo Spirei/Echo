@@ -17,6 +17,12 @@ struct AppButtonStyle: ButtonStyle {
     /// Increase Contrast: navy on the light tail sky (7.9:1) instead of white on the deeper sky.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    init(kind: Kind = .secondary, small: Bool = false, large: Bool = false) {
+        self.kind = kind
+        self.small = small
+        self.large = large
+    }
+
     func makeBody(configuration: Configuration) -> some View {
         let dark = scheme == .dark
         // A button with the destructive role (Log Out, Remove…) is red whatever kind it was given.
@@ -106,6 +112,10 @@ struct TrailingSwitchStyle: ToggleStyle {
     private var accentPreference = ButtonAccentPreference()
     private var accent: ButtonAccent.Colors { accentPreference.colors }
     @Environment(\.colorScheme) private var scheme
+
+    init(size: ControlSize = .small) {
+        self.size = size
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .center, spacing: 12) {
@@ -247,6 +257,11 @@ struct ToggleChip: View {
     let title: String
     @Binding var isOn: Bool
     @Environment(\.colorScheme) private var scheme
+
+    init(title: String, isOn: Binding<Bool>) {
+        self.title = title
+        self._isOn = isOn
+    }
 
     var body: some View {
         Button { withAnimation(Motion.animation(.snappy(duration: 0.15))) { isOn.toggle() } } label: {
