@@ -263,8 +263,11 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: |
           mkdir -p build/ci
-          xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Debug \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build/ci/build.log | tail -20
+          if ! xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Debug \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build/ci/build.log | tail -20; then
+            grep -nE 'error:|fatal error:' build/ci/build.log || true
+            exit 1
+          fi
       - name: IconStore memory budget tests (no app host)
         if: needs.changes.outputs.code == 'true'
         run: |
@@ -350,6 +353,24 @@ jobs:
           pnpm test
           pnpm build
           pnpm build:firefox
+      - name: Package the validated macOS test build
+        if: needs.changes.outputs.code == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          app=build/Build/Products/Debug/Echo.app
+          version=$(scripts/echo-version.sh version)
+          build_number=$(scripts/echo-version.sh build)
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$version"
+          test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" = "$build_number"
+          codesign --verify --deep --strict "$app"
+          mkdir -p build/downloads
+          ditto -c -k --keepParent "$app" "build/downloads/Echo-$version-Build$build_number-test.zip"
+      - name: Upload macOS test build
+        if: needs.changes.outputs.code == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-macOS-test-build
+          path: build/downloads/*.zip
+          if-no-files-found: error
       - name: Upload test evidence
         if: always() && needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4

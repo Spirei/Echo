@@ -305,6 +305,13 @@ struct UnlockCapsuleField: View {
     var focused: Binding<Bool>
     let submit: () -> Void
 
+    init(pinMode: Bool = false, password: Binding<String>, focused: Binding<Bool>, submit: @escaping () -> Void) {
+        self.pinMode = pinMode
+        self._password = password
+        self.focused = focused
+        self.submit = submit
+    }
+
     var body: some View {
         let dark = scheme == .dark
         HStack(spacing: 4) {
