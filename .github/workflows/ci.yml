@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: Hosted macOS runner for manual validation
+        type: choice
+        options: [macos-26, xcode-27]
+        default: macos-26
   workflow_call:
     inputs:
       ref:
@@ -16,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.macos_runner || 'macos-26' }}
   cancel-in-progress: true
 
 defaults:
@@ -110,7 +116,7 @@ jobs:
     name: VaultCore tests
     # Let the client build claim a macOS runner first when hosted capacity is limited.
     needs: [changes, app]
-    runs-on: ${{ needs.changes.outputs.code == 'true' && 'macos-26' || 'ubuntu-latest' }}
+    runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26') || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: Docs / config only
@@ -132,7 +138,7 @@ jobs:
     name: Vaultwarden ${{ matrix.version }} integration
     needs: [changes, app]
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-26
+    runs-on: ${{ inputs.macos_runner || 'macos-26' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -216,7 +222,7 @@ jobs:
     # Build the downloadable client before starting the other macOS jobs. The aggregate
     # "Build app" gate still requires the full core and integration checks.
     needs: changes
-    runs-on: ${{ needs.changes.outputs.code == 'true' && 'macos-26' || 'ubuntu-latest' }}
+    runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26') || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
       - name: Docs / config only
