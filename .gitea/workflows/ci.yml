@@ -1,0 +1,65 @@
+name: Gitea Linux checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: echo-linux-${{ gitea.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Validate source and web components
+    # The existing shared NAS runner advertises ouro-linux. A future dedicated
+    # Echo Linux runner can be selected in the repository variable.
+    runs-on: ${{ vars.ECHO_LINUX_RUNNER || 'ouro-linux' }}
+    steps:
+      - name: Install Linux build tools
+        run: |
+          set -eu
+          for delay in 2 5 10 20; do
+            if apk add --no-cache bash git python3 ca-certificates; then exit 0; fi
+            sleep "$delay"
+          done
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate version and release scripts
+        run: |
+          set -eu
+          version=$(scripts/echo-version.sh version)
+          scripts/echo-version.sh build
+          node -e 'const fs = require("fs"); for(const p of ["site/package.json","BrowserExtension/WebExtension/package.json"]) { if(JSON.parse(fs.readFileSync(p)).version !== process.argv[1]) throw new Error(p + " version mismatch"); }' "$version"
+          python3 scripts/release-notes.py --self-test
+          scripts/tag-release.sh --self-test
+      - name: Install pnpm
+        run: |
+          node --version
+          npm install --global --no-audit --no-fund pnpm@12
+          pnpm --version
+      - name: Browser extension checks
+        working-directory: BrowserExtension/WebExtension
+        run: |
+          set -eu
+          pnpm install --frozen-lockfile
+          pnpm compile
+          pnpm test
+          pnpm build
+          pnpm build:firefox
+      - name: Build website
+        working-directory: site
+        run: |
+          set -eu
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: macOS build location
+        run: |
+          echo 'Mac clients are built and signed by the GitHub-hosted macOS workflow.'
+          echo 'https://github.com/Spirei/Echo/actions/workflows/ci.yml'

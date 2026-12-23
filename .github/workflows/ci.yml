@@ -108,7 +108,9 @@ jobs:
 
   vaultcore:
     name: VaultCore tests
-    needs: changes
+    # Let the client build claim a macOS runner first when hosted capacity is limited.
+    needs: [changes, app]
+    if: always() && needs.changes.result == 'success'
     runs-on: ${{ needs.changes.outputs.code == 'true' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -129,8 +131,8 @@ jobs:
 
   integration:
     name: Vaultwarden ${{ matrix.version }} integration
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: [changes, app]
+    if: always() && needs.changes.outputs.code == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
@@ -212,8 +214,8 @@ jobs:
 
   app:
     name: App build and UI tests
-    # Starts with the VaultCore and server tests instead of after them; the "Build app" job below is the gate
-    # that requires all of them. Docs/config PRs report success without macOS.
+    # Build the downloadable client before starting the other macOS jobs. The aggregate
+    # "Build app" gate still requires the full core and integration checks.
     needs: changes
     runs-on: ${{ needs.changes.outputs.code == 'true' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 25
