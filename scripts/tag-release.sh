@@ -53,7 +53,7 @@ check_tag() {
   [[ $tag == echo-v* ]] && valid "${tag#echo-v}" || die "$tag is not an echo-vX.Y.Z tag"
   git rev-parse -q --verify "refs/tags/$tag" >/dev/null || die "no tag $tag"
   [[ $(git cat-file -t "refs/tags/$tag") == tag ]] || die "$tag is not annotated"
-  [[ $(git show "$tag:project.yml" | scripts/echo-version.sh version -) == "${tag#echo-v}" ]] ||
+  [[ $(git show "$tag:project.yml" | bash scripts/echo-version.sh version -) == "${tag#echo-v}" ]] ||
     die "$tag does not match the tagged project version"
   git fetch -q --no-tags origin main
   git merge-base --is-ancestor "refs/tags/$tag^{commit}" origin/main || die "$tag points at a commit that is not on main"
@@ -82,14 +82,14 @@ echo "== Fetch main and tags"
 git fetch -q --tags origin main
 TARGET=$(git rev-parse origin/main)
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "$TAG already exists"
-[[ $(git show "$TARGET:project.yml" | scripts/echo-version.sh version -) == "$VERSION" ]] ||
+[[ $(git show "$TARGET:project.yml" | bash scripts/echo-version.sh version -) == "$VERSION" ]] ||
   die "origin/main project.yml does not declare $VERSION"
 PREV=$(latest_tag)
 if [[ -n $PREV ]]; then
   newer "$VERSION" "${PREV#echo-v}" || die "$VERSION is not newer than the last release, $PREV"
   [[ $(git rev-list --count "$PREV..$TARGET") -gt 0 ]] || die "main has nothing new since $PREV"
-  BUILD=$(git show "$TARGET:project.yml" | scripts/echo-version.sh build -)
-  PREV_BUILD=$(git show "$PREV:project.yml" | scripts/echo-version.sh build -)
+  BUILD=$(git show "$TARGET:project.yml" | bash scripts/echo-version.sh build -)
+  PREV_BUILD=$(git show "$PREV:project.yml" | bash scripts/echo-version.sh build -)
   (( BUILD > PREV_BUILD )) || die "build number must increase"
 fi
 

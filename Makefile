@@ -14,10 +14,11 @@ BIN     := $(APP)/Contents/MacOS/Echo
 XCB     := xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Debug \
 	-derivedDataPath $(CURDIR)/build -allowProvisioningUpdates
 # Echo source builds use project.yml, independent of inherited upstream release tags.
-SOURCE_VERSION  := $(shell scripts/echo-version.sh version)
-SOURCE_BUILD    := $(shell scripts/echo-version.sh build)
-SOURCE_DESCRIBE := $(shell git describe --tags --always --dirty --match 'echo-v[0-9]*' 2>/dev/null)
-STAMP   := MARKETING_VERSION=$(SOURCE_VERSION) CURRENT_PROJECT_VERSION=$(SOURCE_BUILD) TW_SOURCE_DESCRIBE=$(SOURCE_DESCRIBE)
+SOURCE_VERSION  := $(shell bash scripts/echo-version.sh version)
+SOURCE_BUILD    := $(shell bash scripts/echo-version.sh build)
+# Resolve the revision only for a build. A version lookup should not scan the network share.
+SOURCE_DESCRIBE = $(shell git --no-optional-locks describe --tags --always --dirty --match 'echo-v[0-9]*' 2>/dev/null)
+STAMP   := MARKETING_VERSION=$(SOURCE_VERSION) CURRENT_PROJECT_VERSION=$(SOURCE_BUILD)
 # Signing. `team` uses project.yml's Apple team (the maintainer's). Anyone else gets `adhoc`: signed for this Mac only,
 # without entitlements, so it builds with no Apple account (AutoFill, the Safari extension and a few Keychain-backed
 # features need a team-signed build). Force either with SIGNING=team or SIGNING=adhoc.
@@ -38,6 +39,7 @@ help: ## Show this list
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[1m%-15s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 version: ## Show the current Echo version and build
+	@test -n "$(SOURCE_VERSION)" && test -n "$(SOURCE_BUILD)"
 	@echo "Echo v$(SOURCE_VERSION) Build $(SOURCE_BUILD)"
 
 project: ## Regenerate the Xcode project from project.yml
@@ -45,8 +47,9 @@ project: ## Regenerate the Xcode project from project.yml
 
 build: project ## Build the Debug app into build/
 	@mkdir -p build
-	@echo "Building Echo $(SOURCE_VERSION) (Build $(SOURCE_BUILD), $(or $(SOURCE_DESCRIBE),unversioned source)) with $(SIGNING) signing (build/build.log)"
-	@set -o pipefail; $(XCB) $(STAMP) $(SIGN_ARGS) build 2>&1 | tee build/build.log && test -x "$(BIN)"
+	@set -o pipefail; describe="$(SOURCE_DESCRIBE)"; \
+	  echo "Building Echo $(SOURCE_VERSION) (Build $(SOURCE_BUILD), $${describe:-unversioned source}) with $(SIGNING) signing (build/build.log)"; \
+	  $(XCB) $(STAMP) TW_SOURCE_DESCRIBE="$$describe" $(SIGN_ARGS) build 2>&1 | tee build/build.log && test -x "$(BIN)"
 
 run: build ## Build and open the Debug app (quits any other Echo first)
 	@# Launch Services resolves by bundle id; an already-running /Applications copy wins over this path.
@@ -157,7 +160,7 @@ dev-logs: ## Dev server logs (SERVICE=vaultwarden|vaultwarden-sso|dex|…)
 
 tag: ## Start a release: tag main as echo-vX.Y.Z and push it (make tag VERSION=0.11.0 [ARGS=--dry-run])
 	@test -n "$(VERSION)" || { echo "usage: make tag VERSION=0.11.0 [ARGS=--dry-run]"; exit 64; }
-	@scripts/tag-release.sh $(VERSION) $(ARGS)
+	@bash scripts/tag-release.sh $(VERSION) $(ARGS)
 
 release: ## Build a release by hand (fallback): make release VERSION=0.11.0 [ARGS=--publish]
 	@test -n "$(VERSION)" || { echo "usage: make release VERSION=0.3.0 [ARGS=--publish]"; exit 64; }

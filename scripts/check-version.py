@@ -42,7 +42,8 @@ def check_history(ledger: str, changelog: str, version: str, build: int) -> int:
 
 def main() -> None:
     def declared(key: str) -> str:
-        return subprocess.check_output([ROOT / "scripts/echo-version.sh", key], text=True).strip()
+        # WebDAV checkouts may be readable but mounted noexec.
+        return subprocess.check_output(["bash", ROOT / "scripts/echo-version.sh", key], text=True).strip()
 
     version, build = declared("version"), int(declared("build"))
     for name in ("site/package.json", "BrowserExtension/WebExtension/package.json"):

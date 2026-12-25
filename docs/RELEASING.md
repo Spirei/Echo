@@ -6,6 +6,8 @@ The build number must increase for every delivered build. Prepend a row to [Vers
 with the version, Build, date and a short Chinese summary. Put the full user-facing notes under the matching
 version and date in [CHANGELOG.md](../CHANGELOG.md). Run `python3 scripts/check-version.py` before pushing
 the same commit to `main` on GitHub and Gitea. Both services run this check.
+On a WebDAV share mounted with `noexec`, `make version` and `python3 scripts/check-version.py` read
+the metadata through Bash. Run builds and native tests from an executable checkout of the same commit.
 A published release uses an annotated `echo-vX.Y.Z` tag on Echo's own `main` branch.
 
 1. Pull request titles use [Conventional Commits](https://www.conventionalcommits.org): `feat: …`, `fix: …`,
@@ -149,13 +151,14 @@ with `brew upgrade` or in the app; both work.
 ## CI and release gates
 
 `CI` runs for every PR and main push so required checks also finish on site-only changes. It runs VaultCore
-unit tests, HTTPS integration tests against disposable native Vaultwarden 1.37.5 and 1.30.5 servers, the app
-build, an offline compatibility self-test and two UI smoke tests. No development server or signing secrets
+unit tests, HTTPS integration tests against disposable native Vaultwarden 1.38.0, 1.37.5 and 1.30.5 servers,
+the app build, an offline compatibility self-test and UI smoke tests. No development server or signing secrets
 are used. `Build app` fails if either the unit or server tests fail, even if its own build could succeed.
 The server source revisions and Rust toolchains are pinned in `.github/workflows/ci.yml`; update them
 explicitly when adding a new compatibility baseline. Pin `revision` to the commit the tag points to (not the
-annotated tag object) and `rust` to the `channel` in that revision's `rust-toolchain.toml`. UI smoke tests cover demo launch/lock and edit/cancel;
-they do not replace the broader manual UI, browser interoperability or physical Touch ID checks.
+annotated tag object) and `rust` to the `channel` in that revision's `rust-toolchain.toml`. UI smoke tests cover demo launch and lock,
+editing and cancelling, removing a focused field and API key setup. Also check the wider interface, browser
+interoperability and physical Touch ID by hand.
 [COMPATIBILITY.md](COMPATIBILITY.md) lists which server behaviour each of these covers, and what to check when a
 server changes its API.
 

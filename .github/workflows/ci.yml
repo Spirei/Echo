@@ -65,7 +65,9 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
       - name: Verify Echo version history and package versions
-        run: python3 scripts/check-version.py
+        run: |
+          python3 scripts/check-version.py
+          python3 scripts/test-check-version.py
       - name: Release notes examples
         run: python3 scripts/release-notes.py --self-test
       - name: Release tag examples
@@ -277,11 +279,14 @@ jobs:
       - name: Generate project
         if: needs.changes.outputs.code == 'true'
         run: xcodegen generate
+      # Keep compiler memory bounded on hosted Macs. These Debug test packages do not need
+      # the index or debug symbols. Use matching settings for the unsigned and UI builds.
       - name: Build (unsigned)
         if: needs.changes.outputs.code == 'true'
         run: |
           mkdir -p build/ci
           if ! xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Debug \
+            -jobs 2 SWIFT_ENABLE_BATCH_MODE=NO GCC_GENERATE_DEBUGGING_SYMBOLS=NO COMPILER_INDEX_STORE_ENABLE=NO \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build/ci/build.log | tail -20; then
             grep -nE 'error:|fatal error:' build/ci/build.log || true
             exit 1
@@ -290,6 +295,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: |
           xcodebuild -project Echo.xcodeproj -scheme IconStoreTests -configuration Debug \
+            -jobs 2 SWIFT_ENABLE_BATCH_MODE=NO GCC_GENERATE_DEBUGGING_SYMBOLS=NO COMPILER_INDEX_STORE_ENABLE=NO \
             -destination 'platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
             -resultBundlePath build/ci/icon-store.xcresult test 2>&1 | tee build/ci/icon-store.log | tail -30
       - name: Auto-Type helper icon
@@ -340,6 +346,7 @@ jobs:
             arch_flags=(ONLY_ACTIVE_ARCH=NO "ARCHS=x86_64 arm64")
           fi
           xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Debug \
+            -jobs 2 SWIFT_ENABLE_BATCH_MODE=NO GCC_GENERATE_DEBUGGING_SYMBOLS=NO COMPILER_INDEX_STORE_ENABLE=NO \
             "${arch_flags[@]}" TW_SOURCE_DESCRIBE="$(git rev-parse --short=9 HEAD)" \
             -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual \
             CODE_SIGN_ENTITLEMENTS="" DEVELOPMENT_TEAM="" ENABLE_HARDENED_RUNTIME=NO \

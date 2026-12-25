@@ -24,7 +24,7 @@ jobs:
         run: |
           set -eu
           for delay in 2 5 10 20; do
-            if apk add --no-cache bash git python3 ca-certificates; then exit 0; fi
+            if apk add --no-cache bash git make python3 ca-certificates; then exit 0; fi
             sleep "$delay"
           done
           exit 1
@@ -35,6 +35,7 @@ jobs:
         run: |
           set -eu
           python3 scripts/check-version.py
+          python3 scripts/test-check-version.py
           python3 scripts/release-notes.py --self-test
           scripts/tag-release.sh --self-test
       - name: Install pnpm
