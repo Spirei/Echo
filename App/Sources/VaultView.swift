@@ -4340,8 +4340,9 @@ private struct HeroCard<Actions: View, CompactActions: View>: View {
                 kind: .item,
                 hasCustom: IconStore.shared.hasCustomIcon(for: IconStore.customKey(account: item.accountId, itemID: item.id)),
                 refresh: item.iconHost.flatMap { host in
-                    guard WebsiteLogoLibrary.assetName(for: host) == nil else { return nil }
-                    return { IconStore.shared.refresh(host: host, environment: model.session(for: item.accountId)?.environment) }
+                    guard !AppModel.isDiagnosticSession, IconStore.enabled, WebsiteLogoLibrary.assetName(for: host) == nil,
+                          let environment = model.session(for: item.accountId)?.environment else { return nil }
+                    return { IconStore.shared.refresh(host: host, environment: environment) }
                 },
                 apply: { image in
                     guard model.isUnlocked(item.accountId) else { return }

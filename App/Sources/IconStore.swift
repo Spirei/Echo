@@ -41,7 +41,7 @@ final class IconStore {
     private let iconsEnabled: @MainActor () -> Bool
     private let fetch: @MainActor (URL, URLSession) async throws -> (Data, URLResponse)
 
-    /// Demo, screenshot and test processes use only bundled artwork. No icon service or persistent key.
+    /// Diagnostics use bundled artwork and session-only custom thumbnails. No persistent key or network.
     static func diagnostic() -> IconStore {
         IconStore(cacheDir: nil, key: SymmetricKey(size: .bits256), iconsEnabled: { false })
     }
@@ -172,20 +172,22 @@ final class IconStore {
     }
 
     func setCustom(_ data: Data?, for id: String) throws {
-        guard let url = customFileURL(id) else { throw CocoaError(.fileWriteUnknown) }
-        if data != nil {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        }
+        let url = customFileURL(id)
+        // A disk-backed store must confirm the save before changing what the user sees.
+        // A diagnostic store has neither directory and forgets the thumbnail on lock.
+        guard url != nil || (cacheDir == nil && customDir == nil) else { throw CocoaError(.fileWriteUnknown) }
         if let data {
-            guard let image = Self.thumbnail(data), let sealed = try AES.GCM.seal(data, using: key).combined else {
-                throw CocoaError(.fileWriteUnknown)
+            guard let image = Self.thumbnail(data) else { throw CocoaError(.fileWriteUnknown) }
+            if let url {
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                guard let sealed = try AES.GCM.seal(data, using: key).combined else { throw CocoaError(.fileWriteUnknown) }
+                try sealed.write(to: url, options: .atomic)
             }
-            try sealed.write(to: url, options: .atomic)
             removeImage(id)
             missing.remove(id)
             insert(image, for: id)
         } else {
-            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            if let url, FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
             removeImage(id)
             missing.insert(id)
         }

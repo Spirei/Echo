@@ -399,8 +399,9 @@ struct EditItemSheet: View {
                 hasCustom: iconChanged ? iconData != nil : IconStore.shared.hasCustomIcon(
                     for: IconStore.customKey(account: previewItem.accountId, itemID: previewItem.id)),
                 refresh: previewItem.iconHost.flatMap { host in
-                    guard WebsiteLogoLibrary.assetName(for: host) == nil else { return nil }
-                    return { IconStore.shared.refresh(host: host, environment: model.session(for: previewItem.accountId)?.environment) }
+                    guard !AppModel.isDiagnosticSession, IconStore.enabled, WebsiteLogoLibrary.assetName(for: host) == nil,
+                          let environment = model.session(for: previewItem.accountId)?.environment else { return nil }
+                    return { IconStore.shared.refresh(host: host, environment: environment) }
                 },
                 apply: { image in
                     guard model.isUnlocked else { return }

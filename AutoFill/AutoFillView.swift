@@ -569,28 +569,6 @@ private enum Palette {
     }
 }
 
-private struct AppIconMark: View {
-    var size: CGFloat = 64
-
-    var body: some View {
-        Image(nsImage: Self.icon)
-            .resizable()
-            .interpolation(.high)
-            .frame(width: size, height: size)
-    }
-
-    /// The host app's icon. The extension's own bundle has none, and Launch Services would hand back a generic one.
-    private static let icon: NSImage = {
-        let app = Bundle.main.bundleURL
-            .deletingLastPathComponent() // PlugIns
-            .deletingLastPathComponent() // Contents
-            .deletingLastPathComponent()
-        let image = NSWorkspace.shared.icon(forFile: app.path)
-        image.size = NSSize(width: 256, height: 256)
-        return image
-    }()
-}
-
 /// Native glass samples behind the extension window without an opaque color backing.
 private struct AutoFillGlass: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
@@ -717,7 +695,10 @@ private struct UnlockPane: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer(minLength: 0)
-            AppIconMark(size: 64)
+            Image(nsImage: BrandIcon.image)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 64, height: 64)
             Card(padding: 22) {
                 VStack(spacing: 14) {
                     Image(systemName: "lock.fill")

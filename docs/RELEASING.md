@@ -5,7 +5,10 @@ Echo versions are independent of Triwarden. Update `MARKETING_VERSION` and `CURR
 The build number must increase for every delivered build. Prepend a row to [Version.md](../Version.md)
 with the version, Build, date and a short Chinese summary. Put the full user-facing notes under the matching
 version and date in [CHANGELOG.md](../CHANGELOG.md). Run `python3 scripts/check-version.py` before pushing
-the same commit to `main` on GitHub and Gitea. Both services run this check.
+the same commit to `main` on GitHub and Gitea. When preparing a new version, use
+`python3 scripts/check-version.py --base "$(git rev-parse HEAD)"` before committing to verify that
+existing versions, build numbers, dates and upstream notes remain intact. Both CI workflows check
+pushes against the previous branch tip and pull requests against the base commit.
 On a WebDAV share mounted with `noexec`, `make version` and `python3 scripts/check-version.py` read
 the metadata through Bash. Run builds and native tests from an executable checkout of the same commit.
 A published release uses an annotated `echo-vX.Y.Z` tag on Echo's own `main` branch.

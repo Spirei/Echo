@@ -66,5 +66,5 @@ fi
 (
   cd Packages/VaultCore
   ECHO_DEV_HOST=localhost ECHO_DEV_PORTS="$port" ECHO_DEV_CA="$state/ca.pem" \
-    swift test --filter DevServerTests
+    swift test --no-parallel --filter DevServer
 ) 2>&1 | tee build/ci-integration/tests.log

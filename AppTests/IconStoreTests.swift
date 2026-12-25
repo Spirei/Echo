@@ -38,7 +38,7 @@ final class IconStoreTests: XCTestCase {
         XCTAssertTrue(predicate(), file: file, line: line)
     }
 
-    func testDiagnosticStoreDoesNotUseIconServicesOrPersistentCustomFiles() {
+    func testDiagnosticStoreDoesNotUseIconServicesOrPersistentCustomFiles() throws {
         let store = IconStore.diagnostic()
         store.makeSession = {
             XCTFail("Opening or refreshing a demo item must not contact an icon service")
@@ -47,10 +47,28 @@ final class IconStoreTests: XCTestCase {
         let id = IconStore.customKey(account: "demo", itemID: "example")
         store.request(host: "example.org", environment: environment)
         store.refresh(host: "example.org", environment: environment)
+        let avatar = "account-avatar:demo"
+        for key in [id, avatar] {
+            try store.setCustom(png(), for: key)
+            XCTAssertTrue(store.hasCustomIcon(for: key))
+            XCTAssertNil(store.customData(for: key))
+            XCTAssertThrowsError(try store.setCustom(Data([0]), for: key))
+            XCTAssertTrue(store.hasCustomIcon(for: key))
+        }
+        try store.setCustom(nil, for: id)
+        XCTAssertFalse(store.hasCustomIcon(for: id))
+        XCTAssertTrue(store.hasCustomIcon(for: avatar))
+        store.clearMemory()
+        store.requestCustom(avatar)
+        XCTAssertFalse(store.hasCustomIcon(for: avatar))
+        XCTAssertTrue(store.images.isEmpty)
+    }
+
+    func testMissingCustomDirectoryCannotSilentlyDiscardPersistentChanges() throws {
+        let store = IconStore(cacheDir: try directory(), key: SymmetricKey(size: .bits256), iconsEnabled: { true })
+        let id = IconStore.customKey(account: "personal", itemID: "example")
         XCTAssertThrowsError(try store.setCustom(png(), for: id))
         XCTAssertFalse(store.hasCustomIcon(for: id))
-        store.clear()
-        XCTAssertTrue(store.images.isEmpty)
     }
 
     func testLRUBudgetAndEncryptedDiskRefill() async throws {

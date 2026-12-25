@@ -1,11 +1,35 @@
 import SwiftUI
 
-/// Icon Services can wait indefinitely for its XPC connection. Keep that wait off both the
-/// main thread and the Swift task pool, and keep the caller's identity visible in the meantime.
+/// Icon Services may never return. Only one lookup can occupy a worker and no view waits on it.
+/// A completion lets visible views retry without queuing the requests of dismissed prompts.
+@MainActor @Observable
+final class RequesterIconLoader {
+    private let queue = DispatchQueue(label: "Echo.requester-icons", qos: .utility)
+    private let lookup: @Sendable (String) -> NSImage
+    private var busy = false
+    private(set) var latest: (path: String, image: NSImage)?
+
+    init(lookup: @escaping @Sendable (String) -> NSImage = { NSWorkspace.shared.icon(forFile: $0) }) {
+        self.lookup = lookup
+    }
+
+    func request(_ path: String) {
+        guard !busy, latest?.path != path else { return }
+        busy = true
+        queue.async { [lookup] in
+            let image = lookup(path)
+            DispatchQueue.main.async {
+                self.latest = (path, image)
+                self.busy = false
+            }
+        }
+    }
+}
+
 struct RequesterAppIcon: View {
     let path: String
     @State private var loaded: (path: String, image: NSImage)?
-    private static let queue = DispatchQueue(label: "Echo.requester-icons", qos: .utility)
+    private static let loader = RequesterIconLoader()
 
     var body: some View {
         Group {
@@ -16,14 +40,16 @@ struct RequesterAppIcon: View {
             }
         }
         .accessibilityHidden(true)
-        .task(id: path) {
-            let image: NSImage = await withCheckedContinuation { continuation in
-                Self.queue.async { [path] in
-                    continuation.resume(returning: NSWorkspace.shared.icon(forFile: path))
-                }
-            }
-            guard !Task.isCancelled else { return }
-            loaded = (path, image)
+        .onChange(of: path, initial: true) { refresh() }
+        .onChange(of: Self.loader.latest?.path) { refresh() }
+    }
+
+    private func refresh() {
+        guard loaded?.path != path else { return }
+        if let latest = Self.loader.latest, latest.path == path {
+            loaded = latest
+        } else {
+            Self.loader.request(path)
         }
     }
 }
