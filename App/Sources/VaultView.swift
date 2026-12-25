@@ -1063,7 +1063,6 @@ struct FloatingChrome: ViewModifier {
 /// The footer's Sync Now: spins while syncing, then shows a tick for a moment when a sync you asked for is done.
 struct SyncFooterButton: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.reduceMotion) private var reduceMotion
     var controlSize: CGFloat = 26
     var iconSize: CGFloat = 12
     let action: () -> Void
@@ -1079,30 +1078,43 @@ struct SyncFooterButton: View {
     var body: some View {
         Button {
             asked = true
+            done = false
             action()
         } label: {
-            Image(systemName: done ? "checkmark" : "arrow.triangle.2.circlepath")
-                .font(.system(size: iconSize, weight: done ? .semibold : .medium))
-                .foregroundStyle(.secondary)
-                .symbolEffect(.rotate, isActive: model.isSyncing && Motion.plays && !reduceMotion)
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: controlSize, height: controlSize)
-                .contentShape(.rect)
+            // Two images, not one that changes: only the arrows turn, even when you sync again while the tick shows.
+            ZStack {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: iconSize, weight: .medium))
+                    .modifier(SteadySpin(active: model.isSyncing, onRest: showTick))
+                    .opacity(done ? 0 : 1)
+                Image(systemName: "checkmark")
+                    .font(.system(size: iconSize, weight: .semibold))
+                    .scaleEffect(done ? 1 : 0.6)
+                    .opacity(done ? 1 : 0)
+            }
+            .animation(Motion.animation(.snappy(duration: 0.2)), value: done)
+            .foregroundStyle(.secondary)
+            .frame(width: controlSize, height: controlSize)
+            .contentShape(.rect)
         }
         .buttonStyle(HeaderIconStyle())
         .disabled(model.isSyncing)
         .help(Text("Sync Now"))
         .accessibilityLabel(Text("Sync Now"))
-        .onChange(of: model.isSyncing) { was, now in
-            guard was, !now, asked else { return }
-            asked = false
-            guard !model.hasSyncError, model.lastSynced.map({ Date.now.timeIntervalSince($0) < 5 }) ?? false else { return }
-            done = true
-            Task {
-                try? await Task.sleep(for: .seconds(1.4))
-                done = false
-            }
+        .onChange(of: model.isSyncing) { _, now in if now { done = false } }
+        .task(id: done) {
+            guard done else { return }
+            try? await Task.sleep(for: .seconds(1.4))
+            if !Task.isCancelled { done = false }
         }
+    }
+
+    /// Once the arrows are still, so the tick never swaps in mid-turn.
+    private func showTick() {
+        guard asked else { return }
+        asked = false
+        guard !model.hasSyncError, model.lastSynced.map({ Date.now.timeIntervalSince($0) < 5 }) ?? false else { return } // it failed
+        done = true
     }
 }
 
@@ -1911,7 +1923,7 @@ private struct SSHAccessGroup: Identifiable {
 
     private func matches(_ event: SSHAccessEvent) -> Bool {
         latest.appName == event.appName && latest.via == event.via && latest.keyName == event.keyName
-            && latest.outcome == event.outcome && latest.trustKey == event.trustKey
+            && latest.outcome == event.outcome && latest.trustKey == event.trustKey && latest.operation == event.operation
     }
 }
 
@@ -1939,7 +1951,8 @@ private struct SSHAccessRow: View {
                     Text(verbatim: event.appName)
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
-                    Text("SSH access")
+                    Text(verbatim: event.operation?.label ?? String(localized: "SSH access"))
+                        .lineLimit(1)
                         .font(.system(size: 10))
                         .foregroundStyle(.tertiary)
                         .layoutPriority(1)
@@ -3830,8 +3843,8 @@ struct ItemDetail: View {
                 }
 
                 VStack(spacing: 0) {
-                    ForEach(Array(item.websites.enumerated()), id: \.offset) { index, address in
-                        WebsiteDetailRow(address: address, index: index)
+                    ForEach(Array(item.websiteRules.enumerated()), id: \.offset) { index, entry in
+                        WebsiteDetailRow(address: entry.uri, index: index, match: entry.match.flatMap(URIMatch.init(rawValue:)))
                             .overlay(alignment: .top) {
                                 if index > 0 { Divider().opacity(0.6).padding(.leading, 16) }
                             }

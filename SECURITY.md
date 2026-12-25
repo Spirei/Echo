@@ -29,10 +29,10 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Passkeys | Inside the login item (`login.fido2Credentials`) | Encrypted with the item's key like any other field, and synced to your server. |
 
 Official builds store account files in the App Group container
-`~/Library/Group Containers/FX3VR69P5K.io.github.sinhong2011.triwarden/`. They are written atomically
+`~/Library/Group Containers/8G65UZY233.com.spire.echo/`. They are written atomically
 with `completeUntilFirstUserAuthentication` file protection, and both the app and the extension are sandboxed.
 Builds without the App Group entitlement keep separate account files under
-`~/Library/Application Support/Triwarden-Local/LocalAccounts/`.
+`~/Library/Application Support/Echo-Local/LocalAccounts/`.
 
 ## What the app does to limit exposure
 
@@ -41,7 +41,7 @@ Builds without the App Group entitlement keep separate account files under
 - **Clipboard**: copied secrets are marked `org.nspasteboard.ConcealedType`, so clipboard managers skip them.
   They are cleared after 30 seconds by default, but only if the clipboard still holds the copied value.
 - **AutoFill** never fills without you there, and never while locked. By default, **Don't ask again while
-  Triwarden is unlocked** (Settings › General) lets a fill you pick go through straight away while the account is
+  Echo is unlocked** (Settings › General) lets a fill you pick go through straight away while the account is
   open in the app. That short-lived app session ends on lock, sleep and quit. With the setting off, every request
   requires Touch ID or the master password inside the extension. `provideCredentialWithoutUserInteraction` always
   refuses. Only domains, usernames and
@@ -52,16 +52,23 @@ Builds without the App Group entitlement keep separate account files under
   switches to a new random name instead, and it keeps its own directory after quitting so the name can't be taken.
 - **SSH agent** (off by default) listens on a `0600` socket in a private `/tmp` directory (the path is recorded in the App Group, because a socket path must fit in 104 bytes). It only lists and
   signs; it never adds, removes or exports keys. A signature request names the app that owns the connecting
-  process (bundle id and Team ID when the signature is readable, otherwise the executable path). The person
+  process (bundle id and Team ID when macOS confirms the running app's signature, the path when it has none or the sandbox can't read the app, as outside /Applications). An app
+  whose signature fails the check (changed on disk since it opened, by an update or otherwise) matches no earlier
+  permission and can only be allowed once. The approval also says what the signature is for, read from the bytes
+  being signed: the remote username of an SSH login, the server's key fingerprint when OpenSSH includes it, a Git
+  commit or tag, or another `ssh-keygen` namespace. Anything else is shown as not recognized. The person
   allows it once, for 10 minutes, until the vault locks, or always for that app. macOS then asks for Touch ID
-  or the Mac login password, which Triwarden never receives. Short grants live in memory and are cleared on
+  or the Mac login password, which Echo never receives. Short grants live in memory and are cleared on
   lock. Requests appear in a standalone panel without opening the vault or menu-bar window. Its countdown
   uses the queue's monotonic 60-second decision deadline; close or Escape denies the displayed request.
   Decisions are bound to that request's ID. Device authentication is cancelled on reset or agent stop.
-  Allowing once also covers the same app and key for 15 seconds. Always is an app allowlist in
+  If signature verification fails, each request needs a separate decision. Otherwise, Allow Once covers the
+  same request (app, key, username, server key when present and kind of signature) for 15 seconds.
+  Requests that differ get their own card. Without a server key in the request, logins with the same
+  username to different servers can't be told apart. The longer choices cover everything that app signs with that key. Always is an app allowlist in
   `ssh-allowlist.json`: it survives lock and quit, and while the vault is unlocked those apps sign with no
   further prompt. Every request is appended to `ssh-access-log.json` in the
-  App Group container (newest 200; app, tool, path, key name, outcome; no key material and no signed payload).
+  App Group container (newest 200; app, tool, path, key name, kind of signature with its username or namespace, outcome; no key material and no signed payload).
   Private keys are only available while their account is unlocked. So that `ssh` and `git` can still ask
   while the vault is locked, the agent remembers each key's public key, name and account in
   `agent-public-keys.json` in the App Group container (public keys only; removed when the agent is turned off or the
@@ -76,17 +83,27 @@ Builds without the App Group entitlement keep separate account files under
   Touch ID or the Mac password, with a prompt that names the calling program. Secrets go to stdout only,
   never into arguments or environment variables.
 - **Auto-type** types a login into the app the palette was called over. It's done by a separate helper,
-  *Triwarden Auto-Type* (inside the app bundle), which alone holds Accessibility, so the app itself stays
-  sandboxed. The helper listens on a `0600` socket in a private `/tmp` directory (path published in the App Group) and answers only the Triwarden
+  *Echo Auto-Type* (inside the app bundle), which alone holds Accessibility, so the app itself stays
+  sandboxed. The helper listens on a `0600` socket in a private `/tmp` directory (path published in the App Group) and answers only the Echo
   executable of the bundle it sits in, signed by the same team; anyone else gets no answer at all. It stores
   nothing, types only what one request carries into the app that request names (after it comes forward), and
-  quits with Triwarden. Typing takes the same Touch ID / re-prompt as copying. Matching a browser tab is off
+  quits with Echo. Typing takes the same Touch ID / re-prompt as copying. Matching a browser tab is off
   by default. When it is on, the palette and the menu bar ask the front browser for its tab's address over
-  Apple Events (macOS asks once per browser), only to put that site's logins first.
-- **Browser extension** (off by default; Safari, and Chrome/Edge/Brave and Firefox through `tw` as the native host)
-  stores nothing and holds no keys. The page URL comes from the browser, not the page. Suggestions are names
-  and usernames for that site only, and only our own bundled binaries may ask for them. Filling needs Touch ID
-  and only fills a login on its own site. Saving or updating a login always asks you in the app first.
+  Apple Events (macOS asks once per browser), only to put that site's logins first. Matching a window's title is off
+  by default too. When you [enable title matching](docs/auto-type.md), the helper reads the title of the
+  non-browser window you invoked the palette over. The title stays in memory. Only active personal logins
+  qualify. A remote server can set a terminal title. Verify the target and prompt before pressing Return.
+  Echo rechecks the window before typing. The default rule types the password without submitting it.
+- **Browser extension** is optional. Safari uses the bundled extension and supported Chromium and Firefox
+  browsers use the bundled `tw` native host. The browser supplies the URL. Automatic suggestions follow the
+  login's saved URI rules. Domain matching uses a bundled public suffix list including private suffixes.
+  Each account only uses its own equivalent domains, even if several accounts are unlocked.
+  Explicit vault search can return login names and usernames for other sites. Search results contain no
+  password or verification code. Filling a login outside its saved scope requires fresh approval for
+  that browser, account, login and origin. Filling once leaves the saved websites unchanged. If you choose
+  to remember a site, Echo adds a host rule with the port, omitting the path and query. It checks the latest
+  website list before appending, so a concurrent edit requires a sync and a new decision. Saving or updating
+  a login requires your approval.
   To remember a "Sign in with Google/Apple/…", it notes which provider button you clicked and, on the provider's own
   sign-in page, reads only that page's address (to learn which site asked) and the email of the Google account row you
   click — never a field's value. That note stays in the browser's session storage for at most 10 minutes; only when you
@@ -95,13 +112,12 @@ Builds without the App Group entitlement keep separate account files under
   GitLab, Twitch) are refused by the app.
 - **Shortcuts / Spotlight actions** only expose item names and usernames. Copying a password or a code works
   only while unlocked, and passwords go through the same concealed, auto-clearing clipboard.
-- **Updates** are off by default. A manual check, or daily checks after you enable them, reads the signed Sparkle
-  appcast attached to the latest GitHub release. Triwarden verifies the EdDSA signature and Apple's notarization
-  before installation. Automatic download and installation is a separate opt-in setting.
+- **Updates** are disabled in Echo source and test builds. Check the source and signing identity of a
+  downloaded build before replacing the app.
 - **Leaked-password check** (Watchtower) uses the Have I Been Pwned k-anonymity range API with padding.
   Only the first 5 hex characters of each SHA-1 are sent.
 - **Self-hosted servers**: public `http://` servers are refused, while local-network `http://` is allowed for
-  home labs. You can trust a private CA inside Triwarden only, without adding it to the system keychain.
+  home labs. You can trust a private CA inside Echo only, without adding it to the system keychain.
 - **Edits** patch the server's own JSON and send `lastKnownRevisionDate`, so fields this app doesn't
   understand survive and concurrent edits are rejected rather than overwritten.
 - **Unknown item types** remain visible as unsupported, read-only items with their original numeric type.
@@ -140,7 +156,7 @@ Formats match Bitwarden's official clients, so files move between them.
 - A compromised or malicious server, or anyone who reads the server's database. They get ciphertext only.
   A server could still withhold or roll back data, which no Bitwarden-protocol client can prevent.
 - Network attackers. TLS is required for anything not on the local network.
-- Someone with your unlocked Mac while Triwarden is **locked**. They need the master password or your
+- Someone with your unlocked Mac while Echo is **locked**. They need the master password or your
   fingerprint.
 - Other apps reading the vault files. The vault cache stays encrypted, and the sandbox keeps other apps out.
 
@@ -156,12 +172,12 @@ Formats match Bitwarden's official clients, so files move between them.
 
 ### Bitwarden V1 and V2
 
-Since 0.15.1, Triwarden reads the format of the user key it unlocks. Updating the app does not rotate
+Echo reads the format of the user key it unlocks. Updating the app does not rotate
 your keys or convert a V1 vault to V2. You can keep your existing master password and server.
 
 - **V1** uses a 64-byte key pair for AES-256-CBC and HMAC-SHA256 (type 2 encrypted strings).
 - **V2** uses a COSE key with a key identifier and [XAES-256-GCM](https://c2sp.org/XAES-256-GCM)
-  in a COSE Encrypt0 message (type 7). Triwarden checks the protected header and key identifier and
+  in a COSE Encrypt0 message (type 7). Echo checks the protected header and key identifier and
   authenticates the ciphertext before returning plaintext.
 
 The key protecting a value determines its format. For example, a V2 user key can protect a per-item
@@ -170,7 +186,7 @@ JSON exports continue to use AES-256-CBC with HMAC-SHA256.
 
 ### Account verification
 
-During V2 password sign-in and normal vault sync, Triwarden decrypts the account's signing key
+During V2 password sign-in and normal vault sync, Echo decrypts the account's signing key
 with the user key. It checks that the server's verification key matches the one inside that protected
 key, then verifies ML-DSA-44 signatures over the account security state and the RSA public key.
 It requires security version 2 and checks that the public key matches the decrypted RSA private key.
@@ -180,7 +196,7 @@ individual items or prevent a server from returning an older vault.
 
 ### Implementation and tests
 
-Triwarden uses Apple CryptoKit and CommonCrypto for symmetric encryption. VaultCore pins the
+Echo uses Apple CryptoKit and CommonCrypto for symmetric encryption. VaultCore pins the
 [reference Argon2id implementation](https://github.com/P-H-C/phc-winner-argon2) and
 [SwiftDilithium](https://github.com/leif-ibsen/SwiftDilithium) for ML-DSA-44 verification in
 [Package.swift](Packages/VaultCore/Package.swift).
@@ -203,7 +219,7 @@ The whole catalog is pinned in the existing Data Protection Keychain record; leg
 
 Command overrides are rejected. Concurrent pending requests do not share approval; lock, logout, profile change, disconnection and expiry cancel pending requests. A fresh nonce and authenticated connection are required even during temporary access. The last lifecycle/expiry check and nonblocking socket write occur synchronously on the main actor, so lock cannot interleave between them. Delivery commits at that write; keys already sent to a program cannot be revoked by grant expiry or locking.
 
-The authenticated CLI briefly holds the plaintext value, closes IPC, rechecks the executable and directory identity, builds a restricted environment, and replaces itself with `execve`. It does not print the value, create a temporary `.env`, or alter the parent shell. Same-user process inspection can expose environment values beyond the child process tree. The receiving tool can exfiltrate its value, and locking cannot revoke it. Triwarden does not redact arbitrary child output.
+The authenticated CLI briefly holds the plaintext value, closes IPC, rechecks the executable and directory identity, builds a restricted environment, and replaces itself with `execve`. It does not print the value, create a temporary `.env`, or alter the parent shell. Same-user process inspection can expose environment values beyond the child process tree. The receiving tool can exfiltrate its value, and locking cannot revoke it. Echo does not redact arbitrary child output.
 
 Canonical path, device/inode, permissions, high-resolution timestamps and content hashing detect target changes. Public macOS path-based exec leaves a final TOCTOU window; scripts, interpreters and project dependencies can execute arbitrary code. This feature assumes the user trusts the approved command and project, and does not isolate it from other processes running under the same user. A denylist of loader/startup variables and a restricted inherited environment reduce accidental exposure but cannot make arbitrary programs safe.
 

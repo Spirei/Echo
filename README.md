@@ -60,6 +60,29 @@
 
 The Add button opens the menu from the bottom right, while the vault filter and global command search remain within reach at the top. The account panel provides quick switching, sync and settings.
 
+## What's new in Echo 0.2.0
+
+**Use a saved login on another site.** If the browser extension has no match, choose **Search all your logins**.
+Check the suggested account and the destination in Echo. **Fill Once** leaves the login unchanged.
+**Fill and Remember** adds only the site's host and port. If you already have a more specific rule for the site,
+review it in the vault instead.
+
+<table>
+  <tr>
+    <td width="67%" align="center"><img src="docs/images/echo-send-file-en.webp" alt="Echo Send showing the download button beside lease-2026.pdf"></td>
+    <td width="33%" align="center"><img src="docs/images/echo-ssh-git-en.webp" alt="Echo showing Terminal, Git, the SSH key and the authorization duration"></td>
+  </tr>
+  <tr>
+    <td><strong>Download your own Send.</strong> Select a file in Send and click the download button beside its name. Echo asks for the sharing password when needed and warns you before using a limited view.</td>
+    <td><strong>Review a signature.</strong> Check the requesting app, operation and key before allowing a Git signature or an SSH login.</td>
+  </tr>
+</table>
+
+**Find a login from a terminal.** Turn on **Match the window's title** in **Settings › Shortcuts** and grant
+Accessibility to Echo Auto-Type. A window named <code>root@web-1</code> can then suggest your personal
+login <code>web-1</code> in ⇧⌘Space. Verify the password prompt before pressing Return. The default rule
+doesn't submit the password. See [window title rules](docs/auto-type.md) and the [full changelog](CHANGELOG.md).
+
 ## Install
 
 Requires macOS 26 (Tahoe) or later.
@@ -291,8 +314,8 @@ See the [Terminal guide](docs/local-secrets-dx.md) for commands and [Local API c
   key tied to your current fingerprints, and sign-in tokens live in the Keychain on this Mac only.
 - **No Echo servers, accounts or analytics.** The app talks to your own vault server. It contacts other
   services only when you use the feature that needs them: leaked-password checks (5 characters of a hash) and the
-  2FA list in Watchtower, website icons from your server, and update checks you turn on.
-- **Off until you turn it on.** The SSH agent, the `tw` command, the browser extension, Auto-Type, update checks and
+  2FA list in Watchtower, or website icons from your server.
+- **Off until you turn it on.** The SSH agent, the `tw` command, the browser extension, Auto-Type and
   API-key tools do nothing until enabled. Each local connection checks the other side's code signature.
 - **Verifiable.** The source revision is visible in Settings › About. When a signed update channel is configured, the app verifies the update’s EdDSA signature before installing it.
 

@@ -131,7 +131,7 @@ import TriCrypto
         // Edit the sealed-blob cipher: re-seals `data`, keeps `name` null, pushes old password to history.
         let raw = try #require(CipherEditor.rawCiphers(fromSync: syncData)[cipher.id])
         var edit = CipherEdit(name: "Keyed Login (edited)", password: "new-password", favorite: true)
-        edit.uris = ["https://example.com"]
+        edit.websiteEntries = [WebsiteEntry(uri: "https://example.com", match: URIMatch.exact.rawValue), WebsiteEntry(uri: "https://www.example.com")]
         let updatedBody = try CipherEditor.updatedCipher(raw: raw, edit: edit, key: cipherKey)
         let updatedObj = try #require(JSONSerialization.jsonObject(with: updatedBody) as? [String: Any])
         #expect(updatedObj["name"] is NSNull)
@@ -143,7 +143,8 @@ import TriCrypto
         #expect(reopened.notes == "Encrypted under a per-item cipher key")
         #expect(reopened.login?.username == "keyed@example.com")
         #expect(reopened.login?.password == "new-password")
-        #expect(reopened.login?.uris == ["https://example.com"])
+        #expect(reopened.login?.uris == ["https://example.com", "https://www.example.com"])
+        #expect(reopened.login?.websiteEntries.map(\.match) == [3, nil])
         #expect(reopened.passwordHistory.first?.password == "keyed-password")
 
         // Sharing a sealed-blob cipher to an organization converts cleanly to org-encrypted legacy fields.

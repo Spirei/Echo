@@ -472,3 +472,12 @@ The additional dashboard marks come from Dashboard Icons under Apache 2.0, along
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## Public Suffix List
+
+Which domains share an owner, for matching logins by base domain. <https://publicsuffix.org>, git revision
+d6c92f1bbb7433e5db7b8405c25d4035fb8ff376. Its rules are in `Packages/VaultCore/Sources/VaultwardenAPI/Resources/public_suffixes.txt`,
+one per line, sorted, without comments and with international names in punycode.
+
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+distributed with this file, You can obtain one at <https://mozilla.org/MPL/2.0/>.

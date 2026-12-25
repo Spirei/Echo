@@ -9,7 +9,7 @@ public struct CipherEdit: Sendable, Equatable {
             && a.uri == b.uri && a.uris == b.uris && a.websiteEntries == b.websiteEntries && a.favorite == b.favorite && a.folderId == b.folderId && a.properties == b.properties
             && a.customFields == b.customFields && a.passkey == b.passkey
             && a.passkeyCounter?.credentialId == b.passkeyCounter?.credentialId && a.passkeyCounter?.counter == b.passkeyCounter?.counter
-            && a.reprompt == b.reprompt
+            && a.reprompt == b.reprompt && a.websiteAddition == b.websiteAddition
     }
 
     public var name: String?
@@ -21,6 +21,20 @@ public struct CipherEdit: Sendable, Equatable {
     /// Replaces every website. Nil leaves them as they are. An empty list clears them.
     public var uris: [String]?
     public var websiteEntries: [WebsiteEntry]?
+
+    /// A browser approval covers a single addition. Keep every existing row and its metadata intact.
+    struct WebsiteAddition: Equatable, Sendable {
+        let entry: WebsiteEntry
+        let expected: [WebsiteEntry]
+    }
+    private(set) var websiteAddition: WebsiteAddition?
+
+    public static func addingWebsite(_ entry: WebsiteEntry, to expected: [WebsiteEntry]) -> Self {
+        var edit = Self()
+        edit.websiteAddition = WebsiteAddition(entry: entry, expected: expected)
+        return edit
+    }
+
     public var favorite: Bool?
     /// `.some(nil)` moves the item out of any folder.
     public var folderId: String??
@@ -83,6 +97,7 @@ public enum CipherEditor {
         }
     }
     public enum CompatibilityError: Error, Equatable, Sendable { case unsupportedType(Int), unavailableFields }
+    public enum WebsiteError: Error, Equatable, Sendable { case changed }
 
     /// Unknown cipher types are read-only until their schema is understood, including metadata-only writes.
     public static func requireSupportedType(_ type: Int, hasFieldData: Bool = true) throws {
@@ -115,6 +130,14 @@ public enum CipherEditor {
         return try JSONSerialization.data(withJSONObject: dict)
     }
 
+    private static func hasLegacyFields(_ dict: [String: Any], raw: Data) -> Bool {
+        guard (dict["name"] as? String)?.isEmpty == false else { return false }
+        guard let payload = dict["data"] as? String, !payload.isEmpty else { return true }
+        // Reuse the sync decoder's mirror check before discarding a string-valued legacy copy.
+        guard let decoded = try? SyncResponse.Cipher.decode(raw) else { return false }
+        return decoded.data == nil && decoded.login != nil
+    }
+
     /// Patches one cipher from a sync payload. Returns the PUT body.
     public static func updatedCipher(raw: Data, edit: CipherEdit, key: SymmetricKeyPair, now: Date = .now) throws -> Data {
         guard var dict = normalize(try JSONSerialization.jsonObject(with: raw)) as? [String: Any] else {
@@ -122,13 +145,20 @@ public enum CipherEditor {
         }
         let sealedData = dict["data"] as? String
         let isBlob = CipherBlob.isSealedBlob(sealedData)
-        let supportedFields = sealedData?.isEmpty == false ? isBlob : (dict["name"] as? String)?.isEmpty == false
+        let supportedFields = isBlob || Self.hasLegacyFields(dict, raw: raw)
         try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: supportedFields)
+        if let addition = edit.websiteAddition {
+            guard dict["type"] as? Int == Kind.login.rawValue, !addition.entry.uri.isEmpty,
+                  !(dict["deletedDate"] is String), !(dict["archivedDate"] is String) else { throw WebsiteError.changed }
+        }
         // Optimistic concurrency: the server rejects the edit if someone changed it meanwhile.
         if let revision = dict["revisionDate"] { dict["lastKnownRevisionDate"] = revision }
         if isBlob, let sealedData {
             let original = try CipherBlob.unseal(sealedData, key: key)
             guard original.kind?.rawValue == dict["type"] as? Int else { throw CompatibilityError.unavailableFields }
+            if let addition = edit.websiteAddition, !original.canAppendWebsite(to: addition.expected) {
+                throw WebsiteError.changed
+            }
             let blob = original.applying(edit, now: now)
             dict["data"] = try blob.seal(key: key)
             if let favorite = edit.favorite { dict["favorite"] = favorite }
@@ -154,7 +184,7 @@ public enum CipherEditor {
         }
         let sealedData = dict["data"] as? String
         let isBlob = CipherBlob.isSealedBlob(sealedData)
-        let supportedFields = sealedData?.isEmpty == false ? isBlob : (dict["name"] as? String)?.isEmpty == false
+        let supportedFields = isBlob || Self.hasLegacyFields(dict, raw: raw)
         try requireSupportedType(dict["type"] as? Int ?? 0, hasFieldData: supportedFields)
         // Attachments keep their files: each one's own key is unwrapped and wrapped again with the organization key
         // (`attachments2`). Very old attachments have no key of their own (the file is encrypted with the item's key);
@@ -255,7 +285,21 @@ public enum CipherEditor {
             }
             login["password"] = try enc(password)
         }
-        if let entries = edit.websiteEntries {
+        if let addition = edit.websiteAddition {
+            var rows: [[String: Any]] = []
+            if let value = login["uris"], !(value is NSNull) {
+                guard let current = value as? [[String: Any]] else { throw WebsiteError.changed }
+                rows = current
+            }
+            guard rows.count == addition.expected.count else { throw WebsiteError.changed }
+            for (row, expected) in zip(rows, addition.expected) {
+                let mode = row["match"]
+                guard dec(row["uri"]) == expected.uri, mode == nil || mode is NSNull || mode is Int,
+                      mode as? Int == expected.match else { throw WebsiteError.changed }
+            }
+            rows.append(["uri": try enc(addition.entry.uri), "match": addition.entry.match.map { $0 as Any } ?? NSNull()])
+            login["uris"] = rows
+        } else if let entries = edit.websiteEntries {
             login["uris"] = try entries.compactMap { entry -> [String: Any]? in
                 let uri = entry.uri.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !uri.isEmpty else { return nil }

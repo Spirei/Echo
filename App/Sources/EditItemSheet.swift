@@ -904,6 +904,7 @@ struct EditItemSheet: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
+            .help(URIMatch.explanation(site.wrappedValue.match.flatMap(URIMatch.init(rawValue:))))
             .fixedSize()
             if websites.count > 1 {
                 Image(systemName: "line.3.horizontal")

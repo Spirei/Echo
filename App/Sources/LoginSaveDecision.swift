@@ -1,4 +1,5 @@
 import Foundation
+import VaultwardenAPI
 
 /// What a login submitted in the browser means for the vault.
 enum LoginSaveDecision: Equatable {
@@ -13,16 +14,36 @@ enum LoginSaveDecision: Equatable {
 
 /// The rules behind the browser's Save / Update offers, apart from the bridge so they can be tested on their own.
 enum LoginSaveRules {
-    /// Logins for `host`: same host or a subdomain/parent of it.
+    /// Logins for `host`: by each website's match detection (see `EquivalentDomains.matcher`).
     /// `equivalents`: sites that share sign-ins (the account's groups in Settings), so a google.com login also
-    /// belongs on youtube.com. Saving a new login looks at the exact site only.
-    static func logins(for host: String, in items: [VaultItem], equivalents: EquivalentDomains = .none, url: URL? = nil) -> [VaultItem] {
+    /// belongs on youtube.com.
+    static func logins(for host: String, page: URL? = nil, in items: [VaultItem], equivalents: EquivalentDomains = .none) -> [VaultItem] {
         guard !host.isEmpty else { return [] }
+        let matches = equivalents.matcher(for: host, page: page)
         return items.filter { item in
             guard !item.isDeleted, !item.isArchived, item.kind == .login,
                   item.password != nil || item.signInProvider != nil else { return false }
-            return item.matchesWebsite(host: host, url: url, equivalents: equivalents)
+            return matches(item)
         }
+    }
+
+    /// What the browser's search finds: every login by name, username or website, whatever site it is for. Names that
+    /// start with the text come first.
+    static func search(_ text: String, withCode: Bool = false, in items: [VaultItem], limit: Int = 20) -> [VaultItem] {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return [] }
+        let found = items.filter { item in
+            guard !item.isDeleted, !item.isArchived, item.kind == .login,
+                  withCode ? item.totp != nil : item.password != nil else { return false }
+            let texts = [item.name, item.username ?? ""] + item.websites
+            return words.allSatisfy { word in texts.contains { $0.localizedStandardContains(word) } }
+        }
+        func leads(_ item: VaultItem) -> Bool {
+            item.name.range(of: words[0], options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        return Array(found.sorted { a, b in
+            leads(a) != leads(b) ? leads(a) : a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }.prefix(limit))
     }
 
     /// What a submitted login means for the vault. `currentPassword` is the old password on a change-password form
@@ -30,7 +51,15 @@ enum LoginSaveRules {
     static func decide(host: String, username: String, password: String, currentPassword: String? = nil,
                        items: [VaultItem], url: URL? = nil) -> LoginSaveDecision {
         // A "Sign in with" login has no password to compare or replace: a typed password is a separate login.
-        let siteLogins = logins(for: host, in: items, url: url).filter { $0.password != nil }
+        let baseLogins = logins(for: host, page: url, in: items).filter { $0.password != nil }
+        // Another subdomain's login was offered here too, so submitting it as saved is nothing new. It is never the one
+        // to update: two subdomains can have separate accounts under one username.
+        if !username.isEmpty, baseLogins.contains(where: {
+            $0.password == password && ($0.username ?? "").caseInsensitiveCompare(username) == .orderedSame
+        }) { return .unchanged }
+        let siteLogins = baseLogins.filter { item in
+            item.hosts.contains(host.lowercased())
+        }
         func sameUser(_ item: VaultItem) -> Bool {
             username.isEmpty || (item.username ?? "").caseInsensitiveCompare(username) == .orderedSame
         }
@@ -54,7 +83,7 @@ enum LoginSaveRules {
     /// when the page showed one), or new. The only change to an existing login: an email for one saved without it
     /// (the provider skipped its chooser that time), so the same account is not saved twice.
     static func decide(host: String, username: String, provider: SignInProvider, items: [VaultItem], url: URL? = nil) -> LoginSaveDecision {
-        let known = logins(for: host, in: items, url: url).filter { $0.signInProvider == provider }
+        let known = logins(for: host, page: url, in: items).filter { $0.signInProvider == provider && $0.hosts.contains(host.lowercased()) }
         if known.contains(where: { username.isEmpty || ($0.username ?? "").caseInsensitiveCompare(username) == .orderedSame }) {
             return .unchanged
         }
@@ -69,5 +98,52 @@ extension VaultItem {
         customFields.lazy
             .filter { $0.kind == .text && $0.name.caseInsensitiveCompare(SignInProvider.fieldName) == .orderedSame }
             .compactMap { SignInProvider(fieldValue: $0.value) }.first
+    }
+}
+
+struct BrowserRevealScope: Hashable {
+    let browser: String
+    let origin: String
+}
+
+/// A search result is not permission to add a site. The follow-up write needs the same
+/// browser, web origin, account and login that were just approved. No URL path or secret is kept.
+struct BrowserSearchGrant: Equatable {
+    let origin: String
+    let browser: String
+    let accountID: String
+    let itemID: String
+    let expires: Date
+    var revision: Date? = nil
+
+    static func origin(of url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = url.host()?.lowercased(), !host.isEmpty, url.user == nil, url.password == nil,
+              url.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = host
+        components.port = url.port
+        return components.url?.absoluteString
+    }
+
+    func allows(_ item: VaultItem, browser: String, url: URL, now: Date = .now) -> Bool {
+        now < expires && browser == self.browser && origin == Self.origin(of: url)
+            && item.id == itemID && item.accountId == accountID && item.revised == revision
+            && !item.isDeleted && !item.isArchived && item.kind == .login
+    }
+
+    /// Remember only this host and port. An explicit Never or path restriction is for the user to edit in the vault.
+    static func addition(_ url: URL, to item: VaultItem) -> WebsiteEntry? {
+        guard let origin = origin(of: url), let host = url.host()?.lowercased() else { return nil }
+        let existing = item.websiteRules
+        guard !existing.contains(where: { entry in
+            guard let saved = VaultItem.webURL(entry.uri), saved.host()?.lowercased() == host else { return false }
+            if entry.match == URIMatch.host.rawValue {
+                return (saved.port ?? (saved.scheme == "http" ? 80 : 443)) == (url.port ?? (url.scheme == "http" ? 80 : 443))
+            }
+            return true
+        }) else { return nil }
+        return WebsiteEntry(uri: origin, match: URIMatch.host.rawValue)
     }
 }

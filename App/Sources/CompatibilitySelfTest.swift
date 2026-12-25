@@ -3,12 +3,66 @@ import AppKit
 import AuthenticationServices
 import Foundation
 import os
+import SSHAgent
 import TriCrypto
 import VaultwardenAPI
 
 /// Synthetic, offline checks of the shared decoder, the app's mutation boundaries and the menu bar's phase.
 @MainActor
 enum CompatibilitySelfTest {
+    /// Run the actual extension protocol through an isolated socket with synthetic logins.
+    private static func checkBrowserSearch(_ check: (Bool, String) -> Void) async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "b-" + UUID().uuidString.prefix(8))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let socket = directory.appending(path: "test.sock")
+        let model = AppModel()
+        model.phase = .vault
+        model.previewUnlocked = true
+        let login = VaultItem(id: "sample", accountId: "owner", name: "Shop", username: "example",
+                              host: "www.example.com", password: "synthetic", totp: nil, notes: nil,
+                              uris: ["https://www.example.com"], favorite: false)
+        model.items = [login]
+        let savedIcons = UserDefaults.standard.bool(forKey: Pref.showIcons)
+        UserDefaults.standard.set(false, forKey: Pref.showIcons)
+        defer { UserDefaults.standard.set(savedIcons, forKey: Pref.showIcons) }
+        var approvals = 0
+        model.cli.approveOverride = { _ in approvals += 1; return true }
+        model.cli.start(at: socket)
+        defer { model.cli.reset(); model.cli.stop(); model.cli.approveOverride = nil }
+        @MainActor func request(_ command: CLIRequest.Command, site: String = "https://other.example.org/login",
+                     search: Bool = false, remember: Bool = false) async -> CLIResponse {
+            let message = CLIRequest(command: command, query: command == .search ? "shop" : login.id,
+                                     url: site, browser: "com.apple.Safari", anySite: search, remember: remember)
+            return await Task.detached { BridgeClient.send(message, socket: socket.path) }.value
+        }
+        let same = await request(.match, site: "https://login.example.com")
+        let different = await request(.match)
+        check(same.rows?.first?.id == login.id && different.rows?.isEmpty == true && different.canSearch == true,
+              "browser groups sibling hosts and offers search on another site")
+        let found = await request(.search)
+        check(found.rows?.first?.canRemember == true && found.rows?.first?.code == nil &&
+              found.password == nil && found.totp == nil && approvals == 0, "search returns metadata without secrets")
+        let wrong = await request(.fill)
+        let once = await request(.fill, search: true)
+        let unexpectedWrite = await request(.remember)
+        check(!wrong.ok && once.password == login.password && approvals == 1 && !unexpectedWrite.ok,
+              "a one-time fill cannot authorize a site change")
+        model.cli.approveOverride = { _ in approvals += 1; return false }
+        let refused = await request(.fill, search: true)
+        check(!refused.ok && refused.password == nil && approvals == 2, "search asks again after a one-time fill")
+        model.cli.approveOverride = { _ in approvals += 1; return true }
+        model.items[0].reprompt = true
+        let protected = await request(.fill, search: true)
+        check(!protected.ok && protected.password == nil && approvals == 2, "search respects the master-password prompt")
+        model.items = [login]
+        let allowed = await request(.fill, search: true, remember: true)
+        model.cli.reset()
+        let stale = await request(.remember)
+        check(allowed.ok && approvals == 3 && stale.error == unexpectedWrite.error && !stale.ok,
+              "lock reset invalidates a pending site change")
+    }
+
     static func runIfRequested() {
         guard CommandLine.arguments.contains("--selftest-compatibility") else { return }
         AccountStore.namespace = "CompatibilitySelfTest"
@@ -203,6 +257,8 @@ enum CompatibilitySelfTest {
                     catch { check(false, "reject \(label) with compatibility error") }
                 }
                 check(AccountStore.loadCache(account.id) == data, "rejected operations leave encrypted cache unchanged")
+
+                try await checkBrowserSearch(check)
 
                 let model = AppModel()
                 let browser = ForegroundContext(app: "Safari", bundleID: "com.apple.Safari", pid: 0, host: "example.com")

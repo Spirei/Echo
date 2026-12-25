@@ -225,13 +225,31 @@ public struct SyncResponse: Decodable, Sendable {
             case fields, attachments, favorite, deletedDate, revisionDate, creationDate, archivedDate, reprompt, passwordHistory
         }
 
+        private static func isLoginMirror(_ payload: String, of login: Login?) -> Bool {
+            let bytes = Data(payload.utf8)
+            guard let login,
+                  let fields = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+                  !fields.isEmpty,
+                  fields.keys.allSatisfy({ ["username", "password", "totp", "uris", "passwordRevisionDate", "fido2Credentials"].contains($0.prefix(1).lowercased() + $0.dropFirst()) }),
+                  let mirror = try? JSONDecoder.vaultwarden.decode(Login.self, from: bytes) else { return false }
+            return mirror == login
+        }
+
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.decode(String.self, forKey: .id)
             type = try c.decode(Int.self, forKey: .type)
             name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
             // Older servers (e.g. Vaultwarden 1.30.5) send `data` as a legacy JSON object rather than a sealed string.
-            data = (try? c.decodeIfPresent(String.self, forKey: .data)) ?? nil
+            let payload = try? c.decode(String.self, forKey: .data)
+            // Some Bitwarden servers send the legacy login twice, with the second copy encoded as a
+            // JSON string. Discard only a recognized duplicate. Future/malformed envelopes stay opaque.
+            if type == 1, !name.isEmpty, let payload, !payload.isEmpty,
+               Self.isLoginMirror(payload, of: try? c.decode(Login.self, forKey: .login)) {
+                data = nil
+            } else {
+                data = payload
+            }
             organizationId = try c.decodeIfPresent(String.self, forKey: .organizationId)
             key = try c.decodeIfPresent(String.self, forKey: .key)
             folderId = try c.decodeIfPresent(String.self, forKey: .folderId)
@@ -450,6 +468,15 @@ public enum APIError: Error, Sendable, Equatable {
     case unsupportedKDF(Int)
     case missingUserKey
     case crypto(CryptoError)
+}
+
+extension APIError {
+    /// The server refused a two-step login change because its short-lived `userVerificationToken` ran out. Vaultwarden
+    /// has no code for this, only its message.
+    public var isExpiredVerification: Bool {
+        guard case .http(_, let message?) = self else { return false }
+        return message.localizedCaseInsensitiveContains("decode verification token")
+    }
 }
 
 extension APIError: LocalizedError {

@@ -6,6 +6,52 @@ import TriCrypto
 @Suite struct CipherCompatibilityTests {
     let key = try! SymmetricKeyPair(combined: Data((0..<64).map(UInt8.init)))
 
+    @Test func browserAdditionPreservesExistingRowsAndRefusesConflicts() throws {
+        let restricted = WebsiteEntry(uri: "https://shop.example.org/login", match: 3)
+        let other = WebsiteEntry(uri: "https://other.example.org:8443", match: 1)
+        let original = try EncString.encrypt(Data(restricted.uri.utf8), with: key).description
+        let row: [String: Any] = ["uri": original, "match": 3, "uriChecksum": "kept", "future": "kept"]
+        let input: [String: Any] = ["id": "a", "type": 1, "name": "sealed", "login": ["uris": [row]]]
+        let raw = try JSONSerialization.data(withJSONObject: input)
+        let addition = CipherEdit.addingWebsite(other, to: [restricted])
+        let body = try CipherEditor.updatedCipher(raw: raw, edit: addition, key: key)
+        let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let login = try #require(object["login"] as? [String: Any])
+        let rows = try #require(login["uris"] as? [[String: Any]])
+        try #require(rows.count == 2)
+        #expect(rows[0]["uri"] as? String == original)
+        #expect(rows[0]["uriChecksum"] as? String == "kept")
+        #expect(rows[0]["future"] as? String == "kept")
+        #expect(rows[1]["match"] as? Int == 1)
+        let appended = try #require(rows[1]["uri"] as? String)
+        #expect(try EncString(appended).decryptString(with: key) == other.uri)
+        #expect(throws: CipherEditor.WebsiteError.changed) {
+            try CipherEditor.updatedCipher(raw: body, edit: addition, key: key)
+        }
+        let newMode = CipherEdit.addingWebsite(other, to: [WebsiteEntry(uri: restricted.uri, match: 5)])
+        #expect(throws: CipherEditor.WebsiteError.changed) {
+            try CipherEditor.updatedCipher(raw: raw, edit: newMode, key: key)
+        }
+    }
+
+    @Test func browserAdditionChecksFreshV2DataBeforeWriting() throws {
+        let existing = WebsiteEntry(uri: "https://example.org", match: 5)
+        let added = WebsiteEntry(uri: "https://other.example.org", match: 1)
+        var create = CipherEdit(name: "Login")
+        create.websiteEntries = [existing]
+        let sealed = try CipherBlob(kind: .login, edit: create).seal(key: key)
+        let raw = try JSONSerialization.data(withJSONObject: ["id": "a", "type": 1, "data": sealed] as [String: Any])
+        let addition = CipherEdit.addingWebsite(added, to: [existing])
+        let body = try CipherEditor.updatedCipher(raw: raw, edit: addition, key: key)
+        let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let data = try #require(object["data"] as? String)
+        let reopened = try CipherBlob.unseal(data, key: key)
+        #expect(reopened.login?.websiteEntries == [existing, added])
+        #expect(throws: CipherEditor.WebsiteError.changed) {
+            try CipherEditor.updatedCipher(raw: body, edit: addition, key: key)
+        }
+    }
+
     @Test(arguments: [0, -1, 9, 99])
     func unknownTypesCannotBePatchedOrReencrypted(_ type: Int) throws {
         let raw = try JSONSerialization.data(withJSONObject: [
@@ -44,6 +90,8 @@ import TriCrypto
          "login":{"username":"u","password":"old"},
          "data":"{\\"Username\\":\\"u\\",\\"Password\\":\\"old\\"}"}
         """.utf8)
+        let decoded = try SyncResponse.Cipher.decode(raw)
+        #expect(decoded.hasFieldData && decoded.login?.password == "old" && decoded.data == nil)
         var edit = CipherEdit(password: "new")
         edit.passkey = PasskeyCredential(credentialId: "id", keyValue: "key", rpId: "example.com")
         let patched = try #require(JSONSerialization.jsonObject(
@@ -52,6 +100,20 @@ import TriCrypto
         let login = try #require(patched["login"] as? [String: Any])
         #expect((login["password"] as? String).flatMap { try? EncString($0).decryptString(with: key) } == "new")
         #expect((login["fido2Credentials"] as? [Any])?.count == 1)
+    }
+
+    @Test func unrecognizedOrConflictingLoginDataRemainsReadOnly() throws {
+        for payload in [#"{"Password":"different"}"#, #"{"Password":"old","Future":true}"#,
+                        #"{"format_version":2,"Password":"old"}"#, "broken", "{}"] {
+            let raw = try JSONSerialization.data(withJSONObject: [
+                "id": "old", "type": 1, "name": "encrypted", "login": ["password": "old"], "data": payload
+            ] as [String: Any])
+            let decoded = try SyncResponse.Cipher.decode(raw)
+            #expect(!decoded.hasFieldData && decoded.login == nil && decoded.data == payload)
+            #expect(throws: CipherEditor.CompatibilityError.unavailableFields) {
+                try CipherEditor.updatedCipher(raw: raw, edit: CipherEdit(favorite: true), key: key)
+            }
+        }
     }
 
     @Test func unknownTypeCannotBecomeAPartialExport() throws {

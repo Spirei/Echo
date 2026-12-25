@@ -939,9 +939,9 @@ enum SelfTest {
                             }
                         }
 
-                        let secret = try await s2.authenticatorSecret(password: password2)
+                        let secret = try await s2.authenticatorSetup(password: password2)
                         let code = TOTP(secret.key)?.code() ?? ""
-                        try await s2.enableAuthenticator(key: secret.key, code: code, password: password2)
+                        try await s2.enableAuthenticator(secret, code: code, password: password2)
                         let on = try await s2.twoFactorProviders()[0] == true
                         let recovery = try await s2.recoveryCode(password: password2)
                         try await s2.disableTwoFactor(type: 0, password: password2)

@@ -13,6 +13,7 @@ export type Row = {
   code?: string;
   /** The login's address is exactly this site (sorted first by the app). */
   exact?: boolean;
+  canRemember?: boolean;
   /** The login also holds a passkey. The extension still fills its password: passkey sign-in is the app's. */
   passkey?: boolean;
   /** `pending`: the account Save writes to, named only when more than one is unlocked. */
@@ -47,6 +48,8 @@ export type Reply = {
   rows?: Row[];
   /** `match`: the Browser setting "Show suggestions when a field is focused". */
   autoShow?: boolean;
+  /** `match`: this app answers `search` (the extension updates separately, and an older app doesn't). */
+  canSearch?: boolean;
   /** `pending`: the unlocked accounts a new login can go to (`id`, `name` = email), only when there is more than one. */
   accounts?: Row[];
   username?: string;
@@ -63,8 +66,11 @@ export type Reply = {
 
 /** `pending`: logins waiting to be saved for this site (rows: `name` = login it updates, `detail` = username); with
  *  `query` (a row id) answers it, `field: 'save'` saves, anything else is Not Now. */
-export type Command = 'match' | 'fill' | 'save' | 'copy' | 'generate' | 'pending';
-export const COMMANDS: ReadonlySet<string> = new Set<Command>(['match', 'fill', 'save', 'copy', 'generate', 'pending']);
+// `search`: logins for any site, by `query`. `remember`: add this site to the login a `fill` + `remember` was approved for.
+export type Command = 'match' | 'fill' | 'save' | 'copy' | 'generate' | 'pending' | 'search' | 'remember';
+export const COMMANDS: ReadonlySet<string> = new Set<Command>([
+  'match', 'fill', 'save', 'copy', 'generate', 'pending', 'search', 'remember',
+]);
 
 export type Request = {
   command: Command;
@@ -96,6 +102,10 @@ export type Request = {
    * the extension's clipboard.
    */
   copyTotp?: boolean;
+  /** `fill`: picked from a search, so the login may be for another site. The app always asks, naming this one. */
+  anySite?: boolean;
+  /** `fill` with `anySite`: that approval also covers the `remember` that follows. */
+  remember?: boolean;
   /** `generate` password: optional length override (passphrase: word count). */
   length?: number;
   /** `generate` password charset / rules — persisted into the app's `generator` prefs when sent. */

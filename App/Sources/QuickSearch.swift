@@ -180,6 +180,80 @@ final class QuickSearchPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+/// Holds the palette's SwiftUI view on a canvas of constant size, pinned to the top, and clips it to the panel.
+///
+/// The hosting view must not be the panel's content view: there SwiftUI sizes the window too, against
+/// QuickSearchController, and every step lays the whole palette out again. AppKit throws when a window
+/// needs more constraint passes in one display cycle than it has views, which is how opening the palette crashed (#308).
+private final class PaletteContainer: NSView {
+    /// Taller than the card can get (its results scroll past a limit), so resizing the panel only uncovers more of it.
+    private static let canvasHeight: CGFloat = 1000
+
+    init(hosting: NSHostingView<some View>, size: NSSize) {
+        super.init(frame: NSRect(origin: .zero, size: size))
+        wantsLayer = true
+        layer?.cornerRadius = 22
+        layer?.masksToBounds = true
+        hosting.sizingOptions = []
+        hosting.frame = NSRect(x: 0, y: size.height - Self.canvasHeight, width: size.width, height: Self.canvasHeight)
+        hosting.autoresizingMask = [.width, .minYMargin]
+        addSubview(hosting)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// The palette pops in. Core Animation draws it, so it costs no layout passes while the window is settling.
+    func playOpening() {
+        guard let layer, Motion.plays, !Motion.isReduced else { return }
+        // The view's layer is anchored at its corner; scale about the middle.
+        let sx = 0.92, sy = 0.94
+        let small = CATransform3DScale(CATransform3DMakeTranslation(bounds.width * (1 - sx) / 2, bounds.height * (1 - sy) / 2, 0),
+                                       sx, sy, 1)
+        let scale = CASpringAnimation(perceptualDuration: 0.24, bounce: 0.18)
+        scale.keyPath = "transform"
+        scale.fromValue = small
+        scale.toValue = CATransform3DIdentity
+        scale.duration = scale.settlingDuration
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0
+        fade.toValue = 1
+        fade.duration = 0.16
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(scale, forKey: "open.scale")
+        layer.add(fade, forKey: "open.fade")
+    }
+
+    /// After the panel grew: the added part appears from the top down, starting at the height that was showing.
+    func uncover(from height: CGFloat, completion: @escaping @MainActor () -> Void) {
+        guard let layer, Motion.plays, !Motion.isReduced else { return }
+        // Still uncovering an earlier change: go on from where that one is.
+        let start = min(layer.mask?.presentation()?.bounds.height ?? height, bounds.height)
+        let mask = CALayer()
+        mask.backgroundColor = NSColor.black.cgColor
+        mask.cornerRadius = 22
+        mask.anchorPoint = CGPoint(x: 0, y: 1)
+        mask.position = CGPoint(x: 0, y: bounds.height)
+        mask.bounds = CGRect(origin: .zero, size: bounds.size)
+        let grow = CABasicAnimation(keyPath: "bounds.size.height")
+        grow.fromValue = start
+        grow.toValue = bounds.height
+        grow.duration = 0.22
+        grow.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setCompletionBlock { [weak self, weak mask] in
+            MainActor.assumeIsolated {
+                guard let layer = self?.layer, let mask, layer.mask === mask else { return } // a later change took over
+                layer.mask = nil
+                completion()
+            }
+        }
+        layer.mask = mask
+        mask.add(grow, forKey: "uncover")
+        CATransaction.commit()
+    }
+}
+
 @MainActor
 final class QuickSearchController {
     private var panel: QuickSearchPanel?
@@ -199,9 +273,6 @@ final class QuickSearchController {
     private var remembersThisOpening = true
     /// Where the controller last put the top edge's middle. If the panel's differs at close, the user dragged it.
     private var placedAnchor: NSPoint?
-    /// Shrink and grow share one ease. `animator().setFrame` only visibly grows a clear panel.
-    private var frameTarget: NSRect?
-    private var frameTimer: Timer?
     private var pendingMeasurement: CGSize?
     private var lastRequestedSize: CGSize?
     private var measurementScheduled = false
@@ -228,7 +299,7 @@ final class QuickSearchController {
         // detour to return from.
         let ownWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true ? NSApp.keyWindow : nil
         let fromOwnWindow = ownWindow != nil
-        if fromOwnWindow { model.foreground = nil } else { model.captureForeground() }
+        if fromOwnWindow { model.foreground = nil } else { model.captureForeground(); model.readWindowTitle() }
         let panel = self.panel ?? makePanel()
         self.panel = panel
         // Finish any prebuild measurement while the panel is still hidden.
@@ -247,7 +318,8 @@ final class QuickSearchController {
         if fromOwnWindow { NSApp.activate() }
         panel.makeKeyAndOrderFront(nil)
         model.quickSearchNonce += 1 // resets query and focuses the field
-        // The reset may leave the height unchanged; stop tracking the opening size once it has settled.
+        (panel.contentView as? PaletteContainer)?.playOpening()
+        // If the reset left the card's height unchanged, no fit arrives; don't let the first keystroke recenter it.
         let opening = model.quickSearchNonce
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
@@ -259,11 +331,9 @@ final class QuickSearchController {
     /// Return the keyboard to the calling app immediately. Ordering out can itself cause a resign notification.
     func close() {
         guard let panel, panel.isVisible, !closing else { return }
+        panel.contentView?.layer?.mask = nil
         closing = true
         defer { closing = false }
-        frameTimer?.invalidate()
-        frameTimer = nil
-        frameTarget = nil
         pendingMeasurement = nil
         openingSizePending = false
         rememberDraggedPosition(of: panel)
@@ -273,6 +343,7 @@ final class QuickSearchController {
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         panel.ignoresMouseEvents = true
         model.quickSearchDismissNonce = model.quickSearchNonce
+        model.clearWindowTitle()
         panel.orderOut(nil)
     }
 
@@ -302,14 +373,9 @@ final class QuickSearchController {
             .environment(model)
             .modifier(ReducedMotionPolicy())
             .modifier(LiveAppearance())
-            .tracksWindowVisibility()) // the palette stays built while it's hidden, its highlighted row too
-        // This panel owns its frame. Letting NSHostingView also adjust the window's min/max sizes can
-        // invalidate constraints during a layout pass and drive the AppKit constraint-update loop.
-        hosting.sizingOptions = []
-        hosting.wantsLayer = true
-        hosting.layer?.cornerRadius = 22
-        hosting.layer?.masksToBounds = true
-        panel.contentView = hosting
+            .tracksWindowVisibility() // the palette stays built while it's hidden, its highlighted row too
+            .frame(maxHeight: .infinity, alignment: .top)) // the card hangs from the top of PaletteContainer's canvas
+        panel.contentView = PaletteContainer(hosting: hosting, size: panel.frame.size)
         return panel
     }
 
@@ -339,7 +405,7 @@ final class QuickSearchController {
             openingHeight = size.height
             openingSizePending = false
         }
-        // An easing animation has already been scheduled for this size. Do not re-target it every frame.
+        // Ignore repeated measurements for the same frame.
         if lastRequestedSize == size { return }
         lastRequestedSize = size
         let frame = panel.frame
@@ -354,49 +420,16 @@ final class QuickSearchController {
         if let anchor = placedAnchor, hypot(frame.midX - anchor.x, frame.maxY - anchor.y) <= 2 {
             placedAnchor = NSPoint(x: rect.midX, y: rect.maxY)
         }
-        let ease = panel.isVisible && !firstFit && !opening && Motion.plays && !Motion.isReduced
-        if ease {
-            easeFrame(of: panel, to: rect)
+        // The window takes its new size in one step; new results are then uncovered from the top down. The first
+        // measurement just replaces the placeholder.
+        let eases = panel.isVisible && !firstFit && !opening && rect.height > frame.height
+        panel.setFrame(rect, display: true)
+        panel.invalidateShadow()
+        let container = panel.contentView as? PaletteContainer
+        if eases {
+            container?.uncover(from: frame.height) { [weak panel] in panel?.invalidateShadow() }
         } else {
-            frameTimer?.invalidate()
-            frameTimer = nil
-            frameTarget = nil
-            panel.setFrame(rect, display: true)
-            panel.invalidateShadow()
-        }
-    }
-
-    /// Step toward the latest size. A clear panel shows a shrink only when the frame itself moves each tick.
-    private func easeFrame(of panel: NSPanel, to target: NSRect) {
-        frameTarget = target
-        guard frameTimer == nil else { return }
-        frameTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
-            let done = MainActor.assumeIsolated { () -> Bool in
-                guard let self else { return true }
-                guard let panel = self.panel, panel.isVisible, let target = self.frameTarget else {
-                    self.frameTimer = nil
-                    self.frameTarget = nil
-                    return true
-                }
-                let current = panel.frame
-                let dx = target.minX - current.minX
-                let dy = target.minY - current.minY
-                let dw = target.width - current.width
-                let dh = target.height - current.height
-                if abs(dw) < 0.5, abs(dh) < 0.5, abs(dx) < 0.5, abs(dy) < 0.5 {
-                    panel.setFrame(target, display: true)
-                    panel.invalidateShadow()
-                    self.frameTimer = nil
-                    self.frameTarget = nil
-                    return true
-                }
-                panel.setFrame(NSRect(x: current.minX + dx * 0.28,
-                                      y: current.minY + dy * 0.28,
-                                      width: current.width + dw * 0.28,
-                                      height: current.height + dh * 0.28), display: true)
-                return false
-            }
-            if done { timer.invalidate() }
+            container?.layer?.mask = nil // sized for the height before this one
         }
     }
 
@@ -430,7 +463,6 @@ final class QuickSearchController {
         var rect = rect
         rect.origin.x = min(max(rect.origin.x, bounds.minX), max(bounds.minX, bounds.maxX - rect.width))
         rect.origin.y = min(max(rect.origin.y, bounds.minY), max(bounds.minY, bounds.maxY - rect.height))
-        frameTimer?.invalidate(); frameTimer = nil; frameTarget = nil
         panel.setFrame(rect, display: false)
         lastRequestedSize = rect.size
         placedAnchor = NSPoint(x: rect.midX, y: rect.maxY)

@@ -171,7 +171,7 @@ enum AutoFillIdentities {
             if item.password != nil {
                 for host in hosts {
                     entries.insert(.password(site: host, username: item.username ?? "", itemID: item.id))
-                    for related in equivalents.related(to: host) where !EquivalentDomains.within(host, related) {
+                    for related in equivalents.related(to: host, accountID: item.accountId) where !EquivalentDomains.within(host, related) {
                         entries.insert(.password(site: related, username: item.username ?? "", itemID: item.id))
                     }
                 }

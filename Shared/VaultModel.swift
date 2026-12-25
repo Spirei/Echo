@@ -89,44 +89,21 @@ struct VaultItem: Identifiable, Hashable, Sendable {
 
     /// Match restricted URI rules only with the information available from the requesting app.
     func matchesWebsite(host: String, url: URL? = nil, equivalents: EquivalentDomains) -> Bool {
-        if websiteRules.isEmpty {
-            return self.host.map { equivalents.matches(itemHost: $0, site: host) } ?? false
-        }
-        return websiteRules.contains { rule in
-            let address = rule.uri.contains("://") ? rule.uri : "https://" + rule.uri
-            let saved = URL(string: address)
-            switch rule.match {
-            case nil, 0:
-                return saved?.host().map { equivalents.matches(itemHost: $0, site: host) } ?? false
-            case 1:
-                guard saved?.host()?.lowercased() == host.lowercased() else { return false }
-                return saved?.port == nil || saved?.port == url?.port
-            case 2:
-                // A prefix must also stay on the saved host; never offer credentials to a lookalike domain.
-                return saved?.host()?.lowercased() == host.lowercased() && url?.absoluteString.hasPrefix(address) == true
-            case 3:
-                return url?.absoluteString == address
-            case 4:
-                guard let url else { return false }
-                return url.absoluteString.range(of: rule.uri, options: [.regularExpression, .caseInsensitive]) != nil
-            default:
-                return false
-            }
-        }
+        equivalents.matches(self, site: host, page: url)
     }
 
     /// System domain-only suggestions cannot represent a path, regex or Never rule.
     var defaultSuggestionHosts: [String] {
         if websiteRules.isEmpty { return hosts }
         return websiteRules.filter { $0.match == nil || $0.match == 0 }.compactMap {
-            URL(string: $0.uri.contains("://") ? $0.uri : "https://" + $0.uri)?.host()?.lowercased()
+            Self.webURL($0.uri)?.host()?.lowercased()
         }
     }
 
     /// The item's website as a URL to open or copy, adding https:// to a bare host. Nil when it has none.
     var websiteURL: URL? {
-        guard let address = uri ?? host, !address.isEmpty else { return nil }
-        return Self.webURL(address)
+        guard let address = websites.first ?? host, !address.isEmpty else { return nil }
+        return Self.link(address)
     }
 
     static func webURL(_ address: String) -> URL? {
@@ -137,16 +114,38 @@ struct VaultItem: Identifiable, Hashable, Sendable {
         return url
     }
 
-    /// Host of each website, for matching a page to this login.
+    /// Where the login connects when its first website is `ssh://root@web-1`: a server, not a page.
+    var sshURL: URL? {
+        guard let url = websiteURL, url.scheme == "ssh" else { return nil }
+        return url
+    }
+
+    /// A website as a link. An `ssh://` one ends up in a terminal and may come from a shared login, so it's rebuilt from a
+    /// plain user, host and port; anything ssh or a shell could read as more than that (`-oProxyCommand=…`, `;`) gives nil.
+    static func link(_ address: String) -> URL? {
+        guard let url = URL(string: address.contains("://") ? address : "https://" + address) else { return nil }
+        guard url.scheme?.lowercased() == "ssh" else { return webURL(address) }
+        guard url.password == nil, url.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+        func isPlain(_ text: String, _ others: String) -> Bool {
+            !text.isEmpty && !text.hasPrefix("-") && text.allSatisfy { ($0.isASCII && ($0.isLetter || $0.isNumber)) || others.contains($0) }
+        }
+        guard let host = url.host(percentEncoded: false), isPlain(host, ".-_:") else { return nil }
+        var link = "ssh://"
+        if let user = url.user(percentEncoded: false) {
+            guard isPlain(user, ".-_") else { return nil }
+            link += user + "@"
+        }
+        link += host.contains(":") ? "[\(host)]" : host
+        if let port = url.port { link += ":\(port)" }
+        return URL(string: link)
+    }
+
+    /// Host of each web page, for matching a page to this login. A server's `ssh://` address isn't one: its password
+    /// has no place on a site with the same host.
     var hosts: [String] {
         var seen = Set<String>()
-        var out: [String] = []
-        for raw in websites {
-            let address = raw.contains("://") ? raw : "https://\(raw)"
-            guard let host = URL(string: address)?.host()?.lowercased(), seen.insert(host).inserted else { continue }
-            out.append(host)
-        }
-        if out.isEmpty, let host = host?.lowercased(), seen.insert(host).inserted { out.append(host) }
+        let out = websites.compactMap { Self.webURL($0)?.host()?.lowercased() }.filter { seen.insert($0).inserted }
+        if websites.isEmpty, let host = host?.lowercased() { return [host] }
         return out
     }
 
@@ -279,6 +278,8 @@ struct SendItem: Identifiable, Hashable, Sendable {
     var hideText: Bool
     var fileName: String?
     var sizeName: String?
+    /// The server's id for a file Send's contents, needed to download them.
+    var fileId: String?
     /// Decrypted fields for an Item Send (`type == 2`), unsealed from `send.data.data`.
     var itemFields: [ItemField] = []
     /// Goes in the link's fragment; derives the Send key.
@@ -293,6 +294,21 @@ struct SendItem: Identifiable, Hashable, Sendable {
     var deletionDate: Date?
     var expirationDate: Date?
 
-    var isExpired: Bool { expirationDate.map { $0 < .now } ?? false }
+    var isExpired: Bool { expirationDate.map { $0 <= .now } ?? false }
+    var requiresDownloadPassword: Bool { hasPassword || authType == SendAuthType.password }
     var isUsedUp: Bool { maxAccessCount.map { accessCount >= $0 } ?? false }
+
+    // A server push may already have increased the view count for this very download.
+    func isSameFile(as other: SendItem) -> Bool {
+        kind == .file && accountId == other.accountId && id == other.id && fileId == other.fileId
+            && accessId == other.accessId && keyMaterial == other.keyMaterial && !disabled
+    }
+
+    /// The server hands out a Send's file only the way a recipient gets it, so one that no longer opens can't be
+    /// downloaded by its owner either, nor can one that asks for an emailed code.
+    var canDownloadFile: Bool {
+        kind == .file && fileId?.isEmpty == false && !disabled && !isExpired && !isUsedUp
+            && (deletionDate.map { $0 > .now } ?? true)
+            && (authType == SendAuthType.none || authType == SendAuthType.password)
+    }
 }

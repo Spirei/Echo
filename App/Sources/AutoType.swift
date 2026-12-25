@@ -37,6 +37,12 @@ enum AutoType {
     /// Shows macOS's Accessibility prompt for the helper.
     static func askPermission() async { _ = await send(.init(action: .askPermission)) }
 
+    /// The title of the app's focused window; nil without Accessibility (nothing is asked for here).
+    static func windowTitle(of pid: pid_t) async -> String? {
+        guard let reply = await send(.init(action: .windowTitle, pid: pid)), reply.failure == nil else { return nil }
+        return reply.title
+    }
+
     // MARK: Talking to the helper
 
     private static func send(_ request: AutoTypeProtocol.Request) async -> AutoTypeProtocol.Response? {
@@ -93,10 +99,27 @@ enum AutoType {
 extension AppModel {
     /// Types into the app the palette was called from; if that can't happen (no permission yet, or the helper
     /// is missing), copies `fallback` instead and goes back there so it can be pasted.
-    func autoType(_ steps: [AutoType.Step], into context: ForegroundContext, fallback: (value: String, label: String)?) {
+    func autoType(_ steps: [AutoType.Step], for item: VaultItem, into context: ForegroundContext,
+                  checkTitle: Bool = false, fallback: (value: String, label: String)?) {
+        guard let owner = session(for: item.accountId) else { return }
         Task {
+            @MainActor func current() -> Bool {
+                self.isUnlocked && self.session(for: item.accountId) === owner
+                    && self.items.contains(item) && self.isRepromptPassed(item)
+            }
+            guard current() else { return }
             await handFocus(to: context.pid)
+            if checkTitle {
+                guard Self.matchesWindowTitles, let expected = context.title,
+                      await AutoType.windowTitle(of: context.pid) == expected,
+                      NSWorkspace.shared.frontmostApplication?.processIdentifier == context.pid else {
+                    NSSound.beep()
+                    return
+                }
+            }
+            guard current(), !Task.isCancelled else { return }
             let outcome = await AutoType.type(steps, into: context.pid)
+            guard current() else { return }
             noteActivity()
             guard outcome != .typed else { return }
             if let fallback { copy(fallback.value, label: fallback.label) }

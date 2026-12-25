@@ -55,6 +55,9 @@ enum Pref {
     static let matchFrontTab = "matchFrontTab"
     /// The menu bar and palette reminder was dismissed. Turning the feature off sets this too, so it does not return.
     static let matchFrontTabDismissed = "matchFrontTabDismissed"
+    /// Opt-in: the login the front window's title names comes first in the palette, by the rule in `windowTitleRule`.
+    static let matchWindowTitle = "matchWindowTitle"
+    static let windowTitleRule = "windowTitleRule" // see AutoTypeRule
     /// Opt-in: the command palette opens where it was last dragged instead of centered on the screen.
     static let rememberPalettePosition = "rememberPalettePosition"
     /// That spot: the middle of the palette's top edge, "x,y" in screen coordinates. Cleared when the option goes off.
@@ -79,7 +82,7 @@ enum Pref {
             buttonAccent: ButtonAccent.echo.rawValue, customButtonAccent: ButtonAccent.defaultCustomHex, showPasswordsByDefault: true, codesLayout: CodesLayout.tiles.rawValue,
             lockScreen: LockScreenStyle.whenUnset.rawValue, clipboardSeconds: 30,
             hideFromCapture: false, timeoutAction: "lock", // opt-in: some screen tools and recordings need the window
-            showMenuBar: true, closeToMenuBar: false, matchFrontTab: false, matchFrontTabDismissed: false,
+            showMenuBar: true, closeToMenuBar: false, matchFrontTab: false, matchFrontTabDismissed: false, matchWindowTitle: false,
             rememberPalettePosition: false, newItemSiteOnly: false, browserAutoShow: true, browserApprovalSeconds: 600,
             browserUnlock: "window",
         ])
@@ -120,7 +123,7 @@ final class PreferencePersistence {
             Pref.browser, Pref.browserApprovalSeconds, Pref.browserAutoShow, Pref.browserUnlock,
             Pref.browserCopyTotpAfterFill, Pref.accessStatus, Pref.accessStatusPosition, Pref.approvalStyle,
             Pref.accessStatusOrigin, Pref.showMenuBar, Pref.closeToMenuBar, Pref.systemLists,
-            Pref.matchFrontTab, Pref.matchFrontTabDismissed, Pref.rememberPalettePosition,
+            Pref.matchFrontTab, Pref.matchFrontTabDismissed, Pref.matchWindowTitle, Pref.windowTitleRule, Pref.rememberPalettePosition,
             Pref.palettePosition, Pref.settingsWindowOrigin, Pref.vaultSidebarWidth, Pref.newItemSiteOnly,
             "graphiteDark", "AppleLanguages", "sidebarTypesExpanded", "sidebarFoldersExpanded",
             "itemSort", "itemSortAscending", "sendFilter", "sendSort", "sendSortAscending",

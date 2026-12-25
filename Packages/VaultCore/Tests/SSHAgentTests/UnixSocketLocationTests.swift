@@ -15,25 +15,16 @@ struct UnixSocketLocationTests {
     }
 
     @Test func classicGroupContainerPathFailsAt104Bytes() {
-        // Fixed prefix + "cli.sock" is 84 bytes; a 20-character account name reaches the limit.
-        let borderline = UnixSocketLocation.classicGroupContainerPath(accountName: String(repeating: "a", count: 20), kind: .cli)
-        #expect(borderline.utf8.count == 104)
-        #expect(!UnixSocketLocation.fits(borderline))
-
-        let email = "john.smith@icloud.com" // 21 characters, the shape reported in issue #254
-        let cli = UnixSocketLocation.classicGroupContainerPath(accountName: email, kind: .cli)
-        let run = UnixSocketLocation.classicGroupContainerPath(accountName: email, kind: .run)
-        let agent = UnixSocketLocation.classicGroupContainerPath(accountName: email, kind: .agent)
-        #expect(cli.utf8.count == groupPrefix + email.utf8.count + "cli.sock".utf8.count)
-        #expect(cli.utf8.count > 104)
-        #expect(!UnixSocketLocation.fits(cli))
-        #expect(!UnixSocketLocation.fits(run))
-        #expect(!UnixSocketLocation.fits(agent))
-
-        // autotype.sock is longer, so it fails even earlier (16-character names would already fail).
-        let autoAt16 = UnixSocketLocation.classicGroupContainerPath(accountName: String(repeating: "b", count: 16), kind: .autotype)
-        #expect(!UnixSocketLocation.fits(autoAt16))
-        #expect(autoAt16.utf8.count == 104 || autoAt16.utf8.count > 104)
+        // The bundle's group name contributes to sun_path. Exercise the byte boundary with Echo's actual ID.
+        for kind in UnixSocketLocation.Kind.allCases {
+            let limit = UnixSocketLocation.sunPathCapacity - groupPrefix - kind.rawValue.utf8.count
+            let borderline = UnixSocketLocation.classicGroupContainerPath(accountName: String(repeating: "a", count: limit), kind: kind)
+            #expect(borderline.utf8.count == 104)
+            #expect(!UnixSocketLocation.fits(borderline))
+            let fits = UnixSocketLocation.classicGroupContainerPath(accountName: String(repeating: "a", count: limit - 1), kind: kind)
+            #expect(fits.utf8.count == 103)
+            #expect(UnixSocketLocation.fits(fits))
+        }
     }
 
     @Test func classicShortAccountNameStillFits() {
@@ -41,7 +32,7 @@ struct UnixSocketLocationTests {
         let cli = UnixSocketLocation.classicGroupContainerPath(accountName: name, kind: .cli)
         let agent = UnixSocketLocation.classicGroupContainerPath(accountName: name, kind: .agent)
         let auto = UnixSocketLocation.classicGroupContainerPath(accountName: name, kind: .autotype)
-        #expect(cli.utf8.count == 93)
+        #expect(cli.utf8.count == groupPrefix + name.utf8.count + UnixSocketLocation.Kind.cli.rawValue.utf8.count)
         #expect(UnixSocketLocation.fits(cli))
         #expect(UnixSocketLocation.fits(agent))
         #expect(UnixSocketLocation.fits(auto))
@@ -51,7 +42,7 @@ struct UnixSocketLocationTests {
 
     @Test func longClassicPathIsRejectedByBind() {
         let path = UnixSocketLocation.classicGroupContainerPath(
-            accountName: "john.smith.longname@icloud.com", kind: .cli)
+            accountName: "john.smith.with.a.long.account.name@example.test", kind: .cli)
         #expect(path.utf8.count > 104)
         let server = FramedSocketServer(socketURL: URL(fileURLWithPath: path)) { data, _ in data }
         do {
@@ -68,7 +59,7 @@ struct UnixSocketLocationTests {
     @Test func shortPathWorksWithALongEmailStyleAccountName() throws {
         try withIsolatedRoots { roots in
             let longClassic = UnixSocketLocation.classicGroupContainerPath(
-                accountName: "john.smith.longname@icloud.com", kind: .cli)
+                accountName: "john.smith.with.a.long.account.name@example.test", kind: .cli)
             #expect(longClassic.utf8.count > 104)
             #expect(!UnixSocketLocation.fits(longClassic))
 

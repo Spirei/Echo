@@ -84,6 +84,23 @@
   </tr>
 </table>
 
+## Echo 0.2.0 新功能
+
+**在新网站用已有账号登录。** 浏览器扩展没有找到匹配项时，点“搜索所有登录信息”，选中账号后在 Echo 中核对目标网站。选“仅填充一次”会保留原来的网址列表。选“填充并记住”只会添加当前网站的主机和端口。已有更严格的匹配规则时，可以回到密码库中单独调整。
+
+<table>
+  <tr>
+    <td width="67%" align="center"><img src="docs/images/echo-send-file-zh.webp" alt="在 Echo 的 Send 文件名旁点击下载按钮"></td>
+    <td width="33%" align="center"><img src="docs/images/echo-ssh-git-zh.webp" alt="Echo 授权窗口中显示发起签名的终端、Git、所用密钥和授权时间"></td>
+  </tr>
+  <tr>
+    <td><strong>下载自己分享的文件</strong><br>在 Send 中选中文件，点击文件名右侧的下载按钮。设有分享密码时需要先输入密码，限制访问次数的文件会在下载前提示。</td>
+    <td><strong>确认 SSH 签名用途</strong><br>授权前可以核对发起请求的应用、使用的密钥，以及本次操作是登录服务器还是为 Git 提交或标签签名。</td>
+  </tr>
+</table>
+
+**从终端查找登录信息。** 在“设置 → 快捷键”中开启窗口标题匹配，授予 Echo Auto-Type 辅助功能权限。比如在标题含有 <code>root@web-1</code> 的窗口按 ⇧⌘Space，Echo 就能推荐名为 <code>web-1</code> 的个人登录项。确认终端正在等待输入密码，再按回车填入，默认不会自动提交。详见[匹配规则](docs/auto-type.md)和[更新日志](CHANGELOG.md)。
+
 ## 安装
 
 需要 macOS 26（Tahoe）或更高版本。

@@ -379,22 +379,22 @@ private struct AuthenticatorSetupSheet: View {
     let session: AccountSession
     let done: () -> Void
     @State private var password = ""
-    @State private var secret: String?
+    @State private var setup: AuthenticatorSetup?
     @State private var code = ""
     @State private var busy = false
     @State private var error: String?
 
     var body: some View {
         SecuritySheet(symbol: "clock.badge.checkmark", title: "Authenticator app",
-                      subtitle: secret == nil ? "Confirm it's you to get a setup key." : "Add the key to your authenticator app, then enter its code.",
-                      action: secret == nil ? "Continue" : "Turn On", busy: busy,
-                      disabled: secret == nil ? password.isEmpty : code.count < 6, error: error, submit: submit) {
-            if let secret {
+                      subtitle: setup == nil ? "Confirm it's you to get a setup key." : "Add the key to your authenticator app, then enter its code.",
+                      action: setup == nil ? "Continue" : "Turn On", busy: busy,
+                      disabled: setup == nil ? password.isEmpty : code.count < 6, error: error, submit: submit) {
+            if let setup {
                 FormField(label: "Setup key") {
                     HStack {
-                        Text(verbatim: secret.chunked(4)).font(.system(size: 14, weight: .semibold, design: .monospaced))
+                        Text(verbatim: setup.key.chunked(4)).font(.system(size: 14, weight: .semibold, design: .monospaced))
                         Spacer()
-                        Button("Copy") { model.copy(secret, label: String(localized: "Setup key")) }
+                        Button("Copy") { model.copy(setup.key, label: String(localized: "Setup key")) }
                             .buttonStyle(.appSecondarySmall)
                     }
                 }
@@ -415,11 +415,19 @@ private struct AuthenticatorSetupSheet: View {
         Task {
             defer { busy = false }
             do {
-                if let secret {
-                    try await session.enableAuthenticator(key: secret, code: code.filter(\.isNumber), password: password)
+                if let setup {
+                    do {
+                        try await session.enableAuthenticator(setup, code: code.filter(\.isNumber), password: password)
+                    } catch let refused as APIError where refused.isExpiredVerification {
+                        // The server gives a few minutes per key, and a new one is a different key.
+                        self.setup = try await session.authenticatorSetup(password: password)
+                        code = ""
+                        error = String(localized: "That key expired. Replace it in your authenticator app with this new one, then enter its code.")
+                        return
+                    }
                     done(); dismiss()
                 } else {
-                    secret = try await session.authenticatorSecret(password: password).key
+                    setup = try await session.authenticatorSetup(password: password)
                     error = nil
                 }
             } catch { self.error = message(error) }

@@ -11,8 +11,23 @@ struct ForegroundContext: Equatable {
     var host: String?
     /// The front tab's full address. Memory-only, and available under the same opt-in browser permission as `host`.
     var pageURL: URL?
+    /// The window's title, when an auto-type rule needs it and the helper has answered. Memory-only.
+    var title: String?
+    /// The helper has been asked for the title and hasn't answered yet.
+    var titlePending = false
 
     var isBrowser: Bool { Self.browsers[bundleID] != nil }
+
+    /// Any browser, listed below or not, and websites installed as apps. Apps that open web links count, except terminals
+    /// (iTerm2), which open ssh:// links too.
+    @MainActor var showsWebPages: Bool {
+        if isBrowser || bundleID.hasPrefix("com.apple.Safari.WebApp") { return true }
+        if Self.browsers.keys.contains(where: { bundleID.hasPrefix($0 + ".app.") }) { return true }
+        func opens(_ link: String) -> Bool {
+            NSWorkspace.shared.urlsForApplications(toOpen: URL(string: link)!).contains { Bundle(url: $0)?.bundleIdentifier == bundleID }
+        }
+        return opens("https://example.com") && !opens("ssh://example.com")
+    }
 
     /// Browsers whose front tab we can ask for, and how (see `pageURL`). Each needs its bundle ID in the
     /// `temporary-exception.apple-events` entitlement; macOS asks the user once per browser.
@@ -60,14 +75,14 @@ struct ForegroundContext: Equatable {
             // on every items mutation, including account switches and lock.
             let items = model.items
             let equivalents = model.equivalentDomains
-            if let cached = model.frontTabMatches, cached.host == host, cached.url == pageURL, cached.groups == equivalents.groups {
+            if let cached = model.frontTabMatches, cached.host == host, cached.page == pageURL, cached.groups == equivalents.groups {
                 return cached.indices.map { items[$0] }
             }
+            let matches = equivalents.matcher(for: host, page: pageURL)
             var indices: [Int] = []
             for i in items.indices {
                 let item = items[i]
-                guard item.kind == .login, !item.isDeleted, !item.isArchived,
-                      item.matchesWebsite(host: host, url: pageURL, equivalents: equivalents) else { continue }
+                guard item.kind == .login, !item.isDeleted, !item.isArchived, matches(item) else { continue }
                 indices.append(i)
                 if indices.count == 6 { break }
             }
@@ -139,7 +154,7 @@ extension AppModel {
             let host = pageURL?.host()?.lowercased()
             guard !Task.isCancelled, let self, foreground?.pid == context.pid else { return }
             foreground?.pageURL = pageURL
-            foreground?.host = host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }
+            foreground?.host = host
         }
     }
 
@@ -148,8 +163,13 @@ extension AppModel {
     func fillForeground() {
         guard isUnlocked else { openPalette(); return }
         captureForeground()
+        readWindowTitle()
         let read = frontTabRead
+        let titleRead = windowTitleRead
         Task {
+            await titleRead?.value
+            // Pressed again, or the palette opened meanwhile: that one has its own read.
+            guard titleRead?.isCancelled != true else { return }
             if UserDefaults.standard.bool(forKey: Pref.matchFrontTab),
                let context = foreground, context.isBrowser, context.host == nil {
                 // Wait (briefly) for the browser to say which page it's on.
@@ -159,6 +179,8 @@ extension AppModel {
             }
             guard read?.isCancelled != true, isUnlocked else { return }
             guard let context = foreground else { openPalette(); return }
+            // A title is only a hint: a remote server can set a terminal's. Show which login it named, don't type it.
+            guard titleMatches(in: context).isEmpty else { openPalette(); return }
             let logins = context.items(in: self).filter { $0.password != nil }
             guard logins.count == 1, let item = logins.first else { openPalette(); return }
             fillLogin(item, into: context)
@@ -173,7 +195,7 @@ extension AppModel {
         guard !steps.isEmpty else { return }
         if submit { steps.append(.enter) }
         guarded(item) {
-            self.autoType(steps, into: context, fallback: item.password.map { (value: $0, label: String(localized: "Password")) })
+            self.autoType(steps, for: item, into: context, fallback: item.password.map { (value: $0, label: String(localized: "Password")) })
         }
     }
 

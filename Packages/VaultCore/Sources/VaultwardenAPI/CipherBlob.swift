@@ -197,6 +197,13 @@ public struct CipherBlob: Sendable, Equatable {
         }
     }
 
+    /// Do not let a browser addition replace a future or unreadable URI container with a new array.
+    func canAppendWebsite(to expected: [WebsiteEntry]) -> Bool {
+        guard login?.websiteEntries == expected else { return false }
+        guard let rows = value(for: "uris", in: typeDataMap), rows != .null else { return expected.isEmpty }
+        return rows.arrayValue?.count == expected.count
+    }
+
     public var login: Login? {
         guard kind == .login else { return nil }
         let m = typeDataMap
@@ -345,7 +352,12 @@ public struct CipherBlob: Sendable, Equatable {
                 }
                 Self.set(.text("password"), to: password.isEmpty ? .null : .text(password), in: &td)
             }
-            if edit.websiteEntries != nil || edit.uris != nil {
+            if let addition = edit.websiteAddition {
+                var rows = copy.value(for: "uris", in: td)?.arrayValue ?? []
+                let match = addition.entry.match.map { CBORValue.int(Int64($0)) } ?? .null
+                rows.append(.map([(.text("uri"), .text(addition.entry.uri)), (.text("match"), match)]))
+                Self.set(.text("uris"), to: .array(rows), in: &td)
+            } else if edit.websiteEntries != nil || edit.uris != nil {
                 let existing = copy.value(for: "uris", in: td)?.arrayValue ?? []
                 var rowsByURI: [String: [[(CBORValue, CBORValue)]]] = [:]
                 for row in existing {

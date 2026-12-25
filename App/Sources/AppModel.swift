@@ -4,6 +4,7 @@ import TriCrypto
 import LocalAuthentication
 import Foundation
 import Observation
+import SSHAgent
 import SwiftUI
 import UserNotifications
 import VaultwardenAPI
@@ -279,18 +280,22 @@ final class AppModel {
         }
     }
 
-    /// Every open account's equivalent domains.
-    var equivalentDomains: EquivalentDomains { EquivalentDomains(groups: sessions.flatMap(\.equivalents.groups)) }
+    /// Each login follows only the equivalent domains from its own server and account.
+    var equivalentDomains: EquivalentDomains {
+        EquivalentDomains(byAccount: Dictionary(sessions.map { ($0.id, $0.equivalents) }, uniquingKeysWith: { _, latest in latest }))
+    }
 
     /// The items in the chosen vault.
     var vaultItems: [VaultItem] { vaultFilter == .all && focusedAccountID == nil ? items : items.filter(inVault) }
     /// True while adding another account from an unlocked vault (login screen can be cancelled).
     var addingAccount = false
     var items: [VaultItem] = [] {
-        didSet { frontTabMatches = nil }
+        didSet { frontTabMatches = nil; titleMatchCache = nil }
     }
     /// Only offsets into the current vault. Never keep a second copy of credentials after lock.
-    @ObservationIgnored var frontTabMatches: (host: String, url: URL?, groups: [Set<String>], indices: [Int])?
+    @ObservationIgnored var frontTabMatches: (host: String, page: URL?, groups: [Set<String>], indices: [Int])?
+    /// The same for the window's title (see WindowTitleRules).
+    @ObservationIgnored var titleMatchCache: (title: String, general: AutoTypeRule?, matches: [WindowTitleMatch])?
     /// Items picked together in the list (⌘-click, ⇧-click, ⌘A) for one action on all of them.
     var multiSelection: Set<String> = []
 
@@ -786,6 +791,7 @@ final class AppModel {
     var foreground: ForegroundContext? {
         didSet { if foreground?.host != oldValue?.host || foreground?.pageURL != oldValue?.pageURL { frontTabMatches = nil } }
     }
+    @ObservationIgnored var windowTitleRead: Task<Void, Never>?
     @ObservationIgnored var frontTabRead: Task<Void, Never>?
     /// The last app the user was in other than Echo.
     @ObservationIgnored var lastOtherApp: NSRunningApplication?
@@ -2002,6 +2008,9 @@ final class AppModel {
 
     /// Locks one account; the others stay open.
     func lock(_ accountId: String) {
+        clearWindowTitle()
+        cli?.reset()
+        if downloadingSend?.accountId == accountId { downloadingSend = nil }
         closeSettings()
         clearOwnedClipboard()
         repromptPassed = repromptPassed.filter { $0.key.accountID != accountId }
@@ -2411,6 +2420,49 @@ final class AppModel {
         } catch { revert(); _ = failed(error) }
     }
 
+    /// The file Send waiting for its password, or for a yes to spending one of its limited views.
+    var downloadingSend: SendItem?
+    var sendFileBusy: Set<String> = []
+
+    /// Saves a file Send's contents, asking first only when there's something to ask.
+    func downloadSendFile(_ send: SendItem) {
+        guard isUnlocked, send.canDownloadFile, sends.contains(send), !sendFileBusy.contains(send.id) else { return }
+        if send.requiresDownloadPassword || send.maxAccessCount != nil {
+            downloadingSend = send
+        } else {
+            Task { await saveSendFile(send, password: nil) }
+        }
+    }
+
+    func saveSendFile(_ send: SendItem, password: String?) async {
+        guard isUnlocked, send.canDownloadFile, sends.contains(send), !sendFileBusy.contains(send.id),
+              !send.requiresDownloadPassword || password?.isEmpty == false else { return }
+        guard let session = session(for: send.accountId) else { _ = offline(); return }
+        let fileName = send.fileName ?? send.name
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = fileName
+        // Chosen before downloading, so cancelling here doesn't use up a view.
+        sendFileBusy.insert(send.id)
+        defer { sendFileBusy.remove(send.id) }
+        func stillOpen() -> Bool {
+            !Task.isCancelled && self.isUnlocked && self.session(for: send.accountId) === session
+        }
+        guard panel.runModal() == .OK, let url = panel.url, stillOpen(), send.canDownloadFile,
+              sends.contains(send) else { return }
+        noteActivity()
+        do {
+            let data = try await session.sendFileContents(send, password: password)
+            guard stillOpen(), sends.contains(where: { $0.isSameFile(as: send) }) else { return }
+            try data.write(to: url, options: .atomic)
+            flash(String(localized: "Saved “\(fileName)”"))
+        } catch {
+            guard stillOpen() else { return }
+            _ = failed(error)
+        }
+        // A view may have been used even if the local write failed.
+        if stillOpen() { try? await session.refresh() }
+    }
+
     // MARK: Attachments
 
     /// Decrypted copy being previewed with Quick Look; deleted when the preview closes or on lock.
@@ -2647,6 +2699,10 @@ final class AppModel {
     }
 
     private func failed(_ error: Error) -> Bool {
+        if error is CipherEditor.WebsiteError {
+            flash(String(localized: "This login changed. Sync your vault and try again."))
+            return false
+        }
         if error is CipherEditor.CompatibilityError {
             flash(String(localized: "This item type is not supported yet. Use an updated Bitwarden client to make changes."))
             return false
@@ -2839,6 +2895,8 @@ final class AppModel {
     /// Locks every account. `animated` (a lock the user asked for): the keys go at once, but the vault's contents stay
     /// on screen a moment longer, so the door can close over them before they're cleared.
     func lock(animated: Bool = false) {
+        clearWindowTitle()
+        downloadingSend = nil
         closeSettings()
         clearOwnedClipboard()
         repromptPassed = [:]
@@ -2937,6 +2995,7 @@ final class AppModel {
         // Send just made; both must not outlive the lock.
         closeSendComposer()
         createdSend = nil
+        downloadingSend = nil
     }
 
     func cancelChallenge() {

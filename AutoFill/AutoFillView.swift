@@ -207,7 +207,7 @@ final class AutoFillState {
             }
         }
         let vaults = opened.values.map(\.vault)
-        equivalents = EquivalentDomains(groups: vaults.flatMap(\.equivalents.groups))
+        equivalents = EquivalentDomains(byAccount: opened.mapValues { $0.vault.equivalents })
         guard !vaults.isEmpty else {
             error = String(localized: "Open Echo once to download your vault.")
             return
@@ -456,7 +456,7 @@ final class AutoFillState {
         guard requestGeneration == generation else { throw CancellationError() }
         guard let previous = opened[account.id]?.vault else { throw CancellationError() }
         opened[account.id] = (key, vault)
-        equivalents = EquivalentDomains(groups: opened.values.flatMap { $0.vault.equivalents.groups })
+        equivalents = EquivalentDomains(byAccount: opened.mapValues { $0.vault.equivalents })
         await AutoFillIdentities.publishAndWait(previous: previous, current: vault, allOpened: opened.values.flatMap(\.vault.items),
                                                 accountID: account.id, equivalents: equivalents)
     }

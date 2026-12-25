@@ -1,9 +1,10 @@
 import AppKit
 import SwiftUI
+import VaultwardenAPI
 
 /// Distinguish automatic-fill app identifiers from web addresses without changing stored URIs.
 enum LoginLinkKind {
-    case website, android, iOS, application
+    case website, android, iOS, application, ssh
 
     init(_ address: String) {
         let scheme = URLComponents(string: address.trimmingCharacters(in: .whitespacesAndNewlines))?.scheme?.lowercased()
@@ -11,6 +12,7 @@ enum LoginLinkKind {
         case "androidapp", "android": self = .android
         case "iosapp", "ios", "itms-apps": self = .iOS
         case "app": self = .application
+        case "ssh": self = .ssh
         default: self = .website
         }
     }
@@ -21,6 +23,7 @@ enum LoginLinkKind {
         case .android: "Android app"
         case .iOS: "iOS app"
         case .application: "Application"
+        case .ssh: "SSH"
         }
     }
 
@@ -30,6 +33,7 @@ enum LoginLinkKind {
         case .android: "app"
         case .iOS: "iphone"
         case .application: "app"
+        case .ssh: "terminal"
         }
     }
 }
@@ -39,13 +43,15 @@ struct WebsiteDetailRow: View {
     let index: Int
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
+
+    var match: URIMatch?
     @State private var openHovered = false
     @State private var copyHovered = false
     @State private var armed: Int?
     @State private var copied = false
 
     private var url: URL? {
-        VaultItem.webURL(address)
+        VaultItem.link(address)
     }
 
     private var kind: LoginLinkKind { LoginLinkKind(address) }
@@ -61,6 +67,7 @@ struct WebsiteDetailRow: View {
         case .android: String(localized: "Android app")
         case .iOS: String(localized: "iOS app")
         case .application: String(localized: "Application")
+        case .ssh: "SSH"
         }
     }
 
@@ -79,6 +86,9 @@ struct WebsiteDetailRow: View {
                             .font(.system(size: 13))
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(minHeight: 32, alignment: .center)
+                        if case .website = kind, let match, match != .domain {
+                            Text(URIMatch.explanation(match)).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
@@ -127,7 +137,7 @@ struct WebsiteDetailRow: View {
         Button {
             if let url { NSWorkspace.shared.open(url) }
         } label: {
-            Label("Open", systemImage: "arrow.up.right")
+            Label("Open", systemImage: kind == .ssh ? "terminal" : "arrow.up.right")
                 .labelStyle(.iconOnly)
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 32, height: 32)
@@ -138,8 +148,8 @@ struct WebsiteDetailRow: View {
         .background(Color.primary.opacity(openHovered ? 0.06 : 0), in: .rect(cornerRadius: 8))
         .onHover { openHovered = $0 }
         .disabled(url == nil)
-        .accessibilityLabel(Text("Open website"))
-        .help(Text("Open in your browser"))
+        .accessibilityLabel(Text(kind == .ssh ? "Connect with SSH" : "Open website"))
+        .help(Text(kind == .ssh ? "Connect with SSH" : "Open in your browser"))
         .padding(.trailing, 16)
         .padding(.vertical, 13)
     }
