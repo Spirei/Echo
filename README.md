@@ -242,7 +242,7 @@ The first build downloads Swift packages and takes a few minutes. The app is at
 Local builds use the version declared in `project.yml`. Echo release tags use `echo-vX.Y.Z`.
 Source builds keep automatic updates disabled. Update the Echo checkout and run `make run` again.
 
-**Download a test build.** Open [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) and select the run for your commit. Look for `Echo-macOS-test-build` under **Artifacts** after the app checks pass. If Apple Silicon runners are busy, maintainers can choose **Run workflow → macos-26-intel**. That option checks both Intel and Apple Silicon binaries before upload. These test builds use ad hoc signing.
+To download a test build, open [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) and select the run for your commit. Look for `Echo-macOS-test-build` under **Artifacts** after the app checks pass. Builds on `main` default to a universal Mac app. CI verifies both Apple Silicon and Intel support in the app and its extensions before upload. These test builds use ad hoc signing.
 
 **Signing.** Without the maintainer's Apple team, `make` signs the app for this Mac only (ad-hoc, `SIGNING=adhoc`).
 The app itself (vault, sync, editing, Watchtower, Send, import/export, the SSH agent, the `tw` command) is meant to

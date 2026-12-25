@@ -9,8 +9,8 @@ on:
       macos_runner:
         description: Hosted macOS runner for manual validation
         type: choice
-        options: [macos-26, xcode-27, macos-26-intel]
-        default: macos-26
+        options: [macos-26-intel, macos-26, xcode-27]
+        default: macos-26-intel
   workflow_call:
     inputs:
       ref:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.macos_runner || 'macos-26' }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.macos_runner || 'auto' }}
   cancel-in-progress: true
 
 defaults:
@@ -118,8 +118,8 @@ jobs:
     name: VaultCore tests
     # Let the client build claim a macOS runner first when hosted capacity is limited.
     needs: [changes, app]
-    runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26') || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26-intel') || 'ubuntu-latest' }}
+    timeout-minutes: 25
     steps:
       - name: Docs / config only
         if: needs.changes.outputs.code != 'true'
@@ -140,7 +140,7 @@ jobs:
     name: Vaultwarden ${{ matrix.version }} integration
     needs: [changes, app]
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ inputs.macos_runner || 'macos-26' }}
+    runs-on: ${{ inputs.macos_runner || 'macos-26-intel' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -223,9 +223,10 @@ jobs:
     name: App build and UI tests
     # Build the downloadable client before starting the other macOS jobs. The aggregate
     # "Build app" gate still requires the full core and integration checks.
-    needs: changes
-    runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ inputs.macos_runner == 'macos-26-intel' && 45 || 25 }}
+    # A test bundle must have its version recorded on the same commit.
+    needs: [changes, release-scripts]
+    runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26-intel') || 'ubuntu-latest' }}
+    timeout-minutes: 75
     steps:
       - name: Docs / config only
         if: needs.changes.outputs.code != 'true'
@@ -251,9 +252,17 @@ jobs:
           key: app-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.version }}-${{ hashFiles('project.yml', 'Packages/VaultCore/Package.resolved', 'App/**', 'Shared/**', 'AutoFill/**', 'BrowserExtension/**', 'CLI/**', 'Helpers/**', 'UITests/**', 'AppTests/**', 'Packages/VaultCore/Sources/**') }}
           restore-keys: |
             app-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.version }}-
-      - name: Install XcodeGen
+      - name: Install verified XcodeGen binary
         if: needs.changes.outputs.code == 'true'
-        run: brew install xcodegen
+        # Homebrew builds from source on Intel. The upstream release includes both Mac architectures.
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 90 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          xcodegen/bin/xcodegen version
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       # The Safari appex builds the web extension with WXT in an Xcode build phase.
       - uses: pnpm/action-setup@v4
         if: needs.changes.outputs.code == 'true'
@@ -374,13 +383,20 @@ jobs:
           app=build/Build/Products/Debug/Echo.app
           version=$(scripts/echo-version.sh version)
           build_number=$(scripts/echo-version.sh build)
-          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$version"
-          test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" = "$build_number"
+          for bundle in "$app" "$app"/Contents/PlugIns/*.appex "$app"/Contents/Library/Helpers/*.app; do
+            test "$(plutil -extract CFBundleShortVersionString raw -o - "$bundle/Contents/Info.plist")" = "$version"
+            test "$(plutil -extract CFBundleVersion raw -o - "$bundle/Contents/Info.plist")" = "$build_number"
+          done
           test "$(plutil -extract TWSourceDescribe raw -o - "$app/Contents/Info.plist")" = "$(git rev-parse --short=9 HEAD)"
           if [[ "$RUNNER_ARCH" == X64 ]]; then
             for binary in "$app"/Contents/MacOS/* "$app"/Contents/PlugIns/*.appex/Contents/MacOS/* \
                           "$app"/Contents/Library/Helpers/*.app/Contents/MacOS/*; do
-              xcrun lipo -verify_arch x86_64 arm64 "$binary"
+              for arch in x86_64 arm64; do
+                xcrun lipo "$binary" -verify_arch "$arch" || {
+                  echo "::error::$binary is missing $arch"
+                  exit 1
+                }
+              done
             done
           fi
           codesign --verify --deep --strict "$app"

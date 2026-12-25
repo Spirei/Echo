@@ -122,7 +122,7 @@ export default function SearchPanel(props: {
           <>
             <div class="search-pick" role="status">
               <div class="search-question" dir="auto">
-                {t('overlay.notSavedFor', [row().name, location.hostname])}
+                {t('overlay.notSavedFor', [row().name, location.origin])}
               </div>
               <Show when={row().detail}>
                 <div class="detail" dir="auto">

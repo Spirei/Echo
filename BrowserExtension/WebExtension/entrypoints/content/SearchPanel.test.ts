@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// @vitest-environment-options {"url":"https://vault.example.test:8443/login?from=mail#private"}
 import { createComponent, render } from 'solid-js/web';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Reply, Request } from '../../lib/protocol';
@@ -70,6 +71,16 @@ it('fills once without remembering', async () => {
   $('.save-go')!.click();
   await wait();
   expect(sent('fill')).toMatchObject([{ query: '1', anySite: true, remember: false }]);
+  expect(sent('remember')).toEqual([]);
+});
+
+it('confirms the same origin as Echo, including a custom port but no private page details', async () => {
+  await search('shop');
+  $('.row')!.click();
+  const question = $('.search-question')!.textContent;
+  expect(question).toContain('https://vault.example.test:8443');
+  expect(question).not.toMatch(/\/login|from=mail|#private/);
+  expect(sent('fill')).toEqual([]);
   expect(sent('remember')).toEqual([]);
 });
 

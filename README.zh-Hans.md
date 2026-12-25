@@ -181,7 +181,7 @@ make run
 
 运行 `make` 可查看所有命令；常用命令包括 `make test`、`make selftest`、`make uitest` 和 `make snapshots`。
 
-**下载测试版**。在 [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) 打开对应提交的构建记录。客户端检查通过后，可在 **Artifacts** 下载 `Echo-macOS-test-build`。当 Apple Silicon 运行器繁忙时，维护者可以在 **Run workflow** 中选择 `macos-26-intel`，上传前会检查 Intel 和 Apple Silicon 两种架构。测试版使用临时签名，系统自动填充和 Safari 扩展等功能需要开发者签名。
+在 [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) 打开对应提交的构建记录。客户端检查通过后，可在 **Artifacts** 下载 `Echo-macOS-test-build`。主分支默认生成通用测试包，上传前会检查主程序和内置扩展是否同时支持 Apple Silicon 和 Intel。测试版使用临时签名，系统自动填充和 Safari 扩展等功能需要开发者签名。
 
 ## 安全性、辅助功能与语言
 
