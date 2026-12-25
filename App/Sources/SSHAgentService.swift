@@ -96,7 +96,7 @@ final class SSHAgentService {
     }
 
     func start(at socket: URL? = nil) {
-        guard server == nil else { return }
+        guard server == nil, socket != nil || !AppModel.isDiagnosticSession else { return }
         let managed = socket == nil
         let url: URL
         if let socket {

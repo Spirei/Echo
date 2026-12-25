@@ -440,7 +440,7 @@ enum DemoShots {
             try? await Task.sleep(for: .seconds(1.5))
 
             // The command palette over it, with a search typed in.
-            model.openPalette()
+            model.openPalette(fromVault: true)
             try? await Task.sleep(for: .seconds(1))
             if let panel = NSApp.windows.first(where: { $0 !== window && $0.isVisible && $0.level != .normal }) {
                 (panel.firstResponder as? NSTextView)?.insertText("git", replacementRange: NSRange(location: NSNotFound, length: 0))

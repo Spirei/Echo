@@ -13,9 +13,7 @@ struct EchoApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
     init() {
-        let diagnostics = CommandLine.arguments.contains(where: {
-            $0.hasPrefix("--demo") || $0 == "--snapshot" || $0.hasPrefix("--selftest") || $0.hasPrefix("--bench")
-        })
+        let diagnostics = AppModel.isDiagnosticSession
         if !diagnostics { PreferencePersistence.shared.restore() }
         Pref.register()
         _ = AppLanguage.launchCode
@@ -27,7 +25,7 @@ struct EchoApp: App {
         #if DEBUG
         // Select diagnostic storage before any AppModel stored-property initializer reads accounts.
         SecretsSelfTest.prepareModelIfRequested()
-        if CommandLine.arguments.contains("--snapshot") || CommandLine.arguments.contains("--selftest-vault-chrome") {
+        if CommandLine.arguments.contains(where: { $0.hasPrefix("--demo") || $0 == "--snapshot" || $0 == "--selftest-vault-chrome" }) {
             AccountStore.namespace = "EchoSnapshot-" + UUID().uuidString
             AutoFillIdentities.isEnabled = false
         }
@@ -187,7 +185,7 @@ struct EchoApp: App {
                 Divider()
                 // No menu key: the global shortcut (⇧⌘Space by default) opens it here too, and a matching menu key
                 // would toggle it twice.
-                Button("Command Palette") { model.openPalette() }
+                Button("Command Palette") { model.openPalette(fromVault: true) }
                 Button("Keyboard Shortcuts") { model.showShortcuts() }
                     .keyboardShortcut("/", modifiers: [.control, .shift])
             }
@@ -603,7 +601,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model?.cli.stop()
         model?.endAutoFillSessions()
         SessionPINBridge.stop()
-        if !CommandLine.arguments.contains(where: { $0.hasPrefix("--demo") || $0 == "--snapshot" || $0.hasPrefix("--selftest") || $0.hasPrefix("--bench") }) {
+        if !AppModel.isDiagnosticSession {
             PreferencePersistence.shared.save()
         }
     }

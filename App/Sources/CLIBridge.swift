@@ -67,6 +67,7 @@ final class CLIBridge {
 
     /// Runs while the command line or the browser extension is turned on.
     func refreshRunning() {
+        guard !AppModel.isDiagnosticSession else { return }
         let wanted = UserDefaults.standard.bool(forKey: Pref.cli) || UserDefaults.standard.bool(forKey: Pref.browser)
         // Mirror into the App Group so Safari/`tw` can tell "open the app" from "turn the setting on"
         // even after quit unlinks cli.sock.
@@ -77,7 +78,7 @@ final class CLIBridge {
     init(model: AppModel) { self.model = model }
 
     func start(at socket: URL? = nil) {
-        guard server == nil else { return }
+        guard server == nil, socket != nil || !AppModel.isDiagnosticSession else { return }
         let managed = socket == nil
         let url: URL
         if let socket {

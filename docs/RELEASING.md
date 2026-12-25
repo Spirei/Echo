@@ -2,7 +2,10 @@
 
 Echo versions are independent of Triwarden. Update `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
 `project.yml` and the standalone browser extension and website versions in `BrowserExtension/WebExtension/package.json` and `site/package.json`.
-The build number must increase for every delivered build. Record each version in `CHANGELOG.md`.
+The build number must increase for every delivered build. Prepend a row to [Version.md](../Version.md)
+with the version, Build, date and a short Chinese summary. Put the full user-facing notes under the matching
+version and date in [CHANGELOG.md](../CHANGELOG.md). Run `python3 scripts/check-version.py` before pushing
+the same commit to `main` on GitHub and Gitea. Both services run this check.
 A published release uses an annotated `echo-vX.Y.Z` tag on Echo's own `main` branch.
 
 1. Pull request titles use [Conventional Commits](https://www.conventionalcommits.org): `feat: …`, `fix: …`,

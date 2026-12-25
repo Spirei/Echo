@@ -1554,7 +1554,7 @@ private struct PaletteTrigger: View {
     private var shortcut: String? { Shortcut.current(for: .palette)?.display }
 
     var body: some View {
-        Button { model.openPalette() } label: {
+        Button { model.openPalette(fromVault: true) } label: {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .medium))
                 if !iconOnly {

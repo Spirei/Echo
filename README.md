@@ -4,6 +4,8 @@
 
 <h1 align="center">Echo</h1>
 
+<p align="center"><a href="Version.md">Version history · 版本记录</a> · <a href="CHANGELOG.md">Changelog · 更新日志</a></p>
+
 <p align="center">
   A native Mac password manager for <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> and Bitwarden.<br>
   Swift and SwiftUI, built for macOS 26.<br>
@@ -60,7 +62,9 @@
 
 The Add button opens the menu from the bottom right, while the vault filter and global command search remain within reach at the top. The account panel provides quick switching, sync and settings.
 
-## What's new in Echo 0.2.0
+## What's new in Echo 0.2
+
+**Find an item in Echo.** Click search in the vault or choose **Help → Command Palette**. Press Return on a login to open its details, even when Echo was in the background. To fill a login in another app, use **⇧⌘Space** from that app and check the destination shown in the panel.
 
 **Use a saved login on another site.** If the browser extension has no match, choose **Search all your logins**.
 Check the suggested account and the destination in Echo. **Fill Once** leaves the login unchanged.
@@ -237,6 +241,8 @@ The first build downloads Swift packages and takes a few minutes. The app is at
 **Check what you built.** Open **Settings › About** to see the Echo version, build number and source revision.
 Local builds use the version declared in `project.yml`. Echo release tags use `echo-vX.Y.Z`.
 Source builds keep automatic updates disabled. Update the Echo checkout and run `make run` again.
+
+**Download a test build.** Open [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) and select the run for your commit. Look for `Echo-macOS-test-build` under **Artifacts** after the app checks pass. If Apple Silicon runners are busy, maintainers can choose **Run workflow → macos-26-intel**. That option checks both Intel and Apple Silicon binaries before upload. These test builds use ad hoc signing.
 
 **Signing.** Without the maintainer's Apple team, `make` signs the app for this Mac only (ad-hoc, `SIGNING=adhoc`).
 The app itself (vault, sync, editing, Watchtower, Send, import/export, the SSH agent, the `tw` command) is meant to

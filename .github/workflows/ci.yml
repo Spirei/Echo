@@ -9,7 +9,7 @@ on:
       macos_runner:
         description: Hosted macOS runner for manual validation
         type: choice
-        options: [macos-26, xcode-27]
+        options: [macos-26, xcode-27, macos-26-intel]
         default: macos-26
   workflow_call:
     inputs:
@@ -64,6 +64,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.sha }}
+      - name: Verify Echo version history and package versions
+        run: python3 scripts/check-version.py
       - name: Release notes examples
         run: python3 scripts/release-notes.py --self-test
       - name: Release tag examples
@@ -223,7 +225,7 @@ jobs:
     # "Build app" gate still requires the full core and integration checks.
     needs: changes
     runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26') || 'ubuntu-latest' }}
-    timeout-minutes: 25
+    timeout-minutes: ${{ inputs.macos_runner == 'macos-26-intel' && 45 || 25 }}
     steps:
       - name: Docs / config only
         if: needs.changes.outputs.code != 'true'
@@ -323,7 +325,13 @@ jobs:
           # Codesigning changes do not always invalidate Xcode's copied extension bundles.
           # Remove only generated embedded copies; reuse compiled objects for the UI build.
           python3 -c 'from pathlib import Path; import shutil; [shutil.rmtree(p) for p in Path("build/Build/Products/Debug/Echo.app/Contents/PlugIns").glob("*.appex")]'
+          # Intel runners use a different pool. Test the same universal bundle we will distribute.
+          arch_flags=()
+          if [[ "$RUNNER_ARCH" == X64 ]]; then
+            arch_flags=(ONLY_ACTIVE_ARCH=NO "ARCHS=x86_64 arm64")
+          fi
           xcodebuild -project Echo.xcodeproj -scheme Echo -configuration Debug \
+            "${arch_flags[@]}" TW_SOURCE_DESCRIBE="$(git rev-parse --short=9 HEAD)" \
             -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual \
             CODE_SIGN_ENTITLEMENTS="" DEVELOPMENT_TEAM="" ENABLE_HARDENED_RUNTIME=NO \
             -resultBundlePath build/ci/ui-smoke.xcresult \
@@ -368,6 +376,13 @@ jobs:
           build_number=$(scripts/echo-version.sh build)
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$version"
           test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" = "$build_number"
+          test "$(plutil -extract TWSourceDescribe raw -o - "$app/Contents/Info.plist")" = "$(git rev-parse --short=9 HEAD)"
+          if [[ "$RUNNER_ARCH" == X64 ]]; then
+            for binary in "$app"/Contents/MacOS/* "$app"/Contents/PlugIns/*.appex/Contents/MacOS/* \
+                          "$app"/Contents/Library/Helpers/*.app/Contents/MacOS/*; do
+              xcrun lipo -verify_arch x86_64 arm64 "$binary"
+            done
+          fi
           codesign --verify --deep --strict "$app"
           mkdir -p build/downloads
           ditto -c -k --keepParent "$app" "build/downloads/Echo-$version-Build$build_number-test.zip"

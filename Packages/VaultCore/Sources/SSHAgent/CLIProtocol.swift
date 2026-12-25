@@ -271,14 +271,16 @@ public enum BridgeClient {
         }
     }
 
-    /// Maps a connect errno (+ optional App Group "wanted" flag) to an actionable failure.
+    /// Only the live connection reads shared preferences. A missing flag means no setting was recorded.
+    public static func unavailableResponse(errno err: Int32, socket: String? = nil) -> CLIResponse {
+        let defaults = sharedDefaults
+        let wanted = defaults.object(forKey: BridgeStatus.wantedKey) == nil ? nil : defaults.bool(forKey: BridgeStatus.wantedKey)
+        return unavailableResponse(errno: err, socket: socket, bridgeWanted: wanted)
+    }
+
+    /// Map the supplied state without consulting another installation's shared defaults.
     public static func unavailableResponse(errno err: Int32, socket: String? = nil,
-                                           bridgeWanted: Bool? = nil) -> CLIResponse {
-        let wanted = bridgeWanted ?? {
-            let defaults = sharedDefaults
-            guard defaults.object(forKey: BridgeStatus.wantedKey) != nil else { return nil }
-            return defaults.bool(forKey: BridgeStatus.wantedKey)
-        }()
+                                           bridgeWanted wanted: Bool?) -> CLIResponse {
         let response: CLIResponse
         if err == ENAMETOOLONG {
             response = .failure(UnixSocketLocation.pathTooLongMessage, code: "socket_path_too_long")

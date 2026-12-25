@@ -294,12 +294,21 @@ final class QuickSearchController {
         panel.orderOut(nil)
     }
 
-    func show() {
-        // Called from another app: note it (and its page) before we take focus. From our own window there is no
-        // detour to return from.
-        let ownWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true ? NSApp.keyWindow : nil
-        let fromOwnWindow = ownWindow != nil
-        if fromOwnWindow { model.foreground = nil } else { model.captureForeground(); model.readWindowTitle() }
+    func show(fromVault: Bool = false) {
+        // A toolbar click or accessibility action can arrive before AppKit activates the vault.
+        // Keep its intent independent of which application currently has keyboard focus.
+        let activeWindow = NSApp.isActive && NSApp.keyWindow?.canBecomeMain == true ? NSApp.keyWindow : nil
+        let ownWindow = fromVault && model.mainWindow?.isVisible == true ? model.mainWindow : activeWindow
+        let fromOwnWindow = fromVault || ownWindow != nil
+        if fromOwnWindow {
+            model.frontTabRead?.cancel()
+            model.frontTabRead = nil
+            model.clearWindowTitle()
+            model.foreground = nil
+        } else {
+            model.captureForeground()
+            model.readWindowTitle()
+        }
         let panel = self.panel ?? makePanel()
         self.panel = panel
         // Finish any prebuild measurement while the panel is still hidden.

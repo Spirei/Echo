@@ -166,10 +166,11 @@ extension AppModel {
         readWindowTitle()
         let read = frontTabRead
         let titleRead = windowTitleRead
+        let opening = quickSearchNonce
         Task {
             await titleRead?.value
             // Pressed again, or the palette opened meanwhile: that one has its own read.
-            guard titleRead?.isCancelled != true else { return }
+            guard opening == quickSearchNonce, titleRead?.isCancelled != true else { return }
             if UserDefaults.standard.bool(forKey: Pref.matchFrontTab),
                let context = foreground, context.isBrowser, context.host == nil {
                 // Wait (briefly) for the browser to say which page it's on.
@@ -177,7 +178,7 @@ extension AppModel {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
             }
-            guard read?.isCancelled != true, isUnlocked else { return }
+            guard opening == quickSearchNonce, read?.isCancelled != true, isUnlocked else { return }
             guard let context = foreground else { openPalette(); return }
             // A title is only a hint: a remote server can set a terminal's. Show which login it named, don't type it.
             guard titleMatches(in: context).isEmpty else { openPalette(); return }

@@ -292,6 +292,18 @@ enum CompatibilitySelfTest {
                 try await Task.sleep(for: .milliseconds(150))
                 check(panel?.isVisible == true, "a rapid reopen survives the previous dismissal")
                 palette.close()
+                // A background click in the vault must open an item, even with stale external context.
+                model.foreground = browser
+                let tabRead = Task<Void, Never> {}
+                let titleRead = Task<Void, Never> {}
+                model.frontTabRead = tabRead
+                model.windowTitleRead = titleRead
+                palette.show(fromVault: true)
+                check(panel?.isVisible == true && model.foreground == nil,
+                      "vault search never targets the last external app")
+                check(tabRead.isCancelled && titleRead.isCancelled && model.frontTabRead == nil && model.windowTitleRead == nil,
+                      "vault search cancels pending browser and window lookups")
+                palette.close()
                 model.foregroundPinned = false
                 model.foreground = nil
                 model.beginEditing(EditRequest(mode: .edit(item)))

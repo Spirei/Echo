@@ -4,6 +4,8 @@
 
 <h1 align="center">Echo</h1>
 
+<p align="center"><a href="Version.md">版本记录</a> · <a href="CHANGELOG.md">详细更新日志</a></p>
+
 <p align="center">
   专为 <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> 和 Bitwarden 打造的原生 Mac 密码管理器。<br>
   使用 Swift 和 SwiftUI 开发，支持 macOS 26。
@@ -84,7 +86,9 @@
   </tr>
 </table>
 
-## Echo 0.2.0 新功能
+## Echo 0.2 新功能
+
+**在 Echo 里查找项目。** 点击密码库右上角的查找按钮，或从帮助菜单打开命令面板。即使 Echo 原先在后台，选中登录项按回车也只会打开详情。需要向其他应用填充时，在目标应用里按 **⇧⌘Space**，确认面板显示的目标后再填充。
 
 **在新网站用已有账号登录。** 浏览器扩展没有找到匹配项时，点“搜索所有登录信息”，选中账号后在 Echo 中核对目标网站。选“仅填充一次”会保留原来的网址列表。选“填充并记住”只会添加当前网站的主机和端口。已有更严格的匹配规则时，可以回到密码库中单独调整。
 
@@ -176,6 +180,8 @@ make run
 ```
 
 运行 `make` 可查看所有命令；常用命令包括 `make test`、`make selftest`、`make uitest` 和 `make snapshots`。
+
+**下载测试版**。在 [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) 打开对应提交的构建记录。客户端检查通过后，可在 **Artifacts** 下载 `Echo-macOS-test-build`。当 Apple Silicon 运行器繁忙时，维护者可以在 **Run workflow** 中选择 `macos-26-intel`，上传前会检查 Intel 和 Apple Silicon 两种架构。测试版使用临时签名，系统自动填充和 Safari 扩展等功能需要开发者签名。
 
 ## 安全性、辅助功能与语言
 

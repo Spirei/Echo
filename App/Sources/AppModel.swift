@@ -619,27 +619,31 @@ final class AppModel {
     static let recordsServerRejections = CommandLine.arguments.contains { $0.hasPrefix("--selftest") }
     static var serverRejections: [String] = []
 
+    /// Demo windows and test fixtures must not advertise a bridge or claim the user's agent sockets.
+    static let isDiagnosticSession = CommandLine.arguments.contains {
+        $0.hasPrefix("--demo") || $0 == "--snapshot" || $0.hasPrefix("--selftest") || $0.hasPrefix("--bench")
+    } || ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+
     init(secretsFactory: ((AppModel) -> SecretsController)? = nil) {
         // No updater while testing, rendering snapshots, previewing or showing the demo vault.
-        let quiet = CommandLine.arguments.contains { ["--selftest", "--snapshot"].contains($0) || $0.hasPrefix("--selftest") || $0.hasPrefix("--demo") }
-            || ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        let quiet = Self.isDiagnosticSession
         developerPreferences = quiet ? nil : .standard
         updates = Updater(start: !quiet)
         AttachmentFiles.wipe() // leftovers from a crash
         Self.current = self
         sshAgent = SSHAgentService(model: self)
-        let tooling = CommandLine.arguments.contains { $0.hasPrefix("--selftest") || $0 == "--snapshot" }
-            || ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" // Xcode canvas
-        if !tooling, UserDefaults.standard.bool(forKey: Pref.sshAgent) { sshAgent.start() }
+        if !quiet, UserDefaults.standard.bool(forKey: Pref.sshAgent) { sshAgent.start() }
         cli = CLIBridge(model: self)
-        secrets = secretsFactory?(self) ?? SecretsController(model: self, start: !tooling && !CommandLine.arguments.contains(where: { $0.hasPrefix("--demo") }))
+        secrets = secretsFactory?(self) ?? SecretsController(model: self, start: !quiet)
         let saved = developerPreferences?.object(forKey: Self.apiKeyToolsPreference) as? Bool
         showsAPIKeyTools = ToolGuide.showsTools(saved: saved, hasTools: !secrets.profiles.isEmpty || secrets.lastError != nil)
         if saved == nil { developerPreferences?.set(showsAPIKeyTools, forKey: Self.apiKeyToolsPreference) }
-        if !tooling { cli.refreshRunning() }
-        if !tooling { notchStatus = NotchStatusController(model: self) }
-        if !tooling {
+        if !quiet {
+            cli.refreshRunning()
+            notchStatus = NotchStatusController(model: self)
             trackForegroundApps()
+        }
+        if !quiet || CommandLine.arguments.contains(where: { $0.hasPrefix("--demo") }) {
             // The palette and its global shortcut from launch, not from when a window first appears (the app may
             // start in the menu bar only).
             DispatchQueue.main.async { [weak self] in self?.installPalette() }
@@ -805,7 +809,7 @@ final class AppModel {
         let controller = QuickSearchController(model: self)
         palette = controller
         controller.prepare()
-        openPalette = { controller.show() }
+        guard !Self.isDiagnosticSession else { return }
         let keys = HotKeys.shared
         keys.install(.palette) { controller.toggle() }
         keys.install(.fill) { [weak self] in self?.fillForeground() }
@@ -820,8 +824,10 @@ final class AppModel {
         }
     }
 
-    /// Opens the command palette (set by the app; the search box, the Help menu and the global shortcut all use it).
-    @ObservationIgnored var openPalette: () -> Void = {}
+    /// An explicit search in Echo must never offer to type into the previously active application.
+    func openPalette(fromVault: Bool = false) {
+        palette?.show(fromVault: fromVault)
+    }
     /// The vault window, so Help and Keyboard Shortcuts can sit in its center and dim it.
     @ObservationIgnored weak var mainWindow: NSWindow?
     /// True while Help or Keyboard Shortcuts is open. The vault window draws a scrim from this.
