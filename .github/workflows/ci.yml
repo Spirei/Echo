@@ -228,7 +228,8 @@ jobs:
     # A test bundle must have its version recorded on the same commit.
     needs: [changes, release-scripts]
     runs-on: ${{ needs.changes.outputs.code == 'true' && (inputs.macos_runner || 'macos-26-intel') || 'ubuntu-latest' }}
-    timeout-minutes: 75
+    # Cold Intel builds compile both architectures before exercising the UI and packaging.
+    timeout-minutes: 100
     steps:
       - name: Docs / config only
         if: needs.changes.outputs.code != 'true'
@@ -353,8 +354,16 @@ jobs:
             -resultBundlePath build/ci/ui-smoke.xcresult \
             -only-testing:EchoUITests/CISmokeTests test 2>&1 | tee build/ci/ui-smoke.log | tail -30
           xcrun xcresulttool get test-results summary --path build/ci/ui-smoke.xcresult > build/ci/ui-summary.json
-          # Every smoke test must run and pass; a count of zero means the bundle ran nothing.
-          python3 -c 'import json; s=json.load(open("build/ci/ui-summary.json")); assert s["passedTests"] >= 6 and s["failedTests"] == 0, s'
+          # A missing or skipped smoke test must not count as full coverage of the checked-out revision.
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          suite = Path("UITests/CISmokeTests.swift").read_text()
+          expected = len(re.findall(r"^\s*func test\w+\(", suite, re.MULTILINE))
+          result = json.loads(Path("build/ci/ui-summary.json").read_text())
+          if not expected or result["passedTests"] != expected or result["failedTests"] or result["skippedTests"]:
+              raise SystemExit(f"Expected all {expected} smoke tests to pass. Got {result}")
+          PY
       # Run after ad-hoc signing: changing the executable's signature after it creates Keychain items
       # would prompt for access in the UI tests.
       - name: Offline compatibility self-test

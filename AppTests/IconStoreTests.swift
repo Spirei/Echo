@@ -38,6 +38,21 @@ final class IconStoreTests: XCTestCase {
         XCTAssertTrue(predicate(), file: file, line: line)
     }
 
+    func testDiagnosticStoreDoesNotUseIconServicesOrPersistentCustomFiles() {
+        let store = IconStore.diagnostic()
+        store.makeSession = {
+            XCTFail("Opening or refreshing a demo item must not contact an icon service")
+            return .shared
+        }
+        let id = IconStore.customKey(account: "demo", itemID: "example")
+        store.request(host: "example.org", environment: environment)
+        store.refresh(host: "example.org", environment: environment)
+        XCTAssertThrowsError(try store.setCustom(png(), for: id))
+        XCTAssertFalse(store.hasCustomIcon(for: id))
+        store.clear()
+        XCTAssertTrue(store.images.isEmpty)
+    }
+
     func testLRUBudgetAndEncryptedDiskRefill() async throws {
         let dir = try directory(), key = SymmetricKey(size: .bits256), data = png()
         var downloads = 0

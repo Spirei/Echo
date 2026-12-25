@@ -4341,7 +4341,7 @@ private struct HeroCard<Actions: View, CompactActions: View>: View {
                 hasCustom: IconStore.shared.hasCustomIcon(for: IconStore.customKey(account: item.accountId, itemID: item.id)),
                 refresh: item.iconHost.flatMap { host in
                     guard WebsiteLogoLibrary.assetName(for: host) == nil else { return nil }
-                    return { IconStore.shared.refresh(host: host, environment: model.session(for: item.accountId)?.environment ?? IconStore.shared.fallbackEnvironment) }
+                    return { IconStore.shared.refresh(host: host, environment: model.session(for: item.accountId)?.environment) }
                 },
                 apply: { image in
                     guard model.isUnlocked(item.accountId) else { return }
@@ -4875,8 +4875,7 @@ private struct AttachmentsSection: View {
             }
             ForEach(item.attachments) { file in
                 HStack(spacing: 10) {
-                    Image(nsImage: NSWorkspace.shared.icon(for: UTType(filenameExtension: (file.fileName as NSString).pathExtension) ?? .data))
-                        .resizable().frame(width: 26, height: 26)
+                    AttachmentIcon(fileName: file.fileName, size: 26)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: file.fileName).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                         Text(verbatim: file.sizeName).font(.system(size: 11)).foregroundStyle(.secondary)

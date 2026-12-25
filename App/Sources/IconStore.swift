@@ -34,18 +34,21 @@ final class IconStore {
     /// Per icon server: hash of its generic "no icon" placeholder, so we show our own initial instead.
     @ObservationIgnored private var placeholders: [String: Task<Data?, Never>] = [:]
     @ObservationIgnored var makeSession: () -> URLSession = { .shared }
-    /// Where icons come from for items without a signed-in account (the full demo vault, for screenshots).
-    @ObservationIgnored var fallbackEnvironment: ServerEnvironment?
 
-    private let cacheDir: URL
+    private let cacheDir: URL?
     private let customDir: URL?
     private let key: SymmetricKey
     private let iconsEnabled: @MainActor () -> Bool
     private let fetch: @MainActor (URL, URLSession) async throws -> (Data, URLResponse)
 
+    /// Demo, screenshot and test processes use only bundled artwork. No icon service or persistent key.
+    static func diagnostic() -> IconStore {
+        IconStore(cacheDir: nil, key: SymmetricKey(size: .bits256), iconsEnabled: { false })
+    }
+
     /// Six MiB holds about 96 of the largest 128 px icons—well beyond one visible screen. Older icons can be
     /// reconstructed from the encrypted disk cache without another network request.
-    init(memoryBudget: Int = 6 * 1024 * 1024, cacheDir: URL, key: SymmetricKey,
+    init(memoryBudget: Int = 6 * 1024 * 1024, cacheDir: URL?, key: SymmetricKey,
          customDir: URL? = nil, iconsEnabled: @escaping @MainActor () -> Bool,
          fetch: @escaping @MainActor (URL, URLSession) async throws -> (Data, URLResponse) = { url, session in
              try await session.data(from: url)
@@ -56,7 +59,7 @@ final class IconStore {
         self.key = key
         self.iconsEnabled = iconsEnabled
         self.fetch = fetch
-        try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        if let cacheDir { try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true) }
     }
 
     /// The host's icon, if decoded. A view reading this redraws only when this host's icon changes.
@@ -192,12 +195,12 @@ final class IconStore {
         guard let customDir else { return nil }
         let parts = id.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
         guard parts.count >= 2 else { return nil }
-        let accountDirectory = fileURL("account-icons:" + parts[1]).lastPathComponent
-        return customDir.appending(path: accountDirectory).appending(path: fileURL(id).lastPathComponent)
+        let accountDirectory = fileName("account-icons:" + parts[1])
+        return customDir.appending(path: accountDirectory).appending(path: fileName(id))
     }
 
     func forgetCustomIcons(account: String) {
-        let directory = customDir?.appending(path: fileURL("account-icons:" + account).lastPathComponent)
+        let directory = customDir?.appending(path: fileName("account-icons:" + account))
         if let directory { try? FileManager.default.removeItem(at: directory) }
         for id in Array(images.keys) where id.hasPrefix("custom:" + account + ":") || id == "account-avatar:" + account {
             removeImage(id)
@@ -215,8 +218,8 @@ final class IconStore {
         inflight.removeValue(forKey: host)?.task.cancel()
         missing.remove(host)
         removeImage(host)
-        try? FileManager.default.removeItem(at: fileURL(host))
-        if let url = Self.url(for: host, environment: environment) {
+        if let file = fileURL(host) { try? FileManager.default.removeItem(at: file) }
+        if iconsEnabled(), let url = Self.url(for: host, environment: environment) {
             URLCache.shared.removeCachedResponse(for: URLRequest(url: url))
         }
         request(host: host, environment: environment)
@@ -241,6 +244,7 @@ final class IconStore {
     /// Explicitly forget both tiers, e.g. when icons are turned off in Settings.
     func clear() {
         clearMemory()
+        guard let cacheDir else { return }
         try? FileManager.default.removeItem(at: cacheDir)
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
     }
@@ -251,13 +255,16 @@ final class IconStore {
         return root.appending(path: "\(safe)/icon.png")
     }
 
-    private func fileURL(_ host: String) -> URL {
-        let name = HMAC<SHA256>.authenticationCode(for: Data(host.utf8), using: key).map { String(format: "%02x", $0) }.joined()
-        return cacheDir.appending(path: name)
+    private func fileName(_ host: String) -> String {
+        HMAC<SHA256>.authenticationCode(for: Data(host.utf8), using: key).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func fileURL(_ host: String) -> URL? {
+        cacheDir?.appending(path: fileName(host))
     }
 
     private func readCache(_ host: String) -> NSImage? {
-        guard let sealed = try? Data(contentsOf: fileURL(host)),
+        guard let file = fileURL(host), let sealed = try? Data(contentsOf: file),
               let box = try? AES.GCM.SealedBox(combined: sealed),
               let data = try? AES.GCM.open(box, using: key) else { return nil }
         return Self.websiteThumbnail(data)
@@ -300,7 +307,7 @@ final class IconStore {
     }
 
     private func writeCache(_ host: String, _ data: Data) {
-        guard let sealed = try? AES.GCM.seal(data, using: key).combined else { return }
-        try? sealed.write(to: fileURL(host), options: .atomic)
+        guard let file = fileURL(host), let sealed = try? AES.GCM.seal(data, using: key).combined else { return }
+        try? sealed.write(to: file, options: .atomic)
     }
 }

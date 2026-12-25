@@ -675,7 +675,7 @@ final class CLIBridge {
             if let bundled = WebsiteLogoLibrary.image(for: host) {
                 image = bundled
             } else {
-                store.request(host: host, environment: model.session(for: item.accountId)?.environment ?? store.fallbackEnvironment)
+                store.request(host: host, environment: model.session(for: item.accountId)?.environment)
                 image = store.image(for: host)
             }
         } else {

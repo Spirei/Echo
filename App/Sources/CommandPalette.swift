@@ -1522,8 +1522,7 @@ private struct SSHPaletteLine: View {
 
     @ViewBuilder private var icon: some View {
         if let path = choice.prompt.appPath {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: path))
-                .resizable()
+            RequesterAppIcon(path: path)
                 .frame(width: 32, height: 32)
         } else {
             Image(systemName: "terminal")

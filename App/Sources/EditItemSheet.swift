@@ -400,7 +400,7 @@ struct EditItemSheet: View {
                     for: IconStore.customKey(account: previewItem.accountId, itemID: previewItem.id)),
                 refresh: previewItem.iconHost.flatMap { host in
                     guard WebsiteLogoLibrary.assetName(for: host) == nil else { return nil }
-                    return { IconStore.shared.refresh(host: host, environment: model.session(for: previewItem.accountId)?.environment ?? IconStore.shared.fallbackEnvironment) }
+                    return { IconStore.shared.refresh(host: host, environment: model.session(for: previewItem.accountId)?.environment) }
                 },
                 apply: { image in
                     guard model.isUnlocked else { return }
@@ -588,8 +588,7 @@ struct EditItemSheet: View {
 
     private func attachmentRow(_ row: Binding<AttachmentDraft>) -> some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(for: UTType(filenameExtension: (row.wrappedValue.name as NSString).pathExtension) ?? .data))
-                .resizable().frame(width: 28, height: 28)
+            AttachmentIcon(fileName: row.wrappedValue.name, size: 28)
             VStack(alignment: .leading, spacing: 3) {
                 TextField("File name", text: row.name, prompt: Text("File name"))
                     .textFieldStyle(SoftFieldStyle())

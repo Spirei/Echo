@@ -69,7 +69,6 @@ struct EchoApp: App {
             if full {
                 demo.folders = DemoVault.folders
                 demo.organizations = DemoVault.organizations
-                IconStore.shared.fallbackEnvironment = .bitwardenUS // real site icons, from Bitwarden's public service
             }
             // An in-memory account only: demo/UI-test runs never show or touch the real saved accounts.
             demo.setPreviewAccounts([SavedAccount(id: "demo", email: "alex@example.com", serverKind: "selfHosted",

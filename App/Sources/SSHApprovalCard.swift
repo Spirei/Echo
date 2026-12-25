@@ -71,8 +71,7 @@ struct SSHApprovalCard: View {
     private var icon: some View {
         Group {
             if let path = prompt.appPath {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: path))
-                    .resizable()
+                RequesterAppIcon(path: path)
             } else {
                 Image(systemName: "terminal")
                     .font(.system(size: 16, weight: .medium))

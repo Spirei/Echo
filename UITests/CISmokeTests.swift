@@ -32,10 +32,9 @@ final class CISmokeTests: XCTestCase {
                                "-ApplePersistenceIgnoreState", "YES"] + (apiKeyTools ? ["--show-api-key-tools"] : [])
         app.launch()
         app.activate()
-        // macOS can launch the process with its SwiftUI window ordered behind the test runner.
-        // Bring the actual vault window forward through the app's standard Window menu.
-        app.menuBars.menuBarItems["Window"].click()
-        app.menuBars.menuBarItems["Window"].menus.menuItems["Echo"].firstMatch.click()
+        // An app can be active before SwiftUI has registered its window in the Window menu.
+        // Wait for the actual window. The menu entry also varies by system language and macOS version.
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15), "The demo vault window did not open")
         return app
     }
 
@@ -110,7 +109,6 @@ final class CISmokeTests: XCTestCase {
         let app = launchDemo(apiKeyTools: true)
         defer { app.terminate() }
         XCTAssertTrue(app.staticTexts["GitHub"].firstMatch.waitForExistence(timeout: 15))
-        // Close any Window-menu tracking left by launchDemo before opening the explicit menu action.
         app.typeKey(.escape, modifierFlags: [])
         app.menuBars.menuBarItems["Echo"].click()
         app.menuBars.menuBarItems["Echo"].menus.menuItems["Settings…"].firstMatch.click()

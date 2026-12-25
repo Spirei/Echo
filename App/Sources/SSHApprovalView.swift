@@ -131,7 +131,7 @@ struct SSHApprovalView: View {
 
     @ViewBuilder private var requesterIcon: some View {
         if let path = prompt.appPath {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable().frame(width: 32, height: 32)
+            RequesterAppIcon(path: path).frame(width: 32, height: 32)
                 .accessibilityHidden(true)
         } else {
             Image(systemName: "terminal").font(.system(size: 22)).foregroundStyle(.secondary)

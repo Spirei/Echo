@@ -7,13 +7,8 @@ import UniformTypeIdentifiers
 @MainActor
 extension IconStore {
     static let shared: IconStore = {
-        #if DEBUG
-        // Offline compatibility checks render the palette without accessing the user's icon cache or Keychain.
-        if CommandLine.arguments.contains("--selftest-compatibility") || CommandLine.arguments.contains("--snapshot") {
-            return IconStore(cacheDir: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString),
-                             key: SymmetricKey(size: .bits256), iconsEnabled: { false })
-        }
-        #endif
+        // Never read the real icon key or create an on-disk cache for a synthetic vault.
+        if AppModel.isDiagnosticSession { return IconStore.diagnostic() }
         return IconStore(
             cacheDir: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
                 .appending(path: "Icons", directoryHint: .isDirectory),
@@ -117,7 +112,7 @@ struct ItemIcon: View {
             if !ignoreCustom, !item.id.isEmpty { store.requestCustom(customID) }
             guard load.enabled, overrideData == nil, store.image(for: customID) == nil || ignoreCustom,
                   !load.cached, let host = load.host else { return }
-            store.request(host: host, environment: model.session(for: item.accountId)?.environment ?? store.fallbackEnvironment)
+            store.request(host: host, environment: model.session(for: item.accountId)?.environment)
         }
     }
 
