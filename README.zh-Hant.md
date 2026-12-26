@@ -12,7 +12,7 @@
 <p align="center">Echo 基於 <a href="https://github.com/sinhong2011/triwarden">Triwarden</a> 開發。</p>
 
 <p align="center">
-  <a href="README.md">English</a> · 繁體中文 · <a href="README.zh-HK.md">粵語</a> ·
+  <a href="README.en.md">English</a> · 繁體中文 · <a href="README.zh-HK.md">粵語</a> ·
   <a href="README.zh-Hans.md">简体中文</a> · <a href="README.ja.md">日本語</a> ·
   <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> ·
   <a href="README.es.md">Español</a> ·
@@ -22,21 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC%E7%99%BC%E5%B8%83-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo macOS 版本發布"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="授權條款：GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 或以上">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
-</p>
-
-> 本翻譯已於 2026 年 11 月 22 日與[英文 README](README.md)同步；英文版保留完整的功能與技術細節。
+> 本翻譯已於 2026 年 11 月 22 日與[英文 README](README.en.md)同步；英文版保留完整的功能與技術細節。
 
 > **狀態：**目前仍是早期版本（0.x）。Echo 已可連接真實的 Vaultwarden 與 Bitwarden 帳戶，
 > 並完成兩者的相容性測試；在 1.0 推出前，仍建議保留您原本使用的客戶端。畫面截圖使用內建示範密碼庫。
@@ -82,7 +71,7 @@
 - Watchtower 會找出弱密碼、重複使用、外洩及不安全的密碼，並提示尚未啟用雙重驗證的網站。重複使用的密碼可依引導整理：選出要保留的登入資料，再變更或刪除其餘項目。
 - 支援雙重驗證、裝置管理、緊急存取、Send、密碼與使用者名稱產生器，以及多種匯入／匯出格式；也可匯出為受密碼保護的 KeePass（.kdbx）資料庫，以 KeePassXC、KeePassium 與 Strongbox 開啟。
 
-完整功能與限制請參閱[英文 README](README.md)及[產品路線圖](docs/ROADMAP.md)。
+完整功能與限制請參閱[英文 README](README.en.md)及[產品路線圖](docs/ROADMAP.md)。
 
 ## 命令列與本機 API 金鑰
 

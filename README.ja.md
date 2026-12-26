@@ -12,7 +12,7 @@
 <p align="center"><a href="https://github.com/sinhong2011/triwarden">Triwarden</a> をベースに Echo を開発しています。</p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
   <a href="README.zh-HK.md">粵語</a> · <a href="README.zh-Hans.md">简体中文</a> · 日本語 ·
   <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> ·
   <a href="README.es.md">Español</a> ·
@@ -21,21 +21,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo の macOS 向けリリース"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo のダークテーマ保管庫画面">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="ライセンス：GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 以降">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo のダークテーマ保管庫画面">
-</p>
-
-> この翻訳は 2026年11月22日に[英語版 README](README.md)と同期しました。機能と技術情報の完全な一覧は英語版をご覧ください。
+> この翻訳は 2026年11月22日に[英語版 README](README.en.md)と同期しました。機能と技術情報の完全な一覧は英語版をご覧ください。
 
 > **開発状況：**現在は初期リリース（0.x）です。実際の Vaultwarden および Bitwarden アカウントで動作し、
 > 両方に対してテストされていますが、1.0 までは普段お使いのクライアントも残しておくことをお勧めします。スクリーンショットには内蔵のデモ保管庫を使用しています。
@@ -81,7 +70,7 @@ macOS 26（Tahoe）以降が必要です。
 - Watchtower が脆弱、再利用、漏えい、安全でないパスワードと、二要素認証を設定していないサイトを検出します。再利用されたパスワードはガイドに沿って整理できます。残すログインを1つ選び、ほかは変更または削除します。
 - 二要素認証、デバイス管理、緊急アクセス、Send、パスワード／ユーザー名生成、多数のインポート・エクスポート形式に対応します。パスワードで保護された KeePass（.kdbx）データベースとして書き出すこともでき、KeePassXC、KeePassium、Strongbox で開けます。
 
-すべての機能と制限は[英語版 README](README.md)および[ロードマップ](docs/ROADMAP.md)をご覧ください。
+すべての機能と制限は[英語版 README](README.en.md)および[ロードマップ](docs/ROADMAP.md)をご覧ください。
 
 ## コマンドラインとローカル API キー
 

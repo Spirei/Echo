@@ -12,7 +12,7 @@
 <p align="center">Echo 基於 <a href="https://github.com/sinhong2011/triwarden">Triwarden</a> 開發。</p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> · 粵語 ·
+  <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> · 粵語 ·
   <a href="README.zh-Hans.md">简体中文</a> · <a href="README.ja.md">日本語</a> ·
   <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> ·
   <a href="README.es.md">Español</a> ·
@@ -22,21 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC%E7%99%BC%E5%B8%83-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo macOS 版本發布"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="授權條款：GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 或以上">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
-</p>
-
-> 呢個翻譯已經喺 2026 年 11 月 22 日同[英文 README](README.md)同步；完整功能同技術細節以英文版為準。
+> 呢個翻譯已經喺 2026 年 11 月 22 日同[英文 README](README.en.md)同步；完整功能同技術細節以英文版為準。
 
 > **狀態：**而家仲係早期版本（0.x）。Echo 已經可以連接真正嘅 Vaultwarden 同 Bitwarden 帳戶，
 > 亦測試過兩邊嘅相容性；1.0 推出之前，建議你保留平時用開嘅客戶端。截圖用嘅係內置示範密碼庫。
@@ -82,7 +71,7 @@
 - Watchtower 會搵出弱密碼、重複使用、外洩同唔安全嘅密碼，亦會提示未開雙重驗證嘅網站。重複使用嘅密碼可以跟住引導整理：揀一個要保留嘅登入資料，其餘嘅就更改或者刪除。
 - 支援雙重驗證、裝置管理、緊急存取、Send、密碼同用戶名稱產生器，同埋多種匯入／匯出格式；亦可以匯出成受密碼保護嘅 KeePass（.kdbx）資料庫，用 KeePassXC、KeePassium 同 Strongbox 都開到。
 
-完整功能同限制可以睇[英文 README](README.md)同[產品路線圖](docs/ROADMAP.md)。
+完整功能同限制可以睇[英文 README](README.en.md)同[產品路線圖](docs/ROADMAP.md)。
 
 ## 命令列同本機 API 金鑰
 

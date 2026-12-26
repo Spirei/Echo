@@ -12,7 +12,7 @@
 <p align="center">Echo jest rozwijane na bazie <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
   <a href="README.zh-HK.md">粵語</a> · <a href="README.zh-Hans.md">简体中文</a> ·
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> ·
   <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> ·
@@ -20,21 +20,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/Wydania-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Wydania Echo dla macOS"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Sejf Echo w trybie ciemnym">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="Licencja: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 lub nowszy">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Sejf Echo w trybie ciemnym">
-</p>
-
-> To tłumaczenie zostało zsynchronizowane z [angielskim README](README.md) 28 listopada 2026 r. Tam znajdziesz pełną listę funkcji i więcej szczegółów technicznych.
+> To tłumaczenie zostało zsynchronizowane z [angielskim README](README.en.md) 28 listopada 2026 r. Tam znajdziesz pełną listę funkcji i więcej szczegółów technicznych.
 
 > **Status:** Echo jest wciąż na wczesnym etapie rozwoju (0.x). Aplikacja działa z prawdziwymi kontami Vaultwarden i Bitwarden i jest testowana z oboma serwisami. Do wersji 1.0 warto mieć pod ręką dotychczasowego klienta. Zrzuty ekranu pokazują wbudowany sejf demonstracyjny.
 
@@ -79,7 +68,7 @@ Echo można skompilować z kodu źródłowego zgodnie z instrukcjami poniżej. D
 - Watchtower wykrywa słabe, powtórzone i ujawnione hasła, loginy przez nieszyfrowane HTTP oraz strony, na których nie masz jeszcze logowania dwuetapowego. Porządkowanie powtórzonych haseł prowadzi cię krok po kroku: wybierasz login, który zostaje, a pozostałe zmieniasz lub usuwasz.
 - Logowanie dwuetapowe, zarządzanie urządzeniami, dostęp awaryjny, Send, generatory haseł i nazw użytkowników oraz wiele formatów importu i eksportu, w tym chroniona hasłem baza KeePass (.kdbx), którą otworzysz w KeePassXC, KeePassium i Strongbox.
 
-Pełną listę funkcji i znane ograniczenia znajdziesz w [angielskim README](README.md) i w [planie rozwoju](docs/ROADMAP.md).
+Pełną listę funkcji i znane ograniczenia znajdziesz w [angielskim README](README.en.md) i w [planie rozwoju](docs/ROADMAP.md).
 
 ## Wiersz poleceń i lokalne klucze API
 

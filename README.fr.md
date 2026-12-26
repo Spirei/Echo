@@ -12,7 +12,7 @@
 <p align="center">Echo est développé à partir de <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
   <a href="README.zh-HK.md">粵語</a> · <a href="README.zh-Hans.md">简体中文</a> ·
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · Français ·
   <a href="README.es.md">Español</a> ·
@@ -22,21 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/Versions-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Versions d’Echo pour macOS"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Le coffre de Echo en thème sombre">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="Licence : GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 ou version ultérieure">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Le coffre de Echo en thème sombre">
-</p>
-
-> Cette traduction a été synchronisée avec le [README anglais](README.md) le 22 novembre 2026. La version anglaise conserve la liste complète des fonctions et détails techniques.
+> Cette traduction a été synchronisée avec le [README anglais](README.en.md) le 22 novembre 2026. La version anglaise conserve la liste complète des fonctions et détails techniques.
 
 > **État :** Echo est encore en version préliminaire (0.x). Il fonctionne avec de vrais comptes Vaultwarden et Bitwarden
 > et est testé avec les deux, mais nous vous conseillons de conserver votre client habituel jusqu’à la version 1.0. Les captures d’écran utilisent le coffre de démonstration intégré.
@@ -82,7 +71,7 @@ Echo peut être compilé à partir du code source en suivant les instructions ci
 - Watchtower détecte les mots de passe faibles, réutilisés, compromis ou non sécurisés, ainsi que les sites où la double authentification n’est pas activée. Les mots de passe réutilisés font l’objet d’un nettoyage guidé : choisissez l’identifiant à conserver, puis modifiez ou supprimez les autres.
 - Double authentification, gestion des appareils, accès d’urgence, Send, générateurs de mots de passe et de noms d’utilisateur, et nombreux formats d’importation et d’exportation, dont une base KeePass (.kdbx) protégée par mot de passe, qui s’ouvre dans KeePassXC, KeePassium et Strongbox.
 
-Consultez le [README anglais](README.md) et la [feuille de route](docs/ROADMAP.md) pour la liste exhaustive et les limitations.
+Consultez le [README anglais](README.en.md) et la [feuille de route](docs/ROADMAP.md) pour la liste exhaustive et les limitations.
 
 ## Ligne de commande et clés API locales
 

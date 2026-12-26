@@ -12,7 +12,7 @@
 <p align="center">Echo, <a href="https://github.com/sinhong2011/triwarden">Triwarden</a> temel alınarak geliştirilmiştir.</p>
 
 <p align="center">
-  <a href="README.md">English</a> ·
+  <a href="README.en.md">English</a> ·
   <a href="README.zh-Hant.md">繁體中文</a> ·
   <a href="README.zh-HK.md">粵語</a> ·
   <a href="README.zh-Hans.md">简体中文</a> ·
@@ -25,18 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/S%C3%BCr%C3%BCmler-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS için Echo sürümleri"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="Lisans: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26+">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Koyu temada kasa: kenar çubuğu, öğe listesi ve parolası, canlı tek kullanımlık kodu ve ayrıntılarıyla bir oturum açma öğesi">
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Koyu temada kasa: kenar çubuğu, öğe listesi ve parolası, canlı tek kullanımlık kodu ve ayrıntılarıyla bir oturum açma öğesi">
 </p>
 
 > **Durum:** erken sürümler (0.x). Gerçek Vaultwarden ve Bitwarden hesaplarıyla çalışır ve her ikisine karşı test edilmiştir,
@@ -122,51 +111,9 @@ işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra
   parola korumalı JSON dâhil Bitwarden biçimlerinde veya KeePassXC, KeePassium ve Strongbox'ta açılan parola korumalı bir KeePass (.kdbx)
   veritabanı olarak dışa aktarma.
 
-<p align="center">
-  <img src="docs/images/search.jpg" width="820" alt="Filtre çipleriyle Kasam ve Northwind paylaşılan kasası üzerinde aynı anda tek arama ve kenar çubuğunda iç içe Northwind paylaşılan klasörleri">
-  <br><sub>Aynı anda birkaç kasa üzerinde tek arama, çip olarak filtreler, kendi klasörleriniz gibi iç içe paylaşılan klasörler</sub>
-</p>
-
-<table>
-  <tr>
-    <td><img src="docs/images/palette.jpg" alt="Komut paleti"></td>
-    <td><img src="docs/images/palette-site.jpg" alt="Safari üzerinde palet, yazmak için sayfanın oturum açma bilgisini en üste koyuyor"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Komut paleti</sub></td>
-    <td align="center"><sub>Bir tarayıcı üzerinde: sayfanın oturum açma bilgileri en üstte, ↵ bunları yazar</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/codes.jpg" alt="Geri sayım halkalı tek kullanımlık kodlar"></td>
-    <td><img src="docs/images/generator.jpg" alt="Oluşturucu"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Tek kullanımlık kodlar</sub></td>
-    <td align="center"><sub>Oluşturucu</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/watchtower.jpg" alt="Puanı, ihlale uğramış ve yeniden kullanılmış parolalarıyla Watchtower"></td>
-    <td><img src="docs/images/appearance.jpg" alt="Çapraz bölünmüş açık ve koyu modda aynı kasa"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Watchtower</sub></td>
-    <td align="center"><sub>Açık ve koyu mod</sub></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2"><img src="docs/images/menubar.jpg" width="240" alt="Menü çubuğu paneli: sayfanın oturum açma bilgisi en üstte, canlı kodlarla favoriler, hızlı işlemler ve oluşturucu"></td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2"><sub>Menü çubuğu</sub></td>
-  </tr>
-</table>
-
-İsteğe bağlı tam kasa kapısı animasyonu **Ayarlar › Genel** bölümünden etkinleştirilir. Ana parolayı merkezine yazarsınız; her karakter pimlerin
-rünlerinden birini yakar ve halkaları döndürür (silindir on iki burç işaretini taşır). Üç halkanın her birinde bir
-çentik vardır. Kilit açıldığında, çentikler tek bir anahtar deliğinde hizalanana ve ışık buradan merkeze akana kadar dıştan içe doğru dönerler;
-ancak o zaman kapı parçalarına ayrılır ve ekran bir kasanın iç kapısı gibi aralanır:
-
-<p align="center"><img src="docs/images/door-sequence.jpg" width="820" alt="Kasa kapısı: yazma, halkaların dönmesi, çentiklerin tek bir anahtar deliğinde hizalanması, kilidin açılması, parçalarına ayrılması"></p>
-<p align="center"><img src="docs/images/gate.jpg" width="820" alt="Açık ve koyu temada kilit ekranı"></p>
+| Komut paleti | Doğrulama kodları |
+| --- | --- |
+| ![Komut paleti](docs/images/echo/echo-palette-dark.png) | ![Doğrulama kodları](docs/images/echo/echo-codes-dark.png) |
 
 ## Kaynaktan derleme
 

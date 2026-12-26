@@ -1,0 +1,296 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Echo app icon">
+</p>
+
+<h1 align="center">Echo</h1>
+
+<p align="center"><a href="Version.md">Version history · 版本记录</a> · <a href="CHANGELOG.md">Changelog · 更新日志</a></p>
+
+<p align="center">
+  A native Mac password manager for <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> and Bitwarden.<br>
+  Swift and SwiftUI, built for macOS 26.<br>
+  为 Vaultwarden 与 Bitwarden 打造的原生 Mac 密码管理器。
+</p>
+
+<p align="center">Echo is based on <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
+
+<p align="center">
+  <a href="README.md">简体中文</a> · English ·
+  <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.zh-HK.md">粵語</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.pl.md">Polski</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/echo/echo-vault-dark.png" width="960" alt="Echo vault in the dark gradient palette with native window controls and the Add, Sync and Lock controls at the bottom right">
+  <br><sub>Native macOS vault · 原生密码库界面</sub>
+</p>
+
+> **Status:** early releases (0.x). It works with real Vaultwarden and Bitwarden accounts and is tested against both,
+> but keep your usual client around until 1.0. Screenshots show the built-in demo vault, not a real account.
+
+## Interface preview · 界面预览
+
+<table>
+  <tr>
+    <td align="center" width="66%"><img src="docs/images/echo/echo-vault-light.png" alt="Echo in light appearance with its three-column vault"></td>
+    <td align="center" width="34%"><img src="docs/images/echo/echo-vault-narrow.png" alt="Echo's narrow-window layout with all three native window buttons and the bottom-right actions"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Light appearance · 浅色外观</strong><br>Choose the appearance, page palette, icon style and accent color.</td>
+    <td align="center"><strong>Adaptive layout · 窄窗口</strong><br>Browse one pane at a time; Add, Sync and Lock remain available.</td>
+  </tr>
+</table>
+
+The Add button opens the menu from the bottom right, while the vault filter and global command search remain within reach at the top. The account panel provides quick switching, sync and settings.
+
+## What's new in Echo 0.2
+
+**Find an item in Echo.** Click search in the vault or choose **Help → Command Palette**. Press Return on a login to open its details, even when Echo was in the background. To fill a login in another app, use **⇧⌘Space** from that app and check the destination shown in the panel.
+
+**Use a saved login on another site.** If the browser extension has no match, choose **Search all your logins**.
+Check the suggested account and the destination in Echo. **Fill Once** leaves the login unchanged.
+**Fill and Remember** adds only the site's host and port. If you already have a more specific rule for the site,
+review it in the vault instead.
+
+<table>
+  <tr>
+    <td width="67%" align="center"><img src="docs/images/echo/echo-send-file-en.png" alt="Echo Send showing the download button beside lease-2026.pdf"></td>
+    <td width="33%" align="center"><img src="docs/images/echo/echo-ssh-git-en.png" alt="Echo showing Terminal, Git, the SSH key and the authorization duration"></td>
+  </tr>
+  <tr>
+    <td><strong>Download your own Send.</strong> Select a file in Send and click the download button beside its name. Echo asks for the sharing password when needed and warns you before using a limited view.</td>
+    <td><strong>Review a signature.</strong> Check the requesting app, operation and key before allowing a Git signature or an SSH login.</td>
+  </tr>
+</table>
+
+**Find a login from a terminal.** Turn on **Match the window's title** in **Settings › Shortcuts** and grant
+Accessibility to Echo Auto-Type. A window named <code>root@web-1</code> can then suggest your personal
+login <code>web-1</code> in ⇧⌘Space. Verify the password prompt before pressing Return. The default rule
+doesn't submit the password. See [window title rules](docs/auto-type.md) and the [full changelog](CHANGELOG.md).
+
+## Install
+
+Requires macOS 26 (Tahoe) or later.
+
+Build Echo from source using the instructions below. Available installation packages are listed on the [Echo releases page](https://github.com/Spirei/Echo/releases).
+
+**Browser extension:** The Safari extension is included in signed app builds. Chrome, Edge, Brave, Firefox and Zen extensions can be built from the [extension source](BrowserExtension/WebExtension/README.md).
+
+## Start here
+
+1. Open Echo and choose your Vaultwarden server, Bitwarden US or Bitwarden EU. Sign in with your existing account.
+2. Enable Echo in **System Settings › General › AutoFill & Passwords** to fill passwords, passkeys and verification codes.
+3. Use **⌘F** to filter the vault list, or **⇧⌘Space** to open the command palette, in Echo or any other app.
+   Auto-type needs Accessibility permission for **Echo Auto-Type**; configure it in **Settings › Shortcuts**.
+   The browser extension is optional; its integration controls are in Settings.
+
+**Offline:** you can unlock and read the encrypted vault saved on this Mac. Creating, editing, importing and deleting
+items require a connection to the account's server; changes are not queued for later.
+
+## Features
+
+**Your vault, natively**
+- Logins, secure notes, cards, identities, SSH keys, bank accounts, driver's licences and passports, with folders, favorites, custom fields, Archive and Trash;
+  password history, clone, and "ask for master password" on sensitive items. Add, rename, replace, download and remove attachments in the item editor.
+- Several accounts at once, across servers: self-hosted Vaultwarden or Bitwarden, and Bitwarden cloud (US and EU).
+  Password, two-step and single sign-on (SSO) login are supported.
+- Support for both Bitwarden V1 and V2 encryption. You can keep your existing server and
+  master password. No manual vault migration is needed.
+- Shared vaults (Bitwarden organizations) and their shared folders (collections): a Vaults section (My vault and
+  each shared vault; ⌘-click to see several together), shared folders nested like your own, move items into a shared vault, change shared folders, event logs for admins; live
+  sync over WebSocket.
+- Pick many items (⌘-click, ⇧-click, ⌘A) to move, archive, trash or restore them at once.
+- Item history: when it was created and last edited, when its password changed, and its earlier passwords.
+- Works offline from the encrypted cache; edits go straight to the server.
+- Future item types remain visible and read-only, with their encrypted data preserved. Writes and exports
+  that cannot safely handle them stop with an explanation.
+
+**Fast to reach**
+- One search over every vault (⌘F), with filters that stay on between launches: type, folder, vault, favorites,
+  one-time code, passkey and Watchtower issue. Pick them from the filter menu or type them — `type:card`, `has:otp`,
+  `#Work` — with suggestions as you type; ⌫ takes the last one off. See [Search](docs/search.md).
+- Every shortcut on one page: Help › Keyboard Shortcuts (⌃⇧/).
+- A command palette from anywhere (⇧⌘Space in any app, Echo included, or a shortcut you choose) to find any item or run any
+  command. Called over a browser or an app, it puts that page's (or app's) logins first, and ↵ types the username
+  and password in, like KeePass auto-type (⌃↵ username, ⌥↵ password, ⇧ also submits). The menu bar panel shows the
+  page's logins too.
+- Global shortcuts you set in Settings › Shortcuts: the palette, fill the page or app you're in (⌥⌘\\ types its
+  only login), show the window, copy a new password, lock. Menu shortcuts change in System Settings like any app's.
+- A menu bar panel with the item you need, one-time codes and the generator.
+- Create a login from the active browser tab to prefill its name and website.
+- Two-finger swipes between sidebar, list and item on narrow windows.
+
+**Deep macOS integration**
+- System AutoFill for passwords, **passkeys** and one-time codes, in Safari, Chrome and apps; equivalent domains
+  (a google.com login fills on youtube.com).
+- Touch ID or PIN unlock, one touch for every account; a lock timeout per account, and log out instead of lock if you
+  prefer.
+- Copied secrets clear themselves from the clipboard, with a countdown in the window's footer.
+- An SSH agent backed by your vault's SSH keys (sign git commits too).
+- A browser extension that fills and saves logins with approval in the app: Safari, Chrome, Edge, Brave, Arc and
+  Firefox, plus Vivaldi, Opera, Helium, Zen, LibreWolf and most other Chromium- or Firefox-based browsers
+  (connect them in Settings). On sign-up forms it suggests a strong password and your email or a private
+  `you+tag@` address, then asks "Save this login?" in the page.
+  Passkey sign-in uses macOS System AutoFill; it is not yet handled by the browser extension.
+- App Intents and Shortcuts; a `tw` command-line tool; and an option to hide Echo from screenshots, recordings and screen sharing.
+
+**Security tools**
+- Watchtower: weak, reused, breached and unsecured (http://) passwords, and sites that offer two-step login you
+  haven't set up (k-anonymity for breaches; nothing leaves in the clear). The list marks each item's issue, and
+  "Change on Site" opens the site's own change-password page. Reused passwords become a guided cleanup: pick the
+  login to keep, then change or remove the rest.
+- Account security: fingerprint phrase, two-step login (authenticator app, email, recovery code), change the master
+  password or KDF, devices, sign out everywhere, and approve sign-ins from your other devices.
+- Emergency access: trusted contacts who can view or take over your vault after a wait you choose.
+- A generator for passwords, passphrases (EFF wordlist) and usernames, with history.
+- Send: share text or files with an encrypted link; edit it later and keep the same link.
+- Self-hosted-server support for private certificate authorities and extra request headers such as Cloudflare Access tokens.
+- Import from Bitwarden, 1Password, LastPass, KeePass, Proton Pass, Dashlane, Apple Passwords, Chrome and Firefox;
+  export in Bitwarden's formats, including password-protected JSON, or as a password-protected KeePass (.kdbx)
+  database that opens in KeePassXC, KeePassium and Strongbox.
+
+## Build from source
+
+Build Echo from source to use it locally or contribute to its development.
+
+**You need:** macOS 26 (Tahoe) and Xcode 26 (from the App Store; open it once to install its components), plus
+[XcodeGen](https://github.com/yonaskolb/XcodeGen), Node.js and pnpm. No Apple developer account is needed.
+
+```bash
+xcode-select --install                 # command-line tools, if you haven't already
+brew install xcodegen node pnpm
+```
+
+**Build Echo** from your Echo checkout:
+
+```bash
+git clone https://github.com/Spirei/Echo.git
+cd Echo
+make version
+make run   # generate the project, build and open the app
+```
+
+The first build downloads Swift packages and takes a few minutes. The app is at
+`build/Build/Products/Debug/Echo.app`.
+
+**Check what you built.** Open **Settings › About** to see the Echo version, build number and source revision.
+Local builds use the version declared in `project.yml`. Echo release tags use `echo-vX.Y.Z`.
+Source builds keep automatic updates disabled. Update the Echo checkout and run `make run` again.
+
+To download a test build, open [GitHub Actions → CI](https://github.com/Spirei/Echo/actions/workflows/ci.yml) and select the run for your commit. Look for `Echo-macOS-test-build` under **Artifacts** after the app checks pass. Builds on `main` default to a universal Mac app. CI verifies both Apple Silicon and Intel support in the app and its extensions before upload. These test builds use ad hoc signing.
+
+**Signing.** Without the maintainer's Apple team, `make` signs the app for this Mac only (ad-hoc, `SIGNING=adhoc`).
+The app itself (vault, sync, editing, Watchtower, Send, import/export, the SSH agent, the `tw` command) is meant to
+work. Features that macOS only grants to apps signed by a registered developer don't: **Password AutoFill**, the
+**Safari extension**, and **Local API keys** profiles. These features require a developer-signed build with the appropriate entitlements. Contributors with their own Apple team can
+change `DEVELOPMENT_TEAM`, the bundle identifiers and the App Group in `project.yml`.
+
+<details>
+<summary>Common problems</summary>
+
+- **`xcodegen: command not found`** — run `brew install xcodegen`, then `make run` again.
+- **`xcode-select: error: tool 'xcodebuild' requires Xcode`** — install Xcode 26, then
+  `sudo xcode-select -s /Applications/Xcode.app`.
+- **`requires macOS 26` / SDK errors** — the app needs the macOS 26 SDK from Xcode 26; older Xcode versions can't
+  build it.
+- **Signing errors mentioning team `8G65UZY233`** — force an ad-hoc build with `make run SIGNING=adhoc`.
+- **macOS asks to let Echo use the login keychain** after a rebuild — each ad-hoc build has a new signature, so
+  macOS asks again before it reads your saved sign-in. Choose **Always Allow**.
+- **The installed app opens instead of your build** — `make run` quits other copies first; if `/Applications`
+  still wins, quit it and run `make run` again.
+- **Anything else** — the full log is in `build/build.log`. Please
+  [open an issue](https://github.com/Spirei/Echo/issues/new/choose) with only the relevant error lines, after removing personal details.
+
+</details>
+
+### Development commands
+
+| Command | What it does |
+| --- | --- |
+| `make` | List all commands |
+| `make test` | Unit tests for the crypto, API, import/export and SSH agent (`Packages/VaultCore`) |
+| `make test-dev` | Integration tests against the disposable Vaultwarden environments on the configured remote Docker host |
+| `make selftest` | End-to-end app self-test against that remote development environment (`DevServer/`) |
+| `make selftest-compatibility` | Offline synthetic checks for future item types, cache reopen and mutation protection |
+| `make selftest-secrets` | Signed-app Keychain and local API-key profile checks using isolated test data |
+| `make uitest` | Click-through UI tests on a demo vault (quit any running copy first) |
+| `make snapshots` | Light and dark renders of every screen into `build/snapshots` (`ONLY=login,send` for just those) |
+
+Core logic lives in the `Packages/VaultCore` Swift package: `TriCrypto` (KDFs, EncString, keys, TOTP,
+generators, passkeys), `VaultwardenAPI` (login, 2FA, SSO, sync, edits, attachments, Send, import/export),
+`SSHAgent` (SSH approvals and browser native messaging), and `SecretsAgent` (approved local tool launches).
+The app is in `App/`, the AutoFill extension in `AutoFill/`, browser extensions in `BrowserExtension/`.
+
+## Command line
+
+For vault lookups, turn on **Settings > Developer > Answer the tw command**.
+Open **Terminal Helper Setup…** on that page (or **Echo › Install Terminal Helper…**) and choose **Copy & Open Terminal**.
+Paste the command, enter your Mac password, and the sheet notices when `tw` is installed. **Show command** shows exactly what runs.
+
+`tw status`, `tw get github | pbcopy`, `tw code github`, `tw list mail`, `tw generate --length 32`, `tw lock`.
+Reading from the vault asks for Touch ID in the app.
+
+Local API-key tools are optional developer features. New users start with these pages hidden.
+Enable **Settings > Developer > Show Secrets**, then open **Secrets**.
+Start with **Import from an .env file**, **Use a key already in the vault**, or **Walk me through it**.
+The guide covers key storage, tool setup, helper installation, first approval, and repeat use.
+It includes a dummy-key exercise that needs no provider account or API charges.
+
+Use the copied launch command or its `tw-` alias to start the saved tool. Once remains the default approval.
+While a tool has temporary access, a status at the top of the screen can show the time left and let you end it.
+Use `tw run` to choose a saved tool in Terminal and `tw tools list` to see its exact launch commands.
+Each API-key item shows which tools use it; **Access › Permissions** and **Access › History** show active grants and previous decisions.
+The program receives the selected keys and can retain or transmit them.
+Start with [Getting started](docs/local-api-keys-getting-started.md).
+See the [Terminal guide](docs/local-secrets-dx.md) for commands and [Local API credentials](docs/local-secrets.md) for security limits.
+
+## Security & Privacy
+
+- **End-to-end encrypted.** Echo encrypts vault contents on your Mac before uploading them. Your master
+  password never leaves your Mac and is never written to disk.
+- **V2 account verification.** When you sign in with a password or sync a V2 account, Echo verifies
+  signatures on the account’s security version and public key. If verification fails, it stops sign-in or
+  rejects the incoming sync.
+- **Stored locally, protected by the Mac.** The offline cache stays encrypted. Touch ID unlock uses a Secure Enclave
+  key tied to your current fingerprints, and sign-in tokens live in the Keychain on this Mac only.
+- **No Echo servers, accounts or analytics.** The app talks to your own vault server. It contacts other
+  services only when you use the feature that needs them: leaked-password checks (5 characters of a hash) and the
+  2FA list in Watchtower, or website icons from your server.
+- **Off until you turn it on.** The SSH agent, the `tw` command, the browser extension, Auto-Type and
+  API-key tools do nothing until enabled. Each local connection checks the other side's code signature.
+- **Verifiable.** The source revision is visible in Settings › About. When a signed update channel is configured, the app verifies the update’s EdDSA signature before installing it.
+
+Read [How Echo keeps your vault safe](docs/security-overview.md) for the plain-language explanation, every
+network connection, the permissions macOS asks for, and how to verify your copy. [SECURITY.md](SECURITY.md) has the
+technical reference and threat model, and explains how to report a vulnerability privately.
+
+## Accessibility and languages
+
+The app provides VoiceOver labels, keyboard shortcuts, Increase Contrast and Reduce Motion support.
+Validation limits and remaining gaps are documented in
+[ACCESSIBILITY.md](ACCESSIBILITY.md). The app speaks English, Deutsch, 繁體中文, 粵語, 简体中文, 日本語, 한국어, Français, Español, Polski and ไทย.
+
+## Contributing
+
+Issues and pull requests are welcome. Commits follow [Conventional Commits](https://www.conventionalcommits.org)
+(`feat:`, `fix:`, …), which drive the changelog and releases; see [docs/RELEASING.md](docs/RELEASING.md).
+The [roadmap](docs/ROADMAP.md) and [open issues](https://github.com/Spirei/Echo/issues) show what's next.
+
+## License
+
+Echo is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, share and
+change it, and anyone who distributes a modified version must publish its full source under the same license.
+Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the app
+shows them in Settings › About › Acknowledgements.
+
+**Upstream branding.** The upstream project’s name and icon require permission for use in modified versions. Echo uses its own name and icon and retains the original copyright and license notices.
+
+Echo is not affiliated with Bitwarden, Inc. or the Vaultwarden project. Bitwarden is a trademark of
+Bitwarden, Inc.

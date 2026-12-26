@@ -12,7 +12,7 @@
 <p align="center">Echo basiert auf <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>.</p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
   <a href="README.zh-HK.md">粵語</a> · <a href="README.zh-Hans.md">简体中文</a> ·
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> ·
   <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · Deutsch ·
@@ -21,21 +21,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/Versionen-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Echo-Versionen für macOS"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Der Echo-Tresor im Dunkelmodus">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="Lizenz: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 oder neuer">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Der Echo-Tresor im Dunkelmodus">
-</p>
-
-> Diese Übersetzung wurde am 28. November 2026 mit dem [englischen README](README.md) abgeglichen. Dort findest du die vollständige Funktionsübersicht und weitere technische Details.
+> Diese Übersetzung wurde am 28. November 2026 mit dem [englischen README](README.en.md) abgeglichen. Dort findest du die vollständige Funktionsübersicht und weitere technische Details.
 
 > **Status:** Echo befindet sich noch in einer frühen Entwicklungsphase (0.x). Die App funktioniert mit echten Vaultwarden- und Bitwarden-Konten und wird mit beiden Diensten getestet. Bis Version 1.0 solltest du deinen bisherigen Client weiterhin zur Verfügung haben. Die Screenshots zeigen den integrierten Demo-Tresor.
 
@@ -80,7 +69,7 @@ Echo lässt sich wie unten beschrieben aus dem Quellcode erstellen. Verfügbare 
 - Watchtower erkennt schwache, wiederverwendete und kompromittierte Passwörter, Logins über unverschlüsseltes HTTP sowie Websites, auf denen die Zwei-Schritt-Anmeldung noch nicht eingerichtet ist. Beim Bereinigen wiederverwendeter Passwörter wirst du durch den Vorgang geführt. Wähle den Login aus, den du behalten möchtest, und ändere oder entferne die übrigen.
 - Zwei-Schritt-Anmeldung, Geräteverwaltung, Notfallzugriff, Send, Generatoren für Passwörter und Benutzernamen sowie zahlreiche Import- und Exportformate, darunter eine passwortgeschützte KeePass-Datenbank (.kdbx), die sich in KeePassXC, KeePassium und Strongbox öffnen lässt.
 
-Im [englischen README](README.md) und in der [Roadmap](docs/ROADMAP.md) findest du die vollständige Funktionsübersicht und die bekannten Einschränkungen.
+Im [englischen README](README.en.md) und in der [Roadmap](docs/ROADMAP.md) findest du die vollständige Funktionsübersicht und die bekannten Einschränkungen.
 
 ## Befehlszeile und lokale API-Schlüssel
 

@@ -12,7 +12,7 @@
 <p align="center">Echo는 <a href="https://github.com/sinhong2011/triwarden">Triwarden</a>을 기반으로 개발되었습니다.</p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> ·
   <a href="README.zh-HK.md">粵語</a> · <a href="README.zh-Hans.md">简体中文</a> ·
   <a href="README.ja.md">日本語</a> · 한국어 · <a href="README.fr.md">Français</a> ·
   <a href="README.es.md">Español</a> ·
@@ -22,21 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Spirei/Echo/releases"><img src="https://img.shields.io/badge/%EB%A6%B4%EB%A6%AC%EC%8A%A4-macOS-000000?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS용 Echo 릴리스"></a>
+  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 다크 테마 볼트 화면">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Spirei/Echo/actions/workflows/ci.yml"><img src="https://github.com/Spirei/Echo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="라이선스: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 이상">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" alt="Swift 6">
-</p>
-
-<p align="center">
-  <img src="promo/public/shots/vault-dark.png" width="820" alt="Echo 다크 테마 볼트 화면">
-</p>
-
-> 이 번역은 2026년 11월 22일에 [영문 README](README.md)와 동기화했습니다. 전체 기능 및 기술 정보는 영문판을 확인하세요.
+> 이 번역은 2026년 11월 22일에 [영문 README](README.en.md)와 동기화했습니다. 전체 기능 및 기술 정보는 영문판을 확인하세요.
 
 > **상태:** 현재 초기 릴리스(0.x) 단계입니다. 실제 Vaultwarden 및 Bitwarden 계정에서 작동하며 두 서비스 모두를 대상으로 테스트했지만,
 > 1.0 전까지는 기존에 사용하던 클라이언트를 함께 유지하는 것을 권장합니다. 스크린샷은 내장 데모 볼트를 사용합니다.
@@ -82,7 +71,7 @@ macOS 26(Tahoe) 이상이 필요합니다.
 - Watchtower는 취약하거나 재사용되었거나 유출되었거나 안전하지 않은 암호와 2단계 인증을 설정하지 않은 사이트를 찾아냅니다. 재사용된 암호는 안내에 따라 정리할 수 있습니다. 남길 로그인을 하나 고르고 나머지는 변경하거나 삭제하세요.
 - 2단계 인증, 기기 관리, 긴급 접근, Send, 암호·사용자 이름 생성기 및 다양한 가져오기·내보내기 형식을 지원합니다. KeePassXC, KeePassium, Strongbox에서 열 수 있는 암호로 보호된 KeePass(.kdbx) 데이터베이스로도 내보낼 수 있습니다.
 
-전체 기능과 제한 사항은 [영문 README](README.md)와 [로드맵](docs/ROADMAP.md)을 확인하세요.
+전체 기능과 제한 사항은 [영문 README](README.en.md)와 [로드맵](docs/ROADMAP.md)을 확인하세요.
 
 ## 명령줄과 로컬 API 키
 
