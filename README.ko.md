@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Echo 앱 아이콘">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Echo 앱 아이콘">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 다크 테마 볼트 화면">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 다크 테마 볼트 화면">
 </p>
 
 > 이 번역은 2026년 11월 22일에 [영문 README](README.en.md)와 동기화했습니다. 전체 기능 및 기술 정보는 영문판을 확인하세요.

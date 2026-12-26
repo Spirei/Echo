@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Echo uygulama simgesi">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Echo uygulama simgesi">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Koyu temada kasa: kenar çubuğu, öğe listesi ve parolası, canlı tek kullanımlık kodu ve ayrıntılarıyla bir oturum açma öğesi">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="820" alt="Koyu temada kasa: kenar çubuğu, öğe listesi ve parolası, canlı tek kullanımlık kodu ve ayrıntılarıyla bir oturum açma öğesi">
 </p>
 
 > **Durum:** erken sürümler (0.x). Gerçek Vaultwarden ve Bitwarden hesaplarıyla çalışır ve her ikisine karşı test edilmiştir,
@@ -113,7 +113,7 @@ işlemleri hesabın sunucusuna bağlantı gerektirir; değişiklikler daha sonra
 
 | Komut paleti | Doğrulama kodları |
 | --- | --- |
-| ![Komut paleti](docs/images/echo/echo-palette-dark.png) | ![Doğrulama kodları](docs/images/echo/echo-codes-dark.png) |
+| ![Komut paleti](https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-palette-dark.png) | ![Doğrulama kodları](https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-codes-dark.png) |
 
 ## Kaynaktan derleme
 

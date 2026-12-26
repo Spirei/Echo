@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Icono de la aplicación Echo">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Icono de la aplicación Echo">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="La bóveda de Echo en tema oscuro">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="820" alt="La bóveda de Echo en tema oscuro">
 </p>
 
 > Esta traducción se sincronizó con el [README en inglés](README.en.md) el 22 de noviembre de 2026. La versión inglesa mantiene la lista completa de funciones y detalles técnicos.

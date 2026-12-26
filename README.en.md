@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Echo app icon">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Echo app icon">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="960" alt="Echo vault in the dark gradient palette with native window controls and the Add, Sync and Lock controls at the bottom right">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="960" alt="Echo vault in the dark gradient palette with native window controls and the Add, Sync and Lock controls at the bottom right">
   <br><sub>Native macOS vault · 原生密码库界面</sub>
 </p>
 
@@ -39,8 +39,8 @@
 
 <table>
   <tr>
-    <td align="center" width="66%"><img src="docs/images/echo/echo-vault-light.png" alt="Echo in light appearance with its three-column vault"></td>
-    <td align="center" width="34%"><img src="docs/images/echo/echo-vault-narrow.png" alt="Echo's narrow-window layout with all three native window buttons and the bottom-right actions"></td>
+    <td align="center" width="66%"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-light.png" alt="Echo in light appearance with its three-column vault"></td>
+    <td align="center" width="34%"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-narrow.png" alt="Echo's narrow-window layout with all three native window buttons and the bottom-right actions"></td>
   </tr>
   <tr>
     <td align="center"><strong>Light appearance · 浅色外观</strong><br>Choose the appearance, page palette, icon style and accent color.</td>
@@ -61,8 +61,8 @@ review it in the vault instead.
 
 <table>
   <tr>
-    <td width="67%" align="center"><img src="docs/images/echo/echo-send-file-en.png" alt="Echo Send showing the download button beside lease-2026.pdf"></td>
-    <td width="33%" align="center"><img src="docs/images/echo/echo-ssh-git-en.png" alt="Echo showing Terminal, Git, the SSH key and the authorization duration"></td>
+    <td width="67%" align="center"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-send-file-en.png" alt="Echo Send showing the download button beside lease-2026.pdf"></td>
+    <td width="33%" align="center"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-ssh-git-en.png" alt="Echo showing Terminal, Git, the SSH key and the authorization duration"></td>
   </tr>
   <tr>
     <td><strong>Download your own Send.</strong> Select a file in Send and click the download button beside its name. Echo asks for the sharing password when needed and warns you before using a limited view.</td>

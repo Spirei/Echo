@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/icon.png" width="96" alt="Echo 橙色钥匙图标"></p>
+<p align="center"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="96" alt="Echo 橙色钥匙图标"></p>
 
 <h1 align="center">Echo</h1>
 
@@ -6,7 +6,7 @@
 
 <p align="center"><a href="#快速开始">快速开始</a> · <a href="#与原版相比">与原版相比</a> · <a href="#界面预览">界面预览</a> · <a href="Version.md">版本记录</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="README.en.md">English</a></p>
 
-![Echo 深色密码库，左侧切换分类，中间选择账户，右侧查看登录信息](docs/images/echo/echo-vault-dark.png)
+![Echo 深色密码库，左侧切换分类，中间选择账户，右侧查看登录信息](https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png)
 
 **macOS 26 及以上** · Apple Silicon 与 Intel · SwiftUI 原生客户端 · [GPL-3.0](LICENSE)
 
@@ -38,12 +38,12 @@ Echo 基于 [Triwarden](https://github.com/sinhong2011/triwarden) 开发。下�
 
 | 快速查找 | 验证码 |
 | :---: | :---: |
-| ![查找登录项和常用命令](docs/images/echo/echo-palette-dark.png) | ![验证码与剩余时间](docs/images/echo/echo-codes-dark.png) |
+| ![查找登录项和常用命令](https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-palette-dark.png) | ![验证码与剩余时间](https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-codes-dark.png) |
 
 <table>
   <tr>
-    <td width="67%" align="center"><img src="docs/images/echo/echo-send-file-zh.png" alt="在 Echo 的 Send 文件名旁点击下载按钮"></td>
-    <td width="33%" align="center"><img src="docs/images/echo/echo-ssh-git-zh.png" alt="Echo 授权窗口中显示发起签名的终端、Git、所用密钥和授权时间"></td>
+    <td width="67%" align="center"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-send-file-zh.png" alt="在 Echo 的 Send 文件名旁点击下载按钮"></td>
+    <td width="33%" align="center"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-ssh-git-zh.png" alt="Echo 授权窗口中显示发起签名的终端、Git、所用密钥和授权时间"></td>
   </tr>
   <tr>
     <td><strong>下载自己分享的文件</strong><br>在 Send 中选中文件，点击文件名右侧的下载按钮。设有分享密码时需要先输入密码，限制访问次数的文件会在下载前提示。</td>
@@ -55,8 +55,8 @@ Echo 基于 [Triwarden](https://github.com/sinhong2011/triwarden) 开发。下�
 <summary>查看更多界面 · 浅色、窄窗口、设置与菜单栏</summary>
 
 <table>
-<tr><td width="68%"><img src="docs/images/echo/echo-vault-light.png" alt="浅色密码库"></td><td><img src="docs/images/echo/echo-vault-narrow.png" alt="窄窗口"></td></tr>
-<tr><td><img src="docs/images/echo/echo-settings-dark.png" alt="设置"></td><td><img src="docs/images/echo/echo-menubar.png" alt="菜单栏面板"></td></tr>
+<tr><td width="68%"><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-light.png" alt="浅色密码库"></td><td><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-narrow.png" alt="窄窗口"></td></tr>
+<tr><td><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-settings-dark.png" alt="设置"></td><td><img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-menubar.png" alt="菜单栏面板"></td></tr>
 </table>
 
 </details>

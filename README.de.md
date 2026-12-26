@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Echo-App-Symbol">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Echo-App-Symbol">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Der Echo-Tresor im Dunkelmodus">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="820" alt="Der Echo-Tresor im Dunkelmodus">
 </p>
 
 > Diese Übersetzung wurde am 28. November 2026 mit dem [englischen README](README.en.md) abgeglichen. Dort findest du die vollständige Funktionsübersicht und weitere technische Details.

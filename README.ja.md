@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Echo アプリアイコン">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Echo アプリアイコン">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo のダークテーマ保管庫画面">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="820" alt="Echo のダークテーマ保管庫画面">
 </p>
 
 > この翻訳は 2026年11月22日に[英語版 README](README.en.md)と同期しました。機能と技術情報の完全な一覧は英語版をご覧ください。

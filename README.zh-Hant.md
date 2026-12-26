@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Echo App 圖示">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/icon.png" width="128" height="128" alt="Echo App 圖示">
 </p>
 
 <h1 align="center">Echo</h1>
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
+  <img src="https://cdn.jsdelivr.net/gh/Spirei/Echo@04392dcf8ba90e877e7ea6d8921bb8b9387b5d54/docs/images/echo/echo-vault-dark.png" width="820" alt="Echo 深色主題密碼庫畫面">
 </p>
 
 > 本翻譯已於 2026 年 11 月 22 日與[英文 README](README.en.md)同步；英文版保留完整的功能與技術細節。
