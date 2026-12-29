@@ -23,3 +23,8 @@ For local API keys, use the journey **save a key → provide it to a tool/projec
 - Run native diagnostic and demo scenes in a separately identified app bundle so their window restoration and macOS menu bar item state cannot replace the installed user app’s preferences. After installation, check the actual menu bar item with the user’s existing visibility preference.
 - Report every completed update in Chinese with the Echo version and Build number first, a concise list of changes, actual test and build results, and actual commit, push, deployment or installation status when applicable. Include the short commit ID and subject only when a commit exists. Never claim a push, build, installation or verification that did not occur.
 - Use a two-line blockquote for the delivery summary. Start with the Echo version and Build, the checks that passed, the verified push destinations and the short commit ID in inline code. Put the commit subject on the next line. State any failed, pending or unverified work separately. Only report browser acceptance after exercising the browser interaction.
+
+## Gitea 共享构建
+
+- main 推送使用 paths-ignore 跳过仅修改 AGENTS.md、根目录 README*.md、CHANGELOG.md 或 docs/**/*.md 的提交。混合代码变更必须构建，保留 workflow_dispatch。发布时不得把旧构件改标为新 SHA。
+- 每个任务设置 timeout-minutes: 45。Maia 对排队或执行满 30 分钟的任务告警，结束后检查容器和网络。核实 Task ID 和 Gitea 状态后再处理异常，禁止按名称批量清理。
