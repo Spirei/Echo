@@ -3,6 +3,11 @@ name: Gitea Linux checks
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'README*.md'
+      - 'CHANGELOG.md'
+      - 'docs/**/*.md'
   pull_request:
   workflow_dispatch:
 
@@ -18,6 +23,7 @@ jobs:
     name: Validate source and web components
     # The existing shared NAS runner advertises ouro-linux. A future dedicated
     # Echo Linux runner can be selected in the repository variable.
+    timeout-minutes: 45
     runs-on: ${{ vars.ECHO_LINUX_RUNNER || 'ouro-linux' }}
     steps:
       - name: Install Linux build tools
